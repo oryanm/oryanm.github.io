@@ -118,11 +118,11 @@ const sheetGrass = () => {
   ];
 };
 
-// Finished grass replaces the sheet's when art/sprites/grass holds it (art/imagegen/README.md). Each file is one piece,
-// the floor diamond exactly. green, dry and their -patch and -spot kinds; edge-<corners> between them, naming the dry
-// corners from n, e, s, w in that order (edge-n, edge-nes). With half (half-dry grass) there are three materials and
-// green never meets dry: green-half-<corners> names the half-dry corners and half-dry-<corners> the dry ones. A
-// trailing -2, -3 adds a variant the ground picks between.
+// Finished grass replaces the sheet's when art/sprites/grass holds it (README.md, "What is not in this repo"). Each
+// file is one piece, the floor diamond exactly. green, dry and their -patch and -spot kinds; edge-<corners> between
+// them, naming the dry corners from n, e, s, w in that order (edge-n, edge-nes). With half (half-dry grass) there are
+// three materials and green never meets dry: green-half-<corners> names the half-dry corners and half-dry-<corners>
+// the dry ones. A trailing -2, -3 adds a variant the ground picks between.
 const GRASS_DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites/grass');
 const DIAMOND = { w: TILE.w, h: TILE.h - 1 };
 const inDiamond = (x, y) => Math.abs(x - (DIAMOND.w - 1) / 2) < 2 + 2 * Math.min(y, DIAMOND.h - 1 - y);
@@ -394,8 +394,9 @@ function outside(u, v, x, y, snow) {
 }
 
 // The bare aprons round the fire pit and the pond. `reach` is 1 on the edge the code paints, wider out. A finished
-// apron replaces the code's on bare ground when art/sprites/ground/<name>.png holds one (art/imagegen/README.md): a
-// picture of the box round reach < MAY, opaque over all of reach < MUST, the rest opaque or not as the art likes.
+// apron replaces the code's on bare ground when art/sprites/ground/<name>.png holds one (README.md, "What is not in
+// this repo"): a picture of the box round reach < MAY, opaque over all of reach < MUST, the rest opaque or not as the
+// art likes.
 // Where it is transparent the lawn shows. Snow keeps the code's paint, unless there is finished snow: then the snow
 // lawn covers every apron, all but a thawed ring of the fire's apron round the stones.
 const APRON_DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites/ground');

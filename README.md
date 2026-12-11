@@ -8,7 +8,7 @@ Posts are Markdown files in `src/content/blog/`.
 
 The site used to be a Jekyll blog. `src/legacy.ts` maps each URL that moved to its new page, and the build writes a redirect stub at each of those old paths. The tag `jekyll-final` is the last Jekyll commit.
 
-The rest of this README describes the garden's core, which does not depend on a renderer. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. The contract is `design.md`.
+The rest of this README describes the garden's core, which does not depend on a renderer. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. `design.md` keeps the problem, the decisions the design depends on, and the tradeoffs accepted for them.
 
 ## Run it locally
 
