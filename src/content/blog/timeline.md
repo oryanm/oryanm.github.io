@@ -1,7 +1,6 @@
 ---
-layout: post
 title: prog lang time line
-permalink: /prog/
+date: 2016-09-01
 ---
 
 # prog lang time line

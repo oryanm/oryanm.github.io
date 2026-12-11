@@ -1,6 +1,6 @@
 ---
-layout: post
 title: Moving to Kotlin
+date: 2016-09-13
 ---
 
 # Moving to Kotlin

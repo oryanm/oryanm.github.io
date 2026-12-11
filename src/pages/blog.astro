@@ -1,6 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ObjectBadge from '../components/ObjectBadge.astro';
+
+const posts = (await getCollection('blog')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+// A date-only value in front matter is UTC midnight, so the day is read in UTC.
+const dayMonthYear = new Intl.DateTimeFormat('en-US', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function formatDate(date: Date): string {
+  const part = Object.fromEntries(dayMonthYear.formatToParts(date).map((p) => [p.type, p.value]));
+  return `${part.day} ${part.month} ${part.year}`;
+}
 ---
 <Base title="blog">
   <main>
@@ -8,7 +18,13 @@ import ObjectBadge from '../components/ObjectBadge.astro';
       <ObjectBadge id="blogs" />
       <h1>blog</h1>
     </header>
-    <p>Placeholder. The real blog page goes here.</p>
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <time datetime={post.data.date.toISOString().slice(0, 10)}>{formatDate(post.data.date)}</time> &raquo; <a href={`/blog/${post.id}/`}>{post.data.title}</a>
+        </li>
+      ))}
+    </ul>
     <a href="/">Back to the garden</a>
   </main>
 </Base>
@@ -23,5 +39,10 @@ import ObjectBadge from '../components/ObjectBadge.astro';
     display: flex;
     align-items: center;
     gap: 1rem;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+    line-height: 1.75;
   }
 </style>

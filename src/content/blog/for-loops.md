@@ -1,6 +1,6 @@
 ---
-layout: post
 title: Java 8 Overview
+date: 2016-09-10
 ---
 
 ## The History of `for` Loops In Java 
@@ -245,4 +245,4 @@ Warning: do not try to parallel things without profiling.
 [Taste of Lambdas]: https://youtu.be/1OpAgZvYXLQ
 [lazy]: https://youtu.be/1OpAgZvYXLQ?t=2h4m46s
 
-[forgif]:{{ site.url }}/images/for.gif
+[forgif]: /images/for.gif
