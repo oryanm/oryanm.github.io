@@ -1,7 +1,9 @@
-// The stage's opening: a cover of backdrop-coloured blocks that vanish one by one, in random order.
+// The stage's opening: a cover of backdrop-coloured blocks that vanish one by one, in random order. Most go at once and
+// the last ones linger.
 
 const BLOCKS_ALONG_LONG_SIDE = 96;
-const DURATION_MS = 200;
+const DURATION_MS = 400;
+const easeOut = (p: number) => 1 - (1 - p) ** 3;
 
 export function dissolve(stage: HTMLElement): void {
   const { width, height } = stage.getBoundingClientRect();
@@ -31,7 +33,7 @@ export function dissolve(stage: HTMLElement): void {
   let start: number | undefined;
   const step = (now: number) => {
     start ??= now;
-    const due = Math.min(order.length, Math.floor(((now - start) / DURATION_MS) * order.length));
+    const due = Math.floor(easeOut(Math.min(1, (now - start) / DURATION_MS)) * order.length);
     for (; gone < due; gone++) ctx.clearRect(order[gone]! % cols, Math.floor(order[gone]! / cols), 1, 1);
     if (gone < order.length) requestAnimationFrame(step);
     else cover.remove();
