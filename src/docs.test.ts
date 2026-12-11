@@ -10,7 +10,7 @@ const commentRe = /(?:\/\/|\/\*|\*|#)\s.*$/;
 
 const tracked = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
   .split('\n')
-  .filter((f) => /\.(md|ts|mjs|astro|css|yml)$/.test(f) && !f.endsWith('.generated.ts'));
+  .filter((f) => /\.(md|ts|mjs|astro|css|yml)$/.test(f) && !f.endsWith('.generated.ts') && existsSync(join(root, f)));
 const ignored = readFileSync(join(root, '.gitignore'), 'utf8')
   .split('\n')
   .filter(Boolean)
