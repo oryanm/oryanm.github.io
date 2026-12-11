@@ -25,12 +25,17 @@ const inPage = {
     if (!root) return null;
     const rtl = root.getAttribute('dir') === 'rtl' || doc.querySelector('link[href$="rtl.css"]') !== null;
     root.querySelectorAll('.title, style, link').forEach((el) => el.remove());
+    const code = [...root.querySelectorAll('pre')].map((pre) => pre.textContent.trimEnd());
+    root.querySelectorAll('p, li, ul, ol, h1, h2, h3, h4, h5, h6, pre, blockquote, div, br, hr').forEach((block) => {
+      block.before(' ');
+      block.after(' ');
+    });
     return {
       title: doc.title,
       text: root.textContent.replace(/\s+/g, ' ').trim(),
       links: [...root.querySelectorAll('a[href]')].map((a) => [a.textContent.replace(/\s+/g, ' ').trim(), a.getAttribute('href')]),
       embeds: [...root.querySelectorAll('img[src], iframe[src], script[src]')].map((el) => el.getAttribute('src').replace(oldOrigin, '')),
-      code: [...root.querySelectorAll('pre')].map((pre) => pre.textContent.trimEnd()),
+      code,
       rtl,
     };
   },
