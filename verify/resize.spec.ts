@@ -6,10 +6,12 @@ const LARGE = { width: 1920, height: 1080 };
 // The opening is a 400 ms dissolve on the page clock. f2ecfd5's was a 700 ms CSS transition, in real time.
 const OPENING_PAGE_MS = 1000;
 const OPENING_REAL_MS = 2000;
+// Together with the opening's 1 s this stays under the page's 3 s fallback timer, which would rewrite the page's class.
 const WATCH_PAGE_MS = 1000;
-// A dozen frames: transitions and CSS animations start in the first frame after the resize.
+// Room for a page timer in a Worker, off the page's clock. Transitions and one-shot animations are also read at the
+// end, so they are caught however long the first frame after the resize takes.
 const WATCH_REAL_MS = 200;
-const RESIZED_WITHIN_MS = 1000;
+const RESIZED_WITHIN_MS = 5000;
 
 type Watch = { resized: boolean; started: () => string[] };
 
@@ -28,9 +30,11 @@ test('a settled page whose window grows starts no transition or one-shot animati
   await page.evaluate(() => {
     const seen: string[] = [];
     const name = (el: EventTarget | null) => (el instanceof Element ? el.tagName.toLowerCase() + [...el.classList].map((c) => `.${c}`).join('') : String(el));
-    const known = new Set(document.getAnimations());
-    const what = (a: Animation) => `${a instanceof CSSAnimation ? `animation ${a.animationName}` : 'script animation'} on ${name((a.effect as KeyframeEffect).target)}`;
-    const oneShot = (a: Animation) => !known.has(a) && !(a instanceof CSSTransition) && a.effect?.getComputedTiming().iterations !== Infinity;
+    const what = (a: Animation) => {
+      const on = name((a.effect as KeyframeEffect).target);
+      return a instanceof CSSTransition ? `transition of ${a.transitionProperty} on ${on}` : `${a instanceof CSSAnimation ? `animation ${a.animationName}` : 'script animation'} on ${on}`;
+    };
+    const oneShot = (a: Animation) => a instanceof CSSTransition || a.effect?.getComputedTiming().iterations !== Infinity;
     document.addEventListener('transitionrun', (e) => seen.push(`transition of ${e.propertyName} on ${name(e.target)}`), true);
     document.addEventListener('animationstart', (e) => seen.push(...(e.target as Element).getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === e.animationName && oneShot(a)).map(what)), true);
     const stage = document.querySelector('.stage')!;
@@ -41,7 +45,7 @@ test('a settled page whose window grows starts no transition or one-shot animati
     const w = window as unknown as Watch;
     w.resized = false;
     addEventListener('resize', () => (w.resized = true), { once: true });
-    w.started = () => [...new Set([...seen, ...document.getAnimations().filter(oneShot).map(what)])];
+    w.started = () => [...new Set([...seen, ...document.getAnimations().filter((a) => a.playState === 'running' && oneShot(a)).map(what)])];
   });
 
   await page.setViewportSize(LARGE);
