@@ -1,0 +1,57 @@
+import type { Page } from '@playwright/test';
+import type { ObjectId, Placement, UV } from '../src/garden';
+
+export type Query = { time?: string; weather?: string };
+
+export const KEY = 'garden:v2:';
+
+export function gardenUrl(query: Query, base = process.env.GARDEN_URL, path = '/') {
+  const url = new URL(path, base);
+  for (const [k, v] of Object.entries(query)) if (v) url.searchParams.set(k, v);
+  return url.href;
+}
+
+// From here on the page's timers and animation frames run only when the test moves its clock with runFor.
+export async function stopClock(page: Page) {
+  const start = new Date('2026-12-11T12:00:00').getTime();
+  await page.clock.install({ time: start });
+  // install leaves the clock running, and pausing behind it throws, so pause an hour ahead before any page loads
+  await page.clock.pauseAt(start + 3_600_000);
+}
+
+export async function open(page: Page, query: Query) {
+  await page.goto(gardenUrl(query));
+  await settled(page);
+}
+
+export const settled = (page: Page) =>
+  page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold') && !document.querySelector('.dissolve'));
+
+export async function seed(page: Page, query: Query, layout: Partial<Record<ObjectId, Placement | null>>) {
+  await page.goto(gardenUrl(query));
+  await page.evaluate(
+    ({ key, layout }) => {
+      localStorage.clear();
+      for (const [id, p] of Object.entries(layout)) if (p) localStorage.setItem(key + id, JSON.stringify(p));
+    },
+    { key: KEY, layout },
+  );
+  await open(page, query);
+}
+
+export const stored = (page: Page, id: ObjectId) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? 'null') as Placement | null, KEY + id);
+
+export const store = (page: Page, id: ObjectId, p: Placement | null) =>
+  page.evaluate(({ key, p }) => (p ? localStorage.setItem(key, JSON.stringify(p)) : localStorage.removeItem(key)), { key: KEY + id, p });
+
+export const footOfEach = (page: Page, ids: ObjectId[]) =>
+  page.evaluate(
+    (ids) =>
+      Object.fromEntries(
+        ids.flatMap((id) => {
+          const a = document.querySelector<HTMLElement>(`a[data-object="${id}"]`);
+          return a ? [[id, { u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }]] : [];
+        }),
+      ) as Partial<Record<ObjectId, UV>>,
+    ids,
+  );
