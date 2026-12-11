@@ -13,6 +13,19 @@ body {
   overflow: hidden;
 }
 
+.garden-hold .stage {
+  opacity: 0;
+}
+
+/* The opening's cover (dissolve.ts) */
+.stage .dissolve {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers. */
 .pixel-garden {

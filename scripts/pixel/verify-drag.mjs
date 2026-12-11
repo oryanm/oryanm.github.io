@@ -174,6 +174,11 @@ try {
   await evaluate('localStorage.clear()');
   await navigate(BASE);
 
+  // 0. The stage is held hidden while the page loads. Once loaded it shows, and the opening's cover is gone.
+  await sleep(600);
+  const shown = await evaluate(`!document.documentElement.classList.contains('garden-hold') && getComputedStyle(document.querySelector('.stage')).opacity === '1' && !document.querySelector('.dissolve')`);
+  check(shown, 'the stage is showing and uncovered once the page has loaded');
+
   // 1. Drag the man (About me) onto the hammock. He starts in the tent, so stand him on open ground first.
   await evaluate(`localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'ground', at: { u: 13, v: 21 } }))`);
   await navigate(BASE);
