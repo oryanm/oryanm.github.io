@@ -1,6 +1,14 @@
-# The camp in the clearing: shared core
+# oryanm.github.io
 
-This repo holds the renderer-agnostic core of the garden. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. The contract is `design.md`.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page.
+
+A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
+
+Posts are Markdown files in `src/content/blog/`.
+
+The site used to be a Jekyll blog. `src/legacy.ts` maps each URL that moved to its new page, and the build writes a redirect stub at each of those old paths. The tag `jekyll-final` is the last Jekyll commit.
+
+The rest of this README describes the garden's core, which does not depend on a renderer. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. The contract is `design.md`.
 
 ## Run it locally
 
@@ -118,7 +126,7 @@ Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whol
 
 ## Debug parameters
 
-Add these to either garden URL to force a look:
+Add these to the garden URL, `/` to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
