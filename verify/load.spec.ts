@@ -7,9 +7,9 @@ const SETTLED_WITHIN_MS = 5000;
 // The sprites and the lamps' flicker loop forever once the scene settles, so those loops, and only those, are posed at
 // the first frame's moment in the settled screenshot. Anything that ran once stays where it ended, or an opening drawn by
 // an animation held with `forwards` would be wound back into the reference too. The one-pixel seam where the cover meets
-// the scene is left out. The sparks are random and stay
-// a mismatch. Then master's first frame matches 0.995 of its pixels within this tolerance or more, f2ecfd5's small
-// diamond on the fire 0.97, and a day frame 0.07.
+// the scene is left out. The sparks are random and stay a mismatch. Then master's first frame matches 0.994 of its pixels
+// within this tolerance or more, f2ecfd5's small diamond on the fire 0.97, a day frame 0.07, and a day look held by a
+// `forwards` animation 0.65 to 0.68.
 const CHANNEL_TOLERANCE = 24;
 const SAME_AT_LEAST = 0.95;
 // The first frame of either opening shows over 20,000 pixels at this size.
