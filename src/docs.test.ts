@@ -28,7 +28,7 @@ describe('docs', () => {
           const text = file.endsWith('.md') ? line : (line.match(commentRe)?.[0] ?? '');
           return [...text.matchAll(pathRe)]
             .map((m) => m[1]!)
-            .filter((path) => !path.includes('...') && !exists(path))
+            .filter((path) => !exists(path))
             .map((path) => `${file}:${i + 1} names ${path}`);
         }),
     );
