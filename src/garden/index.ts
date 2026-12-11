@@ -11,7 +11,7 @@ export type { Command, Gesture, Layout, Outcome, Placement, Session, Snapshot } 
 export { watchEnvironment, deriveEnvironment, parseOverride } from './environment';
 export type { Environment, Override, ParticleKind, Phase, Weather } from './environment';
 
-export { TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars, fitScale } from './space';
+export { TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars } from './space';
 export type { Point, UV, Polygon } from './space';
 
 export { checkArtSet, requiredClips, WALL_SPRITE } from './art';

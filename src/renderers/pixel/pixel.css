@@ -7,10 +7,16 @@ body {
   height: 100%;
 }
 
+/* The stage takes what the footer leaves, however many lines the footer wraps to. */
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 .stage {
-  position: fixed;
-  inset: 0 0 28px 0;
+  position: relative;
   overflow: hidden;
+  container-type: size;
 }
 
 .garden-hold .stage {
@@ -26,9 +32,24 @@ body {
   pointer-events: none;
 }
 
+/* Registered so a browser without the functions below falls back to scale 1 instead of dropping the world's centring. */
+@property --scale {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
-   --bx/--by, and so do the weather layers. */
+   --bx/--by, and so do the weather layers.
+   Pixel scale: whole art pixels when the stage allows it, a half below that. The outer forest may be cropped (up to 1/6
+   of the world) rather than dropping a whole scale step. tan(atan2()) turns two lengths into their ratio. */
 .pixel-garden {
+  --crop: 1.2;
+  --fit: min(
+    tan(atan2(100cqw * var(--crop), var(--world-w) * 1px)),
+    tan(atan2(100cqh * var(--crop), var(--world-h) * 1px))
+  );
+  --scale: max(0.5, round(down, var(--fit) + 0.0001, 1));
   --backdrop: #1a232b;
   position: absolute;
   left: 50%;
@@ -347,8 +368,6 @@ body {
 }
 
 .garden-foot {
-  position: fixed;
-  inset: auto 0 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

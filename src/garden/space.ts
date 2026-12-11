@@ -103,11 +103,6 @@ export function worldVars(): string {
   return `--tw:${TILE.w};--th:${TILE.h};--ox:${WORLD.origin.x};--oy:${WORLD.origin.y};--world-w:${WORLD.w};--world-h:${WORLD.h}`;
 }
 
-// Largest scale at which the world box fits the viewport.
-export function fitScale(viewW: number, viewH: number): number {
-  return Math.min(viewW / WORLD.w, viewH / WORLD.h);
-}
-
 function round(n: number): number {
   return Math.round(n * 1000) / 1000;
 }

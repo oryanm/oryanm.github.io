@@ -56,7 +56,7 @@ import {
   scene, transitionName,                                 // registry
   openSession, whereIs, placementAt, prePaintScript,     // layout state
   watchEnvironment, deriveEnvironment, parseOverride,    // weather and time
-  TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars, fitScale,
+  TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars,
   checkArtSet, requiredClips, WALL_SPRITE,
 } from '../garden';
 
@@ -99,7 +99,7 @@ The pre-paint script must come after the anchors. It sets `--u/--v` on each `[da
 
 Then, in client JS, each renderer does these things:
 
-1. Scale the world to the window. Set `--scale` on `.garden-world` to `fitScale(innerWidth, innerHeight)`. Pixel art rounds it down to an integer.
+1. Leave the scale to CSS. `projection.css` scales `.garden-world` by `--scale`, and `pixel.css` computes it from the size of `.stage`, so the world fits the window before any script runs and with JS off.
 2. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
 3. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
 4. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
