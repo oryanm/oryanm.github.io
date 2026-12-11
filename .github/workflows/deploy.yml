@@ -9,8 +9,6 @@ on:
 permissions:
   contents: read
 
-# Runs on one ref go one at a time, so master deploys in push order. A newer push waits for the running one and
-# replaces any run still waiting. A deploy that's half done is never cancelled.
 concurrency:
   group: pages-${{ github.ref }}
   cancel-in-progress: false
