@@ -8,7 +8,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 
 1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, then is uncovered block by block, so the scene appears once and whole.
 2. **Links are the navigation.** No interaction can hide, remove or strand an object.
-3. **One list.** Adding an object or interaction is one edit. The build fails if the art, the page, or a clip name is missing.
+3. **One list.** Adding an object or interaction is one edit. A missing page fails the build, a missing sprite fails the type-check, and a missing clip fails `checkArtSet` in the tests.
 4. **The core does not draw.** `src/garden` holds the scene, the layout state and the weather, and knows nothing about how they look. The pixel renderer draws them, and another style could replace it.
 
 ## Load-bearing decisions
@@ -24,7 +24,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - A coordinate-system change bumps the schema version and adds an explicit migration from the old one.
    - Storage unavailable → in-memory session plus "changes won't be saved".
 
-4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. A shared rule computes `transform` and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. JS keeps the same projection as `toScreen` and its inverse `toGrid` for pointer input, and `space.test.ts` checks the CSS against `toScreen`.
+4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. A shared rule computes `translate` from them and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. JS keeps the same projection as `toScreen` and its inverse `toGrid` for pointer input, and `space.test.ts` checks the CSS against `toScreen`.
    - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp.
    - A long piece such as a bench has no single depth, so it draws as slices that each sort on their own.
 
