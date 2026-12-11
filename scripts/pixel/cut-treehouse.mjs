@@ -1,7 +1,8 @@
 // Cuts the tree house out of its source picture and writes it to art/sprites, with its pivot beside it, for the art
 // build to pick up (art/pixel/features.mjs). Rerun it after changing the outlines below.
 // Usage: node scripts/pixel/cut-treehouse.mjs [source.png]   (default art/midjourney/in/treehouse.png)
-// art/sprites/treeHouse.png now holds an image-generated tree (art/imagegen/README.md). Running this overwrites it.
+// art/sprites/treeHouse.png now holds an image-generated tree (README.md, "What is not in this repo"). Running this
+// overwrites it.
 //
 // The picture is painted to look like pixel art but has no pixel grid, so it is averaged down by SHRINK, cut out, and
 // reduced to few flat colours: the leaves onto the tileset oak's greens, so the tree belongs to the same wood, and
