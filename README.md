@@ -23,6 +23,7 @@ pnpm dev                     # http://localhost:4321/
 Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm version from `packageManager` in `package.json`.
 
 ```sh
+pnpm check        # everything CI runs on every PR: types, vitest, build, then the browser checks
 pnpm test         # vitest
 pnpm build        # astro build; fails if a registry href has no page
 pnpm preview      # serve the build
@@ -31,7 +32,7 @@ pnpm verify       # build, then drive the garden in Chrome; the checks are in ve
 pnpm shot --time night --weather snow --size 390x844   # build, then screenshot one state; --help lists the flags
 ```
 
-`pnpm verify` and `pnpm shot` serve the build on a free port and start their own headless Chrome, and both stop when they finish. They use the installed Google Chrome. Set `CHROME` to a browser binary to use another, and `DIST` to check a build in another folder than `dist/` with `pnpm exec playwright test`.
+`pnpm verify` and `pnpm shot` serve the build on a free port and start their own headless Chrome, and both stop when they finish. They and `pnpm check` use the installed Google Chrome. Set `CHROME` to a browser binary to use another, and `DIST` to check a build in another folder than `dist/` with `pnpm exec playwright test`.
 
 To bump pnpm, change the version in both `mise.toml` and `package.json`.
 
