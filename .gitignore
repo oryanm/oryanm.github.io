@@ -1,3 +1,11 @@
-_site/
+node_modules/
+dist/
+.astro/
+.claude/
+.DS_Store
+art/midjourney/rejected/
+__pycache__/
 .idea
-.sass-cache
+art/imagegen/
+art/midjourney/in/treehouse.png
+screenshots/
