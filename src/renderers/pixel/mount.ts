@@ -194,6 +194,15 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   if (!snapshot.persistent) say("Storage is unavailable, so changes won't be saved.");
   render(snapshot);
 
+  // The page holds the stage hidden (.garden-hold) so the first thing seen is the scene as it is now, whole. Reading the
+  // layout makes the browser request the images this reading needs before `load` can fire without them.
+  function showWhenLoaded() {
+    const show = () => document.documentElement.classList.remove('garden-hold');
+    void root.offsetWidth;
+    if (document.readyState === 'complete') show();
+    else addEventListener('load', show, { once: true });
+  }
+
   // Environment → CSS variables and data attributes; particles follow it.
   const particles = startParticles(root.querySelector('canvas')!, () => reduced.matches);
   const flash = root.querySelector<HTMLElement>('.flash')!;
@@ -222,7 +231,10 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     if (hud) hud.textContent = `${e.place.label} · ${e.clock} · ${e.phase} · ${e.weather}${e.source === 'debug' ? ' (debug)' : ''}`;
     if (e.lightning && !was?.lightning) lightning = setTimeout(strike, 1800);
     // the first reading applies instantly; later changes (dusk falling) ease in
-    if (!was) requestAnimationFrame(() => root.classList.add('env-live'));
+    if (!was) {
+      requestAnimationFrame(() => root.classList.add('env-live'));
+      showWhenLoaded();
+    }
   });
 
   // Pointer: a press under 6 px is a click (the link navigates); past that it is a drag.

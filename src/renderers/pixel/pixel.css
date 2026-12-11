@@ -11,6 +11,11 @@ body {
   position: fixed;
   inset: 0 0 28px 0;
   overflow: hidden;
+  transition: opacity 200ms;
+}
+
+.garden-hold .stage {
+  opacity: 0;
 }
 
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
@@ -374,6 +379,9 @@ body {
     animation: none !important;
   }
   .pixel-garden .returning {
+    transition: none;
+  }
+  .stage {
     transition: none;
   }
 }

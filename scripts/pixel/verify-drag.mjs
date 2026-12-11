@@ -174,6 +174,10 @@ try {
   await evaluate('localStorage.clear()');
   await navigate(BASE);
 
+  // 0. The stage is held hidden while the page loads. Once loaded it must be showing.
+  const shown = await evaluate(`!document.documentElement.classList.contains('garden-hold') && getComputedStyle(document.querySelector('.stage')).opacity === '1'`);
+  check(shown, 'the stage is showing once the page has loaded');
+
   // 1. Drag the man (About me) onto the hammock. He starts in the tent, so stand him on open ground first.
   await evaluate(`localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'ground', at: { u: 13, v: 21 } }))`);
   await navigate(BASE);
