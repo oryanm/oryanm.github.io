@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en-us">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Using jlink to Build Standalone Desktop Applications</title>
+    <link rel="stylesheet" href="/css/zunburn.css" type="text/css"/>
+    <link rel="stylesheet" href="/css/screen.css" type="text/css" media="screen, projection"/>
+</head>
+<body>
+
+<div class="site">
+    <div class="title">
+        <a class="extra" href="/">home</a>
+        <b>|</b>
+        <a class="extra" href="https://github.com/oryanm" target="_blank">src</a>
+        <b>|</b>
+        <a class="extra" href="/prog">pltl</a>
+    </div>
+
+    <div id="post">
+<h1 id="using-jlink-to-build-standalone-desktop-applications">Using jlink to Build Standalone Desktop Applications</h1>
+
+<p>Starting with Java 9, we can <a href="https://docs.oracle.com/en/java/javase/11/tools/jlink.html">use the <code class="language-plaintext highlighter-rouge">jlink</code> tool to assemble and optimize a set of modules and their dependencies into a custom runtime image</a>. This means that we can take any Java project (as long as it’s compiled into modules) and create a standalone application out of it. We can ship this application to users as a compressed archive and they can use it without ever knowing what java even is.</p>
+
+<p>It may be of interest to note that Maven support for <code class="language-plaintext highlighter-rouge">jlink</code> is lacking even to this day. The <a href="https://maven.apache.org/plugins/maven-jlink-plugin/usage.html">maven-jlink-plugin</a> is still in its first alpha and so, it’s probably advisable to just use <code class="language-plaintext highlighter-rouge">jlink</code> directly as we will do here.</p>
+
+<p>In this example I’m assuming a project with one module named <code class="language-plaintext highlighter-rouge">com.hello.world</code> was built and put under Maven’s default build folder (<code class="language-plaintext highlighter-rouge">target</code>). A multi-module project would have followed the same scenario. Also, the <code class="language-plaintext highlighter-rouge">JAVA_HOME</code> variable needs to point to the appropriate JDK.</p>
+
+<p>The <code class="language-plaintext highlighter-rouge">jlink</code> command looks something like this:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>jlink
+    <span class="nt">--module-path</span> target
+    <span class="nt">--add-modules</span> com.hello.world
+    <span class="nt">--output</span> target/output
+    <span class="nt">--launcher</span> <span class="nv">helloworld</span><span class="o">=</span>com.hello.world/com.hello.world.Main
+    <span class="nt">--compress</span> 2
+    <span class="nt">--strip-debug</span>
+    <span class="nt">--no-header-files</span>
+</code></pre></div></div>
+
+<p>Let’s elaborate on these options:</p>
+
+<p><code class="language-plaintext highlighter-rouge">--module-path</code> is a set of paths containing modules from which the final image will be built, separated by a separator char (that is <code class="language-plaintext highlighter-rouge">;</code> on Windows and <code class="language-plaintext highlighter-rouge">:</code> on Unix). In our case the module path is just the path to our complied module (<code class="language-plaintext highlighter-rouge">target</code>).</p>
+
+<blockquote>
+  <p>Note: in earlier versions, the jdk modules had to be added to the module path as well (i.e.: <code class="language-plaintext highlighter-rouge">$JAVA_HOME/jmods:target</code>). Since Java 11, it seems that they are added by default.</p>
+</blockquote>
+
+<p><code class="language-plaintext highlighter-rouge">--add-modules</code> is a set of root modules that will be added to the image along with their dependencies. All of these modules have to be available from the module path, for obvious reasons.</p>
+
+<p><code class="language-plaintext highlighter-rouge">--output</code> is the path to the desired output folder the image will be created in.</p>
+
+<p><code class="language-plaintext highlighter-rouge">--launcher</code> specifies the name for the generated shell and batch scripts that will be used to run the application (In this case <code class="language-plaintext highlighter-rouge">helloworld</code>) along with the module (<code class="language-plaintext highlighter-rouge">com.hello.world</code>) and its main class (<code class="language-plaintext highlighter-rouge">com.hello.world.Main</code>) that will be invoked once the application starts. It is possible to omit the main class here if the module was originally complied with the <code class="language-plaintext highlighter-rouge">--main-class</code> option. You can also skip this altogether if you prefer to write your own launcher scripts.</p>
+
+<p><code class="language-plaintext highlighter-rouge">--compress</code> will compress the resulting image according to the specified compression level:</p>
+<ul>
+  <li>0: No compression (default)</li>
+  <li>1: Constant string sharing</li>
+  <li>2: ZIP</li>
+</ul>
+
+<p><code class="language-plaintext highlighter-rouge">--strip-debug</code> and <code class="language-plaintext highlighter-rouge">--no-header-files</code> are further optional optimizations that will slightly reduce the size of the final image.</p>
+
+<p>It is also possible to provide an options file containing options you may want to reuse. For example, we can “automate” the compression of the build using this file:</p>
+
+<div class="language-plaintext highlighter-rouge"><div class="highlight"><pre class="highlight"><code># common options for jlink
+--compress 2
+--strip-debug
+--no-header-files
+</code></pre></div></div>
+
+<p>Assuming the options file’s name is ‘options’, the original command now looks like this:</p>
+
+<div class="language-bash highlighter-rouge"><div class="highlight"><pre class="highlight"><code>jlink
+    <span class="nt">--module-path</span> target
+    <span class="nt">--add-modules</span> com.hello.world
+    <span class="nt">--output</span> target/output
+    <span class="nt">--launcher</span> <span class="nv">helloworld</span><span class="o">=</span>com.hello.world/com.hello.world.Main
+    @options
+</code></pre></div></div>
+
+<p>Using these options and jdk11, I was able to build a demo standalone desktop application (including the <code class="language-plaintext highlighter-rouge">java.base</code> and <code class="language-plaintext highlighter-rouge">java.desktop</code> modules) which weighs in at just about 38MB. Using 7-Zip to compress the image even further produces a 22MB archive. Not bad at all.</p>
+
+<p>This newish way of deploying applications to the end user may help relieve some of the major pain points around Java and it’s use in the wild.</p>
+
+
+</div>
+
+</div>
+
+</body>
+</html>

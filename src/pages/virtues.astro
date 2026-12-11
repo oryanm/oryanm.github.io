@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import ObjectBadge from '../components/ObjectBadge.astro';
+---
+<Base title="virtues">
+  <main>
+    <header>
+      <ObjectBadge id="virtues" />
+      <h1>virtues</h1>
+    </header>
+    <p>Placeholder. The real virtues page goes here.</p>
+    <a href="/">Back to the garden</a>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 40rem;
+    margin: 4rem auto;
+    padding: 0 1.5rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+</style>

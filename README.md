@@ -1,5 +1,139 @@
-# oryanm.github.io
+# The camp in the clearing: shared core
 
-A repo for some [bullshit][].
+This repo holds the renderer-agnostic core of the garden. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. The contract is `design.md`.
 
-[bullshit]: https://oryanm.github.io
+## Run it locally
+
+[mise](https://mise.jdx.dev) provides the toolchain. `mise.toml` pins Node 24 and pnpm, so a Node upgrade can't leave you without pnpm.
+
+```sh
+mise trust && mise install   # once: installs Node and pnpm
+pnpm install
+pnpm dev                     # http://localhost:4321/
+```
+
+Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm version from `packageManager` in `package.json`.
+
+```sh
+pnpm test         # vitest
+pnpm build        # astro build; fails if a registry href has no page
+pnpm preview      # serve the build
+pnpm astro check  # types
+```
+
+To bump pnpm, change the version in both `mise.toml` and `package.json`.
+
+## What the core owns
+
+| Module | Owns |
+|---|---|
+| `src/garden/definition.ts` | The registry: 9 objects, their interactions, `compileScene` |
+| `src/garden/world.ts` | The authored layout in tiles: the camp's ground (`courtyard`), walls, features, forest |
+| `src/garden/session.ts` | Layout, gestures, drop resolution, `localStorage`, cross-tab merge |
+| `src/garden/environment.ts` | Weather and clock at the owner's place, debug overrides |
+| `src/garden/space.ts` | Projection, legality, CSS helpers |
+| `src/garden/art.ts` | The art contract each style must satisfy |
+| `src/garden/projection.css` | Forward projection and depth from `--u/--v` |
+
+Import from `src/garden` (the `index.ts` barrel) and `src/garden/projection.css` only. `boundary.test.ts` fails on any other import from outside `src/garden`.
+
+## Core API
+
+```ts
+import {
+  scene, transitionName,                                 // registry
+  openSession, whereIs, placementAt, prePaintScript,     // layout state
+  watchEnvironment, deriveEnvironment, parseOverride,    // weather and time
+  TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars, fitScale,
+  checkArtSet, requiredClips, WALL_SPRITE,
+} from '../garden';
+
+openSession(scene, onChange: (s: Snapshot, o?: Outcome) => void): Session
+  // Session = { read(): Snapshot; send(c: Command): void; dispose(): void }
+  // Snapshot = { layout: Record<ObjectId, Placement>; gesture: Gesture; persistent: boolean }
+  // Placement = { kind: 'ground'; at: UV } | { kind: 'docked'; feature: FeatureId }
+  // Outcome = { object; placement; clip?; feature?; featureReaction; message }
+  // Command =
+  //   { type: 'begin'; object } | { type: 'preview'; at: UV } | { type: 'finish'; at: UV; env }
+  //   | { type: 'cancel' } | { type: 'arrange'; object; to: FeatureId | UV; env } | { type: 'reset'; object? }
+whereIs(scene, snapshot, id): UV         // drag preview while moving, else the placement's point
+watchEnvironment(cb: (e: Environment) => void): () => void
+toGrid({ x, y }): UV                     // world px (unscaled) → tiles; toScreen is the inverse
+prePaintScript(scene): string            // inline script body that applies saved positions
+checkArtSet(set: ArtSet): string[]       // [] means the set satisfies the contract
+```
+
+`scene` has `objects`, `features` (by id), `featureIds` (highest priority first), `world` (`courtyard`, `walls`, `forest`), and `ground`, the camp's walkable square (`world.courtyard`) less every feature's polygon. Each feature names the `sprite` it is drawn with, which is its own id except for the two benches by the fire, which are both `log`. Every position is in tiles (`UV`). The world box is `WORLD.w` by `WORLD.h` (1920 by 1130) world pixels at scale 1. The camp is 24 by 24 tiles, and the meadow of the clearing runs on past its two front edges.
+
+## Mount a renderer
+
+Render one anchor per object with the registry, so every object is a working link before JS runs:
+
+```astro
+---
+import { scene, uv, worldVars, transitionName, prePaintScript } from '../../garden';
+import '../../garden/projection.css';
+---
+<div class="garden-world" data-garden style={worldVars()}>
+  {scene.objects.map((o) => (
+    <a class="piece" data-object={o.id} href={o.href} aria-label={o.label}
+       style={`${uv(o.home)};view-transition-name:${transitionName(o.id)}`}></a>
+  ))}
+</div>
+<script is:inline set:html={prePaintScript(scene)} />
+```
+
+The pre-paint script must come after the anchors. It sets `--u/--v` on each `[data-object]` from storage before first paint.
+
+Then, in client JS, each renderer does these things:
+
+1. Scale the world to the window. Set `--scale` on `.garden-world` to `fitScale(innerWidth, innerHeight)`. Pixel art rounds it down to an integer.
+2. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
+3. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
+4. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
+5. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
+6. Subscribe with `watchEnvironment(apply)`. Map `phase`, `light`, `weather`, `particles`, and `lightning` to the look. Pass the latest `Environment` as `env` in `finish` and `arrange`, because interaction rules use `when: 'day' | 'night' | 'wet' | 'dry'`.
+7. Offer keyboard arrange. For a focused object, list `scene.featureIds` and send `{ type: 'arrange', object, to: featureId, env }`.
+
+## Projection and depth
+
+`projection.css` positions every `.piece` from `--u/--v` and sorts it by foot depth. The other variables are `--px/--py`, the sprite pivot in px, `--layer`, and `--sort`, which moves a piece that many hundredths of a tile ahead in depth. Set `--layer: -1` on the walls, so they draw behind every piece. A canvas renderer sorts by `u + v` the same way. `space.test.ts` evaluates the CSS formulas and checks them against `toScreen`.
+
+## Art contract
+
+Each style exports an `ArtSet`, one `SpriteArt` per `SpriteName`. A missing sprite is a type error.
+
+```ts
+type SpriteArt = {
+  frame: { w; h };      // displayed size in world px at scale 1
+  pivot: { x; y };      // foot point inside the frame
+  hull: string;         // CSS polygon() in frame px, the hit area
+  clips: Record<string, { url; frames; frameMs; loop }>;  // each url is a horizontal strip
+};
+```
+
+Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `man`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
+
+Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whole` is `wall`, then `worn`, `broken` and `rubble`. Each is drawn along u with its near end toward the tree corner. Mirror it for segments with `axis: 'v'`. A gap in a wall is a segment that is not in `world.walls`. The log is drawn lying along u. Mirror it for a bench with `axis: 'v'`.
+
+## Debug parameters
+
+Add these to either garden URL to force a look:
+
+- `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
+- `&weather=clear|cloud|rain|snow|fog|storm`
+
+`watchEnvironment` reads them and reports `source: 'debug'`.
+
+## Weather
+
+The garden shows the weather at the place in `src/site.config.ts`. The browser calls Open-Meteo directly and caches the reading in `localStorage`. A reading is fresh for 15 minutes and usable for 6 hours. Open-Meteo data is CC BY 4.0, so the garden needs a footer credit.
+
+## What is not in this repo
+
+Three paths stay on the owner's machine, and `.gitignore` lists them: the image-generation work in `art/imagegen/`, the raw tree-house picture `art/midjourney/in/treehouse.png`, and the check screenshots in `screenshots/`. `node scripts/pixel/build-art.mjs` needs none of them. `scripts/pixel/cut-treehouse.mjs` needs the raw picture, or a path to one as its first argument.
+
+## Credits
+
+- The forest, the plants and much of the ground are built from two tilesets from OpenGameArt, both under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). `art/tilesets/outside.png` is the [Isometric 64x64 Outside Tileset](https://opengameart.org/content/isometric-64x64-outside-tileset) by Yar, unchanged. `art/tilesets/outside-extra.png` is a modified copy of the [Modified Isometric 64x64 Outside Tileset](https://opengameart.org/content/modified-isometric-64x64-outside-tileset) by darkrose, which is itself based on Yar's original. `build-art.mjs` cuts pieces from both sheets and composes them into the sprites in `public/art/pixel` and into `art/tilesets/preview.png`.
+- Weather data is by [Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

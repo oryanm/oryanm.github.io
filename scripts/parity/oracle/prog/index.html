@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en-us">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>prog lang time line</title>
+    <link rel="stylesheet" href="/css/zunburn.css" type="text/css"/>
+    <link rel="stylesheet" href="/css/screen.css" type="text/css" media="screen, projection"/>
+</head>
+<body>
+
+<div class="site">
+    <div class="title">
+        <a class="extra" href="/">home</a>
+        <b>|</b>
+        <a class="extra" href="https://github.com/oryanm" target="_blank">src</a>
+        <b>|</b>
+        <a class="extra" href="/prog">pltl</a>
+    </div>
+
+    <div id="post">
+<h1 id="prog-lang-time-line">prog lang time line</h1>
+
+<h2 id="languages"><a href="https://exploringdata.github.io/vis/programming-languages-influence-network/">languages</a></h2>
+
+<p>An approximate and incomplete timeline of my experience with programming languages:</p>
+
+<div id="timeline"></div>
+
+<ul>
+  <li>visual basic</li>
+  <li>c/c++</li>
+  <li>pascal</li>
+  <li>prolog</li>
+  <li>assembly</li>
+  <li>sql</li>
+  <li>java</li>
+  <li>c#</li>
+  <li>lua</li>
+  <li>javascript</li>
+  <li>lisp</li>
+  <li>haskell</li>
+  <li>kotlin</li>
+  <li>smalltalk</li>
+</ul>
+
+<h3 id="future-endeavors">future endeavors</h3>
+<ul>
+  <li>scala</li>
+</ul>
+
+<h2 id="java">java</h2>
+<ul>
+  <li>intelliJ / eclipse</li>
+  <li>weblogic / jboss/wildfly / websphere</li>
+  <li>ejb / jpa / jdbc / jms</li>
+  <li>spring / boot</li>
+  <li>dropwizard
+    <ul>
+      <li>jetty</li>
+      <li>jersey</li>
+      <li>jackson</li>
+      <li>metrics</li>
+    </ul>
+  </li>
+  <li>hibernate / jooq</li>
+  <li>guava</li>
+  <li>lombok</li>
+</ul>
+
+<h3 id="vcs">vcs</h3>
+<ul>
+  <li>cvs</li>
+  <li>svn</li>
+  <li>git
+    <ul>
+      <li>github</li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="build-tools">build tools</h3>
+<ul>
+  <li>ant</li>
+  <li>maven</li>
+  <li>gradle</li>
+</ul>
+
+<h3 id="testing">testing</h3>
+<ul>
+  <li>junit / testng</li>
+  <li>mokito</li>
+  <li>cucumber - BDD</li>
+</ul>
+
+<h3 id="ci--agile">CI / Agile</h3>
+<ul>
+  <li>jira</li>
+  <li>sonar</li>
+  <li>jenkins / bamboo</li>
+  <li>nexus</li>
+  <li>grafana -&gt; graphite</li>
+  <li>micrometer</li>
+  <li>chef</li>
+</ul>
+
+<h3 id="markupdown-notation">markup/down notation</h3>
+<ul>
+  <li>xml</li>
+  <li>json</li>
+  <li>markdown</li>
+  <li>yaml</li>
+</ul>
+
+<h3 id="android">android</h3>
+<ul>
+  <li>volley</li>
+  <li>gson</li>
+  <li>dagger</li>
+</ul>
+
+<h3 id="javascript">javascript</h3>
+<ul>
+  <li>angularjs</li>
+  <li>gulp / bower</li>
+  <li>protractor</li>
+  <li>selenium-webdriver</li>
+  <li>nvm / nodist - npm version manager</li>
+  <li>npm - package manager</li>
+  <li>node-js</li>
+</ul>
+
+<h2 id="other">other</h2>
+<ul>
+  <li>liquibase</li>
+</ul>
+
+<script type="text/javascript" src="https://www.gstatic.com/charts/loader.js"></script>
+
+<script type="text/javascript">
+  google.charts.load('current', {'packages':['timeline']});
+  google.charts.setOnLoadCallback(drawChart);
+  function drawChart() {
+    var container = document.getElementById('timeline');
+    var chart = new google.visualization.Timeline(container);
+    var dataTable = new google.visualization.DataTable();
+
+    dataTable.addColumn({ type: 'string', id: 'Id' });
+    dataTable.addColumn({ type: 'string', id: 'Name' });
+    dataTable.addColumn({ type: 'date', id: 'Start' });
+    dataTable.addColumn({ type: 'date', id: 'End' });
+    dataTable.addRows([
+      [ '1', 'Java', new Date('2008-09'), new Date() ],
+      [ '2', 'C#', new Date('2009-06'), new Date('2009-09') ],
+      [ '2', 'C/C++', new Date('2012-06'), new Date('2013-06') ],
+      [ '2', 'Javascript', new Date('2013-06'), new Date('2013-10') ],
+      [ '2', 'Javascript', new Date('2016-11'), new Date('2020-10') ],
+      [ '2', 'C#', new Date('2013-10'), new Date('2014-09') ],
+      [ '2', 'VB', new Date('2000-09'), new Date('2001-06') ],
+      [ '2', 'Pascal', new Date('2005-09'), new Date('2008-06') ],
+      [ '3', 'Prolog', new Date('2005-09'), new Date('2008-06') ],
+      [ '3', 'asm', new Date('2008-09'), new Date('2009-06') ],
+      [ '3', 'Lua', new Date('2012-04'), new Date('2013-08') ],
+      [ '2', 'Haskell', new Date('2016-02'), new Date('2016-04') ],
+      [ '2', 'Kotlin', new Date('2016-07'), new Date() ],
+      [ '3', 'Smalltalk', new Date('2016-09'), new Date('2020-10') ],
+      [ '3', 'Ruby', new Date('2017-03'), new Date('2017-03') ],
+      [ '2', 'C/C++', new Date('2004-07'), new Date('2004-12') ],
+    ]);
+    var options = {
+        timeline: { showRowLabels: false } ,
+        height: 180,
+    };
+
+    chart.draw(dataTable, options);
+  }
+</script>
+
+
+</div>
+
+</div>
+
+</body>
+</html>

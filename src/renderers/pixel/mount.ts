@@ -1,0 +1,342 @@
+import {
+  fitScale,
+  openSession,
+  pictureOf,
+  scene,
+  setUV,
+  toGrid,
+  toScreen,
+  watchEnvironment,
+  whereIs,
+  WORLD,
+  type Environment,
+  type FeatureId,
+  type ObjectId,
+  type Outcome,
+  type Snapshot,
+  type UV,
+} from '../../garden';
+import { art, clipStyle, restingClip, shine, sortAhead } from './markup';
+import { startParticles } from './particles';
+
+const DRAG_PX = 6;
+const EFFECT_MIN_MS = 1600;
+
+type Effect = { clip: string; at?: UV; until: number };
+
+// Pixel scale: whole art pixels when the window allows it, halves below that.
+// The outer forest may be cropped (up to 1/6 of the world) rather than dropping a whole scale step.
+const CROP = 1.2;
+function pixelScale(): number {
+  const s = fitScale(innerWidth * CROP, (innerHeight - 28) * CROP);
+  return s >= 1 ? Math.floor(s) : Math.max(0.5, Math.floor(s * 2) / 2);
+}
+
+function inPoly(p: UV, poly: readonly UV[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i]!;
+    const b = poly[j]!;
+    if (a.v > p.v !== b.v > p.v && p.u < ((b.u - a.u) * (p.v - a.v)) / (b.v - a.v) + a.u) inside = !inside;
+  }
+  return inside;
+}
+
+const featureAt = (p: UV): FeatureId | undefined => scene.featureIds.find((f) => inPoly(p, scene.features[f].polygon));
+
+function mix(a: string, b: string, t: number): [number, number, number] {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return pa.map((x, i) => Math.round(x + (pb[i]! - x) * t)) as [number, number, number];
+}
+
+// How the environment reads on screen: the light map's ambient colour, how much the lamps shine, and the weather layers.
+function look(env: Environment) {
+  const dark = env.light.darkness;
+  const strength = env.phase === 'day' ? 0.12 : env.phase === 'night' ? 1 : 0.75;
+  let [r, g, b] = mix('#ffffff', env.light.ambient, strength);
+  const grey = env.weather === 'storm' ? 0.45 : env.weather === 'rain' ? 0.42 : env.weather === 'fog' ? 0.2 : env.light.cloud * 0.15;
+  [r, g, b] = [r, g, b].map((c, i) => c + ([168, 176, 196][i]! - c) * grey) as [number, number, number];
+  const night = Math.max(0, Math.min(1, (dark - 0.15) / 0.55));
+  // the ambient colour carries the dark: night is a deep slate blue the lamps' warm pools read against, not black
+  const bright = 1 - dark * 0.18 - (env.weather === 'storm' ? 0.12 : env.weather === 'rain' ? 0.1 : 0);
+  const tint = `rgb(${Math.round(r * bright)} ${Math.round(g * bright)} ${Math.round(b * bright)})`;
+  return {
+    tint,
+    night,
+    cloud: env.weather === 'clear' ? 0 : Math.min(0.9, 0.3 + env.light.cloud * 0.6),
+    fog: (env.weather === 'fog' ? 0.7 : env.weather === 'rain' || env.weather === 'storm' ? 0.1 : 0) * (1 - dark * 0.6),
+  };
+}
+
+export function mountPixelGarden(root: HTMLElement): () => void {
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const anchors = new Map<ObjectId, HTMLAnchorElement>();
+  const lamps = new Map<ObjectId, HTMLElement[]>();
+  for (const o of scene.objects) {
+    anchors.set(o.id, root.querySelector<HTMLAnchorElement>(`a[data-object="${o.id}"]`)!);
+    lamps.set(o.id, [...root.querySelectorAll<HTMLElement>(`.lamp[data-object="${o.id}"]`)]);
+  }
+  const announce = document.querySelector<HTMLElement>('[data-announce]');
+  const toast = document.querySelector<HTMLElement>('[data-toast]');
+  const hud = document.querySelector<HTMLElement>('[data-hud]');
+
+  const applyScale = () => document.documentElement.style.setProperty('--scale', String(pixelScale()));
+  applyScale();
+  addEventListener('resize', applyScale);
+
+  let env: Environment | undefined;
+  let snapshot: Snapshot;
+  const effects = new Map<ObjectId, Effect>();
+  const shown = new Map<HTMLElement, string>();
+  const timers = new Set<ReturnType<typeof setTimeout>>();
+  const later = (ms: number, fn: () => void) => {
+    const t = setTimeout(() => {
+      timers.delete(t);
+      fn();
+    }, ms);
+    timers.add(t);
+  };
+
+  // Swap a piece's strip to `picture`, the clip as it is dressed, and set how brightly its lamps shine in that clip;
+  // `iter` limits a one-shot clip to that many plays.
+  function play(el: HTMLElement, sprite: keyof typeof art, clip: string, iter: number | undefined, lit: readonly HTMLElement[], picture = clip) {
+    const spr = el.querySelector<HTMLElement>('.spr')!;
+    spr.setAttribute('style', clipStyle(art[sprite], picture) + (iter ? `;--iter:${iter}` : ''));
+    spr.style.animation = 'none';
+    void spr.offsetWidth;
+    spr.style.animation = '';
+    el.style.setProperty('--sort', String(sortAhead(sprite, clip)));
+    for (const l of lit) l.style.setProperty('--k', String(shine(sprite, clip)));
+    shown.set(el, picture);
+  }
+  const lampsOf = (id: ObjectId) => lamps.get(id)!;
+
+  const iterationsFor = (sprite: keyof typeof art, clip: string) => {
+    const c = art[sprite].clips[clip]!;
+    return Math.max(1, Math.round(EFFECT_MIN_MS / (c.frames * c.frameMs)));
+  };
+
+  function render(s: Snapshot, outcome?: Outcome) {
+    snapshot = s;
+    if (outcome) startOutcome(outcome);
+    const now = performance.now();
+    for (const o of scene.objects) {
+      const el = anchors.get(o.id)!;
+      const fx = effects.get(o.id);
+      const live = fx && fx.until > now ? fx : undefined;
+      const at = live?.at ?? whereIs(scene, s, o.id);
+      setUV(el, at);
+      for (const lamp of lamps.get(o.id)!) setUV(lamp, at);
+      const p = s.layout[o.id];
+      const on = p.kind === 'docked' ? p.feature : undefined;
+      // Docked on a feature lying along v, an object is mirrored with it.
+      el.classList.toggle('mirror', !!on && scene.features[on].axis === 'v');
+      const clip = live?.clip ?? restingClip(o.id, on);
+      const picture = pictureOf(o, clip, env?.weather);
+      if (shown.get(el) !== picture) play(el, o.sprite, clip, live ? iterationsFor(o.sprite, clip) : undefined, lampsOf(o.id), picture);
+    }
+  }
+
+  let lastDrop: UV | undefined;
+
+  function startOutcome(o: Outcome) {
+    say(o.message);
+    const obj = scene.byId.get(o.object)!;
+    if (o.feature && o.featureReaction !== 'none') {
+      const fid = o.feature;
+      const sprite = scene.features[fid].sprite;
+      // a feature drawn in parts plays on every part, so they stay one picture
+      const els = [...root.querySelectorAll<HTMLElement>(`[data-feature="${fid}"]`)];
+      const lit = [...root.querySelectorAll<HTMLElement>(`[data-feature-lamp="${fid}"]`)];
+      const iter = iterationsFor(sprite, o.featureReaction);
+      for (const el of els) play(el, sprite, o.featureReaction, iter, lit);
+      const c = art[sprite].clips[o.featureReaction]!;
+      later(iter * c.frames * c.frameMs, () => els.forEach((el) => play(el, sprite, 'idle', undefined, lit)));
+    }
+    if (!o.clip) return;
+    const restsThere = o.placement.kind === 'docked' && o.placement.feature === o.feature;
+    if (restsThere) return; // render() shows the resting pose, which is this clip on loop
+    const iter = iterationsFor(obj.sprite, o.clip);
+    const c = art[obj.sprite].clips[o.clip]!;
+    const ms = iter * c.frames * c.frameMs;
+    // a "return" drop plays where it landed, then hops home
+    const at = isReturn(o) ? (lastDrop ?? (o.feature ? scene.features[o.feature].dock : undefined)) : undefined;
+    effects.set(o.object, { clip: o.clip, at, until: performance.now() + ms });
+    later(ms + 20, () => {
+      effects.delete(o.object);
+      const moving = [anchors.get(o.object)!, ...lampsOf(o.object)];
+      for (const m of moving) m.classList.add('returning');
+      render(snapshot);
+      later(500, () => {
+        for (const m of moving) m.classList.remove('returning');
+      });
+    });
+  }
+
+  const isReturn = (o: Outcome) => {
+    const rule = o.feature ? scene.byId.get(o.object)?.interactions[o.feature] : undefined;
+    return rule?.settle === 'return';
+  };
+
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+  function say(message: string) {
+    if (announce) announce.textContent = message;
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+  }
+
+  const session = openSession(scene, render);
+  snapshot = session.read();
+  if (!snapshot.persistent) say("Storage is unavailable, so changes won't be saved.");
+  render(snapshot);
+
+  // Environment → CSS variables and data attributes; particles follow it.
+  const particles = startParticles(root.querySelector('canvas')!, () => reduced.matches);
+  const flash = root.querySelector<HTMLElement>('.flash')!;
+  let lightning: ReturnType<typeof setTimeout> | undefined;
+  function strike() {
+    if (!env?.lightning) return;
+    if (!reduced.matches && document.visibilityState === 'visible') {
+      // a double flicker, timed in JS so it ends even when CSS animations are throttled
+      [0.5, 0.08, 0.35, 0].forEach((k, i) => later(i * 70, () => flash.style.setProperty('--flash', String(k))));
+      particles.bolt();
+    }
+    lightning = setTimeout(strike, 3500 + Math.random() * 6000);
+  }
+  const stopEnv = watchEnvironment((e) => {
+    const was = env;
+    env = e;
+    render(snapshot); // the weather picks what the man wears
+    const l = look(e);
+    root.dataset.phase = e.phase;
+    root.dataset.weather = e.weather;
+    root.style.setProperty('--tint', l.tint);
+    root.style.setProperty('--night', l.night.toFixed(3));
+    root.style.setProperty('--cloud', l.cloud.toFixed(3));
+    root.style.setProperty('--fog-k', l.fog.toFixed(3));
+    particles.set(e);
+    if (hud) hud.textContent = `${e.place.label} · ${e.clock} · ${e.phase} · ${e.weather}${e.source === 'debug' ? ' (debug)' : ''}`;
+    if (e.lightning && !was?.lightning) lightning = setTimeout(strike, 1800);
+    // the first reading applies instantly; later changes (dusk falling) ease in
+    if (!was) requestAnimationFrame(() => root.classList.add('env-live'));
+  });
+
+  // Pointer: a press under 6 px is a click (the link navigates); past that it is a drag.
+  type Press = { id: ObjectId; pointer: number; x: number; y: number; grab: { x: number; y: number }; dragging: boolean };
+  let press: Press | undefined;
+  let swallowClick = false;
+  let target: FeatureId | undefined;
+
+  const toWorld = (cx: number, cy: number) => {
+    const r = root.getBoundingClientRect();
+    const k = r.width / WORLD.w;
+    return { x: (cx - r.left) / k, y: (cy - r.top) / k };
+  };
+  const footAt = (p: Press, cx: number, cy: number): UV => {
+    const w = toWorld(cx, cy);
+    return toGrid({ x: w.x - p.grab.x, y: w.y - p.grab.y });
+  };
+  // A bench draws as several slices, so a feature may have more than one element.
+  const highlight = (at?: UV) => {
+    const next = at && featureAt(at);
+    if (next === target) return;
+    root.querySelectorAll('.target').forEach((el) => el.classList.remove('target'));
+    if (next) root.querySelectorAll(`[data-feature="${next}"]`).forEach((el) => el.classList.add('target'));
+    target = next;
+  };
+
+  const onDown = (e: PointerEvent) => {
+    if (e.button !== 0) return;
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-object]');
+    if (!a) return;
+    const id = a.dataset.object as ObjectId;
+    const foot = toScreen(whereIs(scene, snapshot, id));
+    const w = toWorld(e.clientX, e.clientY);
+    press = { id, pointer: e.pointerId, x: e.clientX, y: e.clientY, grab: { x: w.x - foot.x, y: w.y - foot.y }, dragging: false };
+    a.setPointerCapture(e.pointerId);
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!press || e.pointerId !== press.pointer) return;
+    if (!press.dragging) {
+      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) return;
+      press.dragging = true;
+      effects.delete(press.id);
+      anchors.get(press.id)!.classList.add('dragging');
+      session.send({ type: 'begin', object: press.id });
+    }
+    const at = footAt(press, e.clientX, e.clientY);
+    lastDrop = at;
+    highlight(at);
+    session.send({ type: 'preview', at });
+  };
+  const onUp = (e: PointerEvent) => {
+    if (!press || e.pointerId !== press.pointer) return;
+    const p = press;
+    press = undefined;
+    if (!p.dragging) return;
+    swallowClick = true;
+    anchors.get(p.id)!.classList.remove('dragging');
+    highlight(undefined);
+    lastDrop = footAt(p, e.clientX, e.clientY);
+    if (env) session.send({ type: 'finish', at: lastDrop, env });
+    else session.send({ type: 'cancel' });
+    lastDrop = undefined;
+  };
+  const onCancel = (e: PointerEvent) => {
+    if (!press || e.pointerId !== press.pointer) return;
+    if (press.dragging) {
+      anchors.get(press.id)!.classList.remove('dragging');
+      session.send({ type: 'cancel' });
+    }
+    highlight(undefined);
+    press = undefined;
+  };
+  const onClick = (e: MouseEvent) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    e.preventDefault();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-object]');
+    if (!a || !env) return;
+    const id = a.dataset.object as ObjectId;
+    if (e.key === '0') session.send({ type: 'reset', object: id });
+    const f = scene.featureIds[Number(e.key) - 1];
+    if (f && /^[1-9]$/.test(e.key)) session.send({ type: 'arrange', object: id, to: f, env });
+  };
+  const onDragStart = (e: DragEvent) => e.preventDefault();
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') render(session.read());
+  };
+
+  root.addEventListener('pointerdown', onDown);
+  root.addEventListener('pointermove', onMove);
+  root.addEventListener('pointerup', onUp);
+  root.addEventListener('pointercancel', onCancel);
+  root.addEventListener('click', onClick, true);
+  root.addEventListener('keydown', onKey);
+  root.addEventListener('dragstart', onDragStart);
+  document.addEventListener('visibilitychange', onVisible);
+
+  return () => {
+    stopEnv();
+    session.dispose();
+    particles.stop();
+    clearTimeout(lightning);
+    clearTimeout(toastTimer);
+    for (const t of timers) clearTimeout(t);
+    removeEventListener('resize', applyScale);
+    root.removeEventListener('pointerdown', onDown);
+    root.removeEventListener('pointermove', onMove);
+    root.removeEventListener('pointerup', onUp);
+    root.removeEventListener('pointercancel', onCancel);
+    root.removeEventListener('click', onClick, true);
+    root.removeEventListener('keydown', onKey);
+    root.removeEventListener('dragstart', onDragStart);
+    document.removeEventListener('visibilitychange', onVisible);
+  };
+}

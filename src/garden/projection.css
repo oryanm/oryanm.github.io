@@ -1,0 +1,28 @@
+/*
+  Forward projection and foot-depth, shared by the no-JS page, the pre-paint script and every drag frame.
+  The inverse lives in space.ts (toGrid); space.test.ts pins the two together.
+
+  World root: style={worldVars()}          sets --tw --th --ox --oy --world-w --world-h
+  Piece:      class="piece" style={uv(p)}  sets --u --v (tiles)
+  Optional:   --px --py  foot pivot inside the sprite frame (px), from the art set
+              --layer    below 0 always behind (the walls), 0 depth-sorted, above 0 always in front
+              --sort     added to the depth, in hundredths of a tile, for a pose drawn in front of its foot
+              --scale    on the world root, from fitScale()
+*/
+.garden-world {
+  position: relative;
+  width: calc(var(--world-w) * 1px);
+  height: calc(var(--world-h) * 1px);
+  transform-origin: 0 0;
+  scale: var(--scale, 1);
+}
+
+.garden-world .piece {
+  position: absolute;
+  left: 0;
+  top: 0;
+  translate:
+    calc((var(--ox) + (var(--u) - var(--v)) * var(--tw) / 2 - var(--px, 0)) * 1px)
+    calc((var(--oy) + (var(--u) + var(--v)) * var(--th) / 2 - var(--py, 0)) * 1px);
+  z-index: calc(var(--layer, 0) * 100000 + 10000 + round(nearest, (var(--u) + var(--v)) * 100, 1) + var(--sort, 0));
+}
