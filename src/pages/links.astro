@@ -1,19 +1,14 @@
 ---
-layout: default
-title: Links
+import Base from '../layouts/Base.astro';
+import ObjectBadge from '../components/ObjectBadge.astro';
 ---
-<style>
-ul {
-  list-style-type: none;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.site {
-    max-width: 50em;
-    font-size: 1.4em;
-}
-</style>
+<Base title="Links">
+  <main>
+    <header>
+      <ObjectBadge id="links" />
+      <a href="/">Back to the garden</a>
+    </header>
+    <article>
 
 <h1>Interesting</h1>
 <ul>
@@ -77,3 +72,27 @@ ul {
     <li><a href="https://www.wired.com/2000/04/joy-2/">Why the Future Doesn't Need Us</a></li>
     <li><a href="https://www.tandfonline.com/doi/full/10.1080/13569317.2021.1921940">Sean Fleming Anti Tech</a></li>
 </ul>
+
+    </article>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 56rem;
+    margin: 4rem auto;
+    padding: 0 1.5rem;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+    gap: 0.25rem 1rem;
+  }
+</style>
