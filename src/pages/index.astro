@@ -1,11 +1,11 @@
 ---
-import Base from '../../layouts/Base.astro';
-import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, WORLD, type FeatureId, type UV } from '../../garden';
-import '../../garden/projection.css';
-import '../../renderers/pixel/pixel.css';
-import { art, extras, clipStyle, isFlat, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../../renderers/pixel/markup';
-import { PARTICLES } from '../../renderers/pixel/particles';
-import { backdrop, bleed, parts } from '../../renderers/pixel/art.generated';
+import Base from '../layouts/Base.astro';
+import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, WORLD, type FeatureId, type UV } from '../garden';
+import '../garden/projection.css';
+import '../renderers/pixel/pixel.css';
+import { art, extras, clipStyle, isFlat, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
+import { PARTICLES } from '../renderers/pixel/particles';
+import { backdrop, bleed, parts } from '../renderers/pixel/art.generated';
 
 const walls = scene.world.walls.map((w) => ({
   at: { u: (w.from.u + w.to.u) / 2, v: (w.from.v + w.to.v) / 2 },
@@ -75,7 +75,7 @@ const treeHouseWindow = { at: scene.features.treeHouse.dock, lift: 100, radius: 
 const keyHelp = scene.featureIds.map((f, i) => `${i + 1} ${scene.features[f].label}`).join(', ');
 const scaleScript = `(function(){var s=Math.min(innerWidth*1.2/${WORLD.w},(innerHeight-28)*1.2/${WORLD.h});s=s>=1?Math.floor(s):Math.max(0.5,Math.floor(s*2)/2);document.documentElement.style.setProperty('--scale',String(s));})();`;
 ---
-<Base title="garden · pixel">
+<Base title="The camp in the clearing">
   <script is:inline set:html={scaleScript} />
   <div class="stage">
       <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`${worldVars()};--bx:${bleed.x}px;--by:${bleed.y}px`}>
@@ -168,7 +168,7 @@ const scaleScript = `(function(){var s=Math.min(innerWidth*1.2/${WORLD.w},(inner
 </Base>
 
 <script>
-  import { mountPixelGarden } from '../../renderers/pixel/mount';
+  import { mountPixelGarden } from '../renderers/pixel/mount';
   const root = document.querySelector<HTMLElement>('[data-garden]');
   if (root) {
     const dispose = mountPixelGarden(root);

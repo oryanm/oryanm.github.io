@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const outDir = resolve(process.argv[2] ?? 'screenshots/pixel');
 const port = process.argv[3] ?? '4401';
-const BASE = `http://localhost:${port}/pixel/?time=day&weather=clear`;
+const BASE = `http://localhost:${port}/?time=day&weather=clear`;
 const DEBUG_PORT = Number(process.env.DEBUG_PORT ?? 9341);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -189,7 +189,7 @@ try {
   check(clip.includes('man-nap.png'), `the man naps in the hammock (${clip})`);
   const swaying = await evaluate(`[...document.querySelectorAll('[data-feature="hammock"] .spr')].map((s) => s.style.getPropertyValue('--img'))`);
   check(swaying.length === 3 && swaying.every((img) => img.includes('hammock-sway')), `every part of the hammock sways together on the drop (${swaying.length} parts)`);
-  check((await evaluate('location.pathname')) === '/pixel/', 'a drag past 6 px does not navigate');
+  check((await evaluate('location.pathname')) === '/', 'a drag past 6 px does not navigate');
   await shot('drag-man-hammock.png');
 
   // 2. Reload: the pre-paint script and the session keep him docked, and he sorts between the hammock's trees.
@@ -231,20 +231,20 @@ try {
   // 4. Every docking pose at once, by day and by night, for eyeballing.
   const docks = { about: 'bonfire', hermes: 'bonfire', links: 'treeHouse', stalker: 'bonfire' };
   for (const [time, file] of [['day', 'docked-day.png'], ['night', 'docked-night.png']]) {
-    const url = `http://localhost:${port}/pixel/?time=${time}&weather=clear`;
+    const url = `http://localhost:${port}/?time=${time}&weather=clear`;
     await navigate(url);
     await evaluate(`(${JSON.stringify(docks)}) && Object.entries(${JSON.stringify(docks)}).forEach(([id, f]) => localStorage.setItem('garden:v2:' + id, JSON.stringify({ kind: 'docked', feature: f })))`);
     await navigate(url);
     await shot(file);
   }
   await evaluate(`localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'docked', feature: 'hammock' }))`);
-  await navigate(`http://localhost:${port}/pixel/?time=day&weather=clear`);
+  await navigate(`http://localhost:${port}/?time=day&weather=clear`);
   await shot('docked-nap.png');
 
   // The tent docks the man only at night: dropped there by day he lands beside it, by night he turns in.
   const tentDock = { u: 12, v: 6 };
   for (const time of ['day', 'night']) {
-    const url = `http://localhost:${port}/pixel/?time=${time}&weather=clear`;
+    const url = `http://localhost:${port}/?time=${time}&weather=clear`;
     await navigate(url);
     // He starts in the tent, so stand him on open ground first.
     await evaluate(`localStorage.clear(); localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'ground', at: { u: 13, v: 21 } }))`);
@@ -257,7 +257,7 @@ try {
   }
   const manImg = () => evaluate(`document.querySelector('[data-object="about"] .spr').style.getPropertyValue('--img')`);
   check((await manImg()).includes('man-sleep.png'), 'the man sleeps in the tent at night');
-  await navigate(`http://localhost:${port}/pixel/?time=night&weather=clear`);
+  await navigate(`http://localhost:${port}/?time=night&weather=clear`);
   check((await manImg()).includes('man-sleep.png'), 'the man is still asleep in the tent after a reload');
   await shot('docked-sleep.png');
 
@@ -272,7 +272,7 @@ try {
   ];
   for (const weather of ['clear', 'rain']) {
     for (const [where, time, placement, clip] of poses) {
-      const url = `http://localhost:${port}/pixel/?time=${time}&weather=${weather}`;
+      const url = `http://localhost:${port}/?time=${time}&weather=${weather}`;
       await navigate(url);
       await evaluate(`localStorage.clear(); ${placement ? `localStorage.setItem('garden:v2:about', ${JSON.stringify(JSON.stringify(placement))})` : ''}`);
       await navigate(url);
@@ -287,10 +287,10 @@ try {
   // and it is read once on load, so the change comes the live way: Open-Meteo's answer, held back and then sent as rain.
   // Hold every forecast request from here on, so no real answer lands in the cache.
   await send('Fetch.enable', { patterns: [{ urlPattern: '*api.open-meteo.com*' }] });
-  await navigate(`http://localhost:${port}/pixel/?time=day`);
+  await navigate(`http://localhost:${port}/?time=day`);
   await evaluate(`localStorage.clear(); localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'ground', at: { u: 13, v: 21 } }))`);
   const forecast = waitFor('Fetch.requestPaused');
-  await navigate(`http://localhost:${port}/pixel/?time=day`);
+  await navigate(`http://localhost:${port}/?time=day`);
   const { params: asked } = await forecast;
   const held = { img: await manImg(), weather: await evaluate(`document.querySelector('[data-garden]').dataset.weather`) };
   const rain = { current: { weather_code: 63, cloud_cover: 90, precipitation: 2, wind_speed_10m: 10, temperature_2m: 8 }, daily: { sunrise: ['2026-12-09T07:00'], sunset: ['2026-12-09T17:00'] } };
@@ -311,7 +311,7 @@ try {
   // still draw over him. In his sweater too.
   const benches = { benchLeft: { at: { u: 10.2, v: 12.9 }, front: { u: 10.451, v: 12.9 }, mirror: true }, benchRight: { at: { u: 12.9, v: 10.2 }, front: { u: 12.9, v: 10.451 }, mirror: false } };
   for (const [weather, bench, b] of ['clear', 'rain'].flatMap((w) => Object.entries(benches).map(([bench, b]) => [w, bench, b]))) {
-    const url = `http://localhost:${port}/pixel/?time=day&weather=${weather}`;
+    const url = `http://localhost:${port}/?time=day&weather=${weather}`;
     const dressed = (clip) => `man-${clip}${weather === 'rain' ? 'Sweater' : ''}.png`;
     const as = (name) => (weather === 'clear' ? name : name.replace('.png', `-${weather}.png`));
     await navigate(url);
@@ -349,7 +349,7 @@ try {
     await evaluate(`localStorage.setItem('garden:v2:hermes', JSON.stringify({ kind: 'ground', at: { u: 6, v: 3 } }))`);
     await navigate(url);
     await crop(as(`sit-day-${bench}-clear.png`), b.at);
-    await navigate(`http://localhost:${port}/pixel/?time=night&weather=${weather}`);
+    await navigate(`http://localhost:${port}/?time=night&weather=${weather}`);
     await crop(as(`sit-night-${bench}.png`), b.at);
     await evaluate(`localStorage.removeItem('garden:v2:hermes')`);
     // Picked up by the head: Hermes, at home, stands in front of the left bench and covers his lap.
@@ -359,7 +359,7 @@ try {
   }
 
   // 5. Night lamps: the radio's lamp follows it mid-drag and after a reload; nothing draws above the pieces.
-  const NIGHT = `http://localhost:${port}/pixel/?time=night&weather=clear`;
+  const NIGHT = `http://localhost:${port}/?time=night&weather=clear`;
   await navigate(NIGHT);
   await evaluate('localStorage.clear()');
   await navigate(NIGHT);
@@ -381,7 +381,7 @@ try {
 
   // 6. Reduced motion: still frames, steady lamps and an empty particle canvas, even in a storm.
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await navigate(`http://localhost:${port}/pixel/?time=night&weather=storm`);
+  await navigate(`http://localhost:${port}/?time=night&weather=storm`);
   await sleep(1500);
   const still = await evaluate(`[...document.querySelectorAll('.spr')].every((s) => getComputedStyle(s).animationName === 'none')`);
   check(still, 'reduced motion stops every sprite loop');

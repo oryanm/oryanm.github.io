@@ -22,7 +22,7 @@ mkdirSync(out, { recursive: true });
 for (const [name, query] of Object.entries(states)) {
   if (only && !only.includes(name)) continue;
   const profile = mkdtempSync(join(tmpdir(), 'pixel-shot-'));
-  const r = spawnSync(CHROME, ['--headless=new', `--user-data-dir=${profile}`, '--hide-scrollbars', '--window-size=1920,1080', '--virtual-time-budget=3000', `--screenshot=${join(out, `${name}.png`)}`, `http://localhost:${port}/pixel/?${query}`], { encoding: 'utf8', timeout: 25000 });
+  const r = spawnSync(CHROME, ['--headless=new', `--user-data-dir=${profile}`, '--hide-scrollbars', '--window-size=1920,1080', '--virtual-time-budget=3000', `--screenshot=${join(out, `${name}.png`)}`, `http://localhost:${port}/?${query}`], { encoding: 'utf8', timeout: 25000 });
   rmSync(profile, { recursive: true, force: true });
   console.log(name, r.status === 0 || r.signal ? 'ok' : r.stderr.slice(-300));
 }
