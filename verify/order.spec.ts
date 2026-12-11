@@ -30,9 +30,11 @@ for (const weather of ['clear', 'rain']) {
   for (const bench of benches) {
     test(`in ${weather} weather the man sits on the ${bench} and sorts with it`, async ({ page }) => {
       const query = { time: 'day', weather };
-      const { dock, axis } = scene.features[bench];
+      const { dock, axis, polygon } = scene.features[bench];
       const mirror = axis === 'v';
-      const front: UV = axis === 'v' ? { u: dock.u + 0.251, v: dock.v } : { u: dock.u, v: dock.v + 0.251 };
+      // just past the bench's near long side
+      const edge = (k: 'u' | 'v') => Math.max(...polygon.map((p) => p[k])) + 0.001;
+      const front: UV = axis === 'v' ? { u: edge('u'), v: dock.v } : { u: dock.u, v: edge('v') };
       const dressed = (clip: string) => `man-${clip}${weather === 'rain' ? 'Sweater' : ''}.png`;
       const pose = async () => ({ img: await manImg(page), mirror: await page.locator('a[data-object="about"]').evaluate((a) => a.classList.contains('mirror')) });
 

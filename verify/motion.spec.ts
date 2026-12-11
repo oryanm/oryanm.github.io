@@ -5,6 +5,7 @@ test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 test('reduced motion stills the sprites, the lamps and the particles, even in a storm', async ({ page }) => {
   await open(page, { time: 'night', weather: 'storm' });
+  // long enough for a storm to have drawn rain if motion were not reduced
   await page.waitForTimeout(1500);
   const animations = (selector: string) => page.locator(selector).evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
   const sprites = await animations('.spr');

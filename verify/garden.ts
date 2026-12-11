@@ -57,6 +57,7 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   }
   await during();
   await page.mouse.up();
+  // time for a click that wrongly fired to navigate, before the caller reads the page
   await page.waitForTimeout(900);
 }
 
