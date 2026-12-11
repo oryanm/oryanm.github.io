@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en" lang="en-us">
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Java 11 Sales Pitch</title>
+    <link rel="stylesheet" href="/css/zunburn.css" type="text/css"/>
+    <link rel="stylesheet" href="/css/screen.css" type="text/css" media="screen, projection"/>
+</head>
+<body>
+
+<div class="site">
+    <div class="title">
+        <a class="extra" href="/">home</a>
+        <b>|</b>
+        <a class="extra" href="https://github.com/oryanm" target="_blank">src</a>
+        <b>|</b>
+        <a class="extra" href="/prog">pltl</a>
+    </div>
+
+    <div id="post">
+<h1 id="motivation">Motivation</h1>
+
+<p>The Joy of Java 11 is finally upon us. Here’s why you should drop everything you’re doing and upgrade.</p>
+
+<ul>
+  <li>Java 8 is going through its End of Public Updates process (Jan 2019)</li>
+  <li>Java 11 is the next LTS release</li>
+  <li>The accumulation of new features across the last 3 versions is substantial</li>
+  <li>The move to shorter release schedule and the java module system represents a major shift in the ecosystem</li>
+  <li>This shift will take a while to fully implement, so it’s preferable to start early</li>
+  <li>Upgrading to Java 11 puts you on firm and stable ground while making sure you don’t stagnate</li>
+</ul>
+
+<h1 id="features">Features</h1>
+
+<ul>
+  <li><a href="https://openjdk.java.net/projects/jigsaw/">Module System (Project Jigsaw, JPMS)</a></li>
+  <li><a href="https://openjdk.java.net/jeps/222">Java 9 REPL (jshell)</a></li>
+  <li><a href="https://openjdk.java.net/jeps/286">Local variable type inference (var)</a></li>
+  <li><a href="https://openjdk.java.net/jeps/213">Private methods in interfaces</a></li>
+  <li><a href="https://openjdk.java.net/jeps/266">Reactive streams</a></li>
+  <li>Improvements to collection factory methods, stream api, process api, try with resources, optional class, string class</li>
+  <li><a href="https://openjdk.java.net/jeps/282">Custom runtime images (jlink)</a></li>
+  <li><a href="https://openjdk.java.net/jeps/330">Single file source code programs</a></li>
+  <li>Improvements to the GC and the JIT compiler</li>
+</ul>
+
+<h1 id="module-system">Module System</h1>
+
+<p>Modularizing existing projects is not required but recommended.</p>
+
+<ul>
+  <li>The JPMS is a fundamental change in how java programs are built and run</li>
+  <li>Replaces the error-prone class-path with a module-path</li>
+  <li>Provides strong encapsulation:
+    <ul>
+      <li>Packages are now organized into modules</li>
+      <li>Modules need to declare what they export and what they depend on</li>
+    </ul>
+  </li>
+  <li>The jdeps tool: used to detect dependencies between jars</li>
+  <li>The unnamed module: bottom-up migration
+    <ul>
+      <li>Automatically depends on all named modules</li>
+      <li>Cannot be depended upon</li>
+    </ul>
+  </li>
+  <li>Automatic modules: top-down migration
+    <ul>
+      <li>Allows modules to depend on un-modularized jars by treating them as automatic modules</li>
+      <li>Two or more jars on the class-path can’t contain types in the same package</li>
+    </ul>
+  </li>
+</ul>
+
+<h2 id="resources">Resources</h2>
+
+<ul>
+  <li><a href="https://www.oracle.com/corporate/features/migrating-from-java-8-to-java-9.html">Oracle - migration guide</a></li>
+  <li><a href="https://dzone.com/articles/java-9-modules-introduction-part-1">DZone - intro to modules</a></li>
+  <li><a href="https://www.romexsoft.com/blog/migrate-to-java-9">Romexsoft - migration guide</a></li>
+</ul>
+
+
+</div>
+
+</div>
+
+</body>
+</html>
