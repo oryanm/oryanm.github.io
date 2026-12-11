@@ -3,6 +3,7 @@ import { drag, footOf, ground, near, spots, zIndex } from './garden.ts';
 import { open, seed } from './page.ts';
 
 const night = { time: 'night', weather: 'clear' };
+const DRAGGING_Z = 250000;
 
 const lampOnRadio = async (page: Page) => {
   const uv = (el: HTMLElement) => `${el.style.getPropertyValue('--u')},${el.style.getPropertyValue('--v')}`;
@@ -20,12 +21,11 @@ test("the radio's lamp follows it mid-drag and after a reload", async ({ page })
   expect(await lampOnRadio(page), "the radio's lamp is where the radio is after a reload").toBe(true);
 });
 
-// Lamps and glow draw above the scene's pieces, so no piece may sort into their range.
 test('no piece is stacked above the scene at night', async ({ page }) => {
   await open(page, night);
   const z = await page.locator('[data-garden] .piece').evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).zIndex)));
   expect(z.length, 'the scene has pieces').toBeGreaterThan(0);
-  expect(z.filter((n) => n > 250000), 'no piece is stacked above the scene').toEqual([]);
+  expect(z.filter((n) => n >= DRAGGING_Z), 'no piece is stacked above the scene').toEqual([]);
 });
 
 test('the man in front of the bonfire sorts above it', async ({ page }) => {

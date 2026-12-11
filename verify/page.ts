@@ -7,7 +7,6 @@ const KEY = 'garden:v2:';
 
 export const gardenUrl = (query: Query, base = process.env.GARDEN_URL, path = '/') => `${base}${path}?${new URLSearchParams(query)}`;
 
-// Loads the garden and waits until the opening is over: the stage no longer held hidden and the dissolve's cover gone.
 export async function open(page: Page, query: Query) {
   await page.goto(gardenUrl(query));
   await settled(page);
@@ -16,7 +15,6 @@ export async function open(page: Page, query: Query) {
 export const settled = (page: Page) =>
   page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold') && !document.querySelector('.dissolve'));
 
-// Stores a layout, then loads the garden with it. `null` clears an object's saved spot, which sends it home.
 export async function seed(page: Page, query: Query, layout: Partial<Record<ObjectId, Placement | null>>) {
   await page.goto(gardenUrl(query));
   await page.evaluate(

@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import { open } from './page.ts';
 
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
+const STORM_DRAWS_RAIN_MS = 1500;
 
 test('reduced motion stills the sprites, the lamps and the particles, even in a storm', async ({ page }) => {
   await open(page, { time: 'night', weather: 'storm' });
-  // long enough for a storm to have drawn rain if motion were not reduced
-  await page.waitForTimeout(1500);
+  await page.waitForTimeout(STORM_DRAWS_RAIN_MS);
   const animations = (selector: string) => page.locator(selector).evaluateAll((els) => els.map((el) => getComputedStyle(el).animationName));
   const sprites = await animations('.spr');
   expect(sprites.length > 0 && sprites.every((a) => a === 'none'), 'reduced motion stops every sprite loop').toBe(true);

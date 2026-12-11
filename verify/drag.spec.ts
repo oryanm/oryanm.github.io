@@ -6,8 +6,8 @@ import { gardenUrl, open, seed, stored } from './page.ts';
 const day = { time: 'day', weather: 'clear' };
 const night = { time: 'night', weather: 'clear' };
 const { hammock, tent } = scene.features;
+const HOLD_TIMER_MS = 3000;
 
-// The page's own timer shows the stage at 3 s if the garden never does, and without the dissolve.
 test('the stage shows, uncovered, once the page has loaded', async ({ page }) => {
   await page.goto(gardenUrl(day));
   const shown = await page.waitForFunction(
@@ -17,7 +17,7 @@ test('the stage shows, uncovered, once the page has loaded', async ({ page }) =>
       !document.querySelector('.dissolve') &&
       performance.now(),
   );
-  expect(await shown.jsonValue(), 'the stage is showing and uncovered once the page has loaded').toBeLessThan(3000);
+  expect(await shown.jsonValue(), 'the stage is showing and uncovered once the page has loaded').toBeLessThan(HOLD_TIMER_MS);
 });
 
 test('the man dragged onto the hammock docks there, naps, and stays after a reload', async ({ page }) => {
@@ -59,8 +59,7 @@ test('by day the man dropped on the tent lands beside it', async ({ page }) => {
 test('by night the man dropped on the tent turns in, and sleeps on after a reload', async ({ page }) => {
   await seed(page, night, { about: ground(spots.open) });
   await drag(page, 'about', tent.dock);
-  // the tent is his home, so docking there clears the spot he was seeded with
-  expect(await stored(page, 'about'), 'by night the man docks on the tent').toBeNull();
+  expect(await stored(page, 'about'), 'by night the man docks on the tent, his home, so no spot is stored').toBeNull();
   expect(await manImg(page), 'the man sleeps in the tent at night').toContain('man-sleep.png');
   await open(page, night);
   expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.png');

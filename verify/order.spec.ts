@@ -4,8 +4,8 @@ import { docked, drag, drawOrder, footOf, ground, hammockOrder, manImg, near, sp
 import { open, seed, store, stored } from './page.ts';
 
 const day = { time: 'day', weather: 'clear' };
+const BY_THE_HEAD = 45;
 
-// A piece stood beside a tree sorts against it as against any tree: in front of it nearer the viewer, behind it further off.
 const besideTrees = [
   ['in front of the far tree', spots.farTree, 'far', true],
   ['behind the far tree', spots.farTree, 'far', false],
@@ -22,9 +22,6 @@ for (const [where, tree, part, ahead] of besideTrees) {
   });
 }
 
-// The man sits on either bench at any hour, mirrored on the one lying along v. Each bench is drawn as slices that sort
-// separately: he must draw over every slice his pixels cover, and a piece set just in front of the bench must still draw
-// over him. In his sweater too.
 const benches = ['benchLeft', 'benchRight'] as const;
 for (const weather of ['clear', 'rain']) {
   for (const bench of benches) {
@@ -32,9 +29,8 @@ for (const weather of ['clear', 'rain']) {
       const query = { time: 'day', weather };
       const { dock, axis, polygon } = scene.features[bench];
       const mirror = axis === 'v';
-      // just past the bench's near long side
-      const edge = (k: 'u' | 'v') => Math.max(...polygon.map((p) => p[k])) + 0.001;
-      const front: UV = axis === 'v' ? { u: edge('u'), v: dock.v } : { u: dock.u, v: edge('v') };
+      const justPastNearSide = (k: 'u' | 'v') => Math.max(...polygon.map((p) => p[k])) + 0.001;
+      const front: UV = axis === 'v' ? { u: justPastNearSide('u'), v: dock.v } : { u: dock.u, v: justPastNearSide('v') };
       const dressed = (clip: string) => `man-${clip}${weather === 'rain' ? 'Sweater' : ''}.png`;
       const pose = async () => ({ img: await manImg(page), mirror: await page.locator('a[data-object="about"]').evaluate((a) => a.classList.contains('mirror')) });
 
@@ -63,9 +59,8 @@ for (const weather of ['clear', 'rain']) {
         await store(page, id, null);
       }
 
-      // Picked up by the head: Hermes, at home, stands in front of the left bench and covers his lap.
       await open(page, query);
-      await drag(page, 'about', spots.open, { lift: 45 });
+      await drag(page, 'about', spots.open, { lift: BY_THE_HEAD });
       expect(await pose(), `picked up off the ${bench}, he stands again in ${dressed('idle')}, not mirrored`).toEqual({ img: expect.stringContaining(dressed('idle')), mirror: false });
     });
   }

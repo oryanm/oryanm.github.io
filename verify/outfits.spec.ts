@@ -3,7 +3,6 @@ import type { Placement } from '../src/garden';
 import { docked, ground, manImg, spots } from './garden.ts';
 import { gardenUrl, seed, settled, store } from './page.ts';
 
-// He dresses for the weather: a sweater picture of each pose when it turns, but the tent shows only his boots.
 const poses: [string, string, Placement | null, string][] = [
   ['standing', 'day', ground(spots.open), 'idle'],
   ['on the left bench', 'day', docked('benchLeft'), 'sit'],
@@ -22,8 +21,6 @@ for (const weather of ['clear', 'rain']) {
   }
 }
 
-// Only ?weather= forces the weather, and the page reads it once on load, so the change comes the live way: Open-Meteo's
-// answer, held back and then sent as rain.
 test('rain arriving while the page is open puts his sweater on', async ({ page }) => {
   const held = new Map<Request, Route>();
   await page.route('**/api.open-meteo.com/**', (route) => void held.set(route.request(), route));

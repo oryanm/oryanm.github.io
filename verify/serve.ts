@@ -14,7 +14,6 @@ const TYPES: Record<string, string> = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-// Serves a build on a free port. DIST picks another build than dist/.
 export async function serve(dist = resolve(process.env.DIST ?? 'dist')) {
   if (!existsSync(join(dist, 'index.html'))) throw new Error(`${dist} has no build. Run pnpm build first.`);
   const server = createServer((req, res) => {

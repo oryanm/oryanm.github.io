@@ -4,21 +4,20 @@ import { scene, toScreen, WORLD, type FeatureId, type ObjectId, type Placement, 
 const { bonfire, hammock } = scene.features;
 const vs = hammock.polygon.map((p) => p.v);
 
-// Ground no feature covers, where a test stands a piece.
 export const spots = {
   open: { u: 13, v: 21 },
   meadow: { u: 4, v: 21 },
   aside: { u: 6, v: 3 },
   byFire: { u: bonfire.dock.u + 0.5, v: bonfire.dock.v + 1.1 },
-  // the hammock's two pines stand at the ends of its footprint, on its centre line
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
 } satisfies Record<string, UV>;
 
+const NAVIGATION_GRACE_MS = 900;
+
 export const ground = (at: UV): Placement => ({ kind: 'ground', at });
 export const docked = (feature: FeatureId): Placement => ({ kind: 'docked', feature });
 
-// Where a tile position is on the page, from the core's own projection and the world's drawn width.
 async function onPage(page: Page, at: UV) {
   const box = (await page.locator('[data-garden]').boundingBox())!;
   const k = box.width / WORLD.w;
@@ -29,7 +28,6 @@ async function onPage(page: Page, at: UV) {
 export const footOf = (page: Page, id: ObjectId) =>
   page.locator(`a[data-object="${id}"]`).evaluate((a: HTMLElement) => ({ u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }));
 
-// The point on the page `lift` world px above an object's foot.
 export async function above(page: Page, id: ObjectId, lift: number) {
   const foot = await onPage(page, await footOf(page, id));
   return { x: foot.x, y: foot.y - lift * foot.k };
@@ -41,8 +39,6 @@ export const manImg = (page: Page) => page.locator('a[data-object="about"] .spr'
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-// Presses an object `lift` px above its foot, drags it in 20 steps so its foot ends on `to`, runs `during` mid-drag,
-// then lets go.
 export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = 4 } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
@@ -57,11 +53,9 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   }
   await during();
   await page.mouse.up();
-  // time for a click that wrongly fired to navigate, before the caller reads the page
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(NAVIGATION_GRACE_MS);
 }
 
-// The z-index of each part of the hammock, told apart by how far along v its foot stands, and of a piece.
 export const hammockOrder = (page: Page, id: ObjectId) =>
   page.evaluate((id) => {
     const z = (el: Element) => parseFloat(getComputedStyle(el).zIndex);
@@ -70,8 +64,6 @@ export const hammockOrder = (page: Page, id: ObjectId) =>
     return { far: z(far!), cloth: z(cloth!), near: z(near!), piece: z(document.querySelector(`a[data-object="${id}"]`)!) };
   }, id);
 
-// The man's z-index, and each slice of a bench whose drawn pixels his drawn pixels cover, with its z-index. Reads the
-// sprite strips, each piece's place and clip, and its mirroring, from the page.
 export const drawOrder = (page: Page, bench: FeatureId) =>
   page.evaluate(
     async ({ bench, worldW }) => {

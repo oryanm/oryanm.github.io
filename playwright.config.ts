@@ -1,6 +1,5 @@
 import { defineConfig, type LaunchOptions } from '@playwright/test';
 
-// The installed Chrome, or the browser binary CHROME names.
 export const browser: LaunchOptions = process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' };
 
 export default defineConfig({

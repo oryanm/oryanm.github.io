@@ -60,7 +60,6 @@ if (!o.path.startsWith('/')) fail(`--path ${o.path} does not start with /`);
 const places = o.place.map((p): { id: ObjectId; placement: Placement } => {
   const [, id, to] = /^([\w-]+)=(.+)$/.exec(p) ?? fail(`--place ${p} is not <object>=<feature or u,v>`);
   const uv = /^(-?[\d.]+),(-?[\d.]+)$/.exec(to!);
-  // checked against the page's markup once it loads
   return { id: id as ObjectId, placement: uv ? { kind: 'ground', at: { u: Number(uv[1]), v: Number(uv[2]) } } : { kind: 'docked', feature: to as FeatureId } };
 });
 const out = resolve(o.out ?? `screenshots/${o.time.replace(':', '')}-${o.weather}-${o.size}.png`);
@@ -71,7 +70,6 @@ try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
   const url = gardenUrl({ time: o.time, weather: o.weather }, site.url, o.path);
   await page.goto(url);
-  // The garden's own markup is the list of what can be placed where.
   const known = await page.evaluate(() => ({
     objects: [...document.querySelectorAll<HTMLElement>('a[data-object]')].map((a) => a.dataset.object!),
     features: [...new Set([...document.querySelectorAll<HTMLElement>('[data-feature]')].map((f) => f.dataset.feature!))],
