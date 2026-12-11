@@ -12,7 +12,8 @@
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
-    "verify": "astro build --silent && playwright test"
+    "verify": "astro build --silent && playwright test",
+    "shot": "astro build --silent && node verify/shot.ts"
   },
   "dependencies": {
     "astro": "^7.4.4"
