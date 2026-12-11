@@ -11,5 +11,4 @@ export const getStaticPaths: GetStaticPaths = () =>
 export const GET: APIRoute<{ to: string }> = ({ props: { to } }) =>
   new Response(
     `<!doctype html><meta charset="utf-8"><title>Moved</title><link rel="canonical" href="${to}"><meta http-equiv="refresh" content="0; url=${to}"><a href="${to}">Moved to ${to}</a>\n`,
-    { headers: { 'content-type': 'text/html; charset=utf-8' } },
   );
