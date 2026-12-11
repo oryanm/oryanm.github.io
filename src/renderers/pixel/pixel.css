@@ -7,10 +7,15 @@ body {
   height: 100%;
 }
 
+body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 .stage {
-  position: fixed;
-  inset: 0 0 28px 0;
+  position: relative;
   overflow: hidden;
+  container-type: size;
 }
 
 .garden-hold .stage {
@@ -29,6 +34,7 @@ body {
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers. */
 .pixel-garden {
+  --scale: 0.5;
   --backdrop: #1a232b;
   position: absolute;
   left: 50%;
@@ -38,6 +44,22 @@ body {
   contain: layout;
   background: var(--backdrop);
   box-shadow: 0 0 0 4000px var(--backdrop);
+}
+
+/* --crop lets the outer forest be cropped, up to 1/6 of the world, rather than drop a whole scale step. tan(atan2())
+   turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is added before
+   rounding down. A browser that skips this block keeps --scale at 0.5, so the whole world shows, small on a desktop and
+   as on a modern phone. Only a browser with round() and no container units gets here with a working garden, since the
+   pieces below need round() to be placed at all. */
+@supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
+  .pixel-garden {
+    --crop: 1.2;
+    --fit: min(
+      tan(atan2(100cqw * var(--crop), var(--world-w) * 1px)),
+      tan(atan2(100cqh * var(--crop), var(--world-h) * 1px))
+    );
+    --scale: max(0.5, round(down, var(--fit) + 0.0001, 1));
+  }
 }
 
 /* Keep every piece and lamp on whole art pixels so sprites line up with the ground's pixels. */
@@ -347,8 +369,6 @@ body {
 }
 
 .garden-foot {
-  position: fixed;
-  inset: auto 0 0 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

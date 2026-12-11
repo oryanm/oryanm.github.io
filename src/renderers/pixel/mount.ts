@@ -1,5 +1,4 @@
 import {
-  fitScale,
   openSession,
   pictureOf,
   scene,
@@ -24,14 +23,6 @@ const DRAG_PX = 6;
 const EFFECT_MIN_MS = 1600;
 
 type Effect = { clip: string; at?: UV; until: number };
-
-// Pixel scale: whole art pixels when the window allows it, halves below that.
-// The outer forest may be cropped (up to 1/6 of the world) rather than dropping a whole scale step.
-const CROP = 1.2;
-function pixelScale(): number {
-  const s = fitScale(innerWidth * CROP, (innerHeight - 28) * CROP);
-  return s >= 1 ? Math.floor(s) : Math.max(0.5, Math.floor(s * 2) / 2);
-}
 
 function inPoly(p: UV, poly: readonly UV[]): boolean {
   let inside = false;
@@ -81,10 +72,6 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   const announce = document.querySelector<HTMLElement>('[data-announce]');
   const toast = document.querySelector<HTMLElement>('[data-toast]');
   const hud = document.querySelector<HTMLElement>('[data-hud]');
-
-  const applyScale = () => document.documentElement.style.setProperty('--scale', String(pixelScale()));
-  applyScale();
-  addEventListener('resize', applyScale);
 
   let env: Environment | undefined;
   let snapshot: Snapshot;
@@ -356,7 +343,6 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     clearTimeout(lightning);
     clearTimeout(toastTimer);
     for (const t of timers) clearTimeout(t);
-    removeEventListener('resize', applyScale);
     root.removeEventListener('pointerdown', onDown);
     root.removeEventListener('pointermove', onMove);
     root.removeEventListener('pointerup', onUp);

@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, WORLD, type FeatureId, type UV } from '../garden';
+import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../garden';
 import '../garden/projection.css';
 import '../renderers/pixel/pixel.css';
 import { art, extras, clipStyle, isFlat, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
@@ -77,10 +77,9 @@ const keyHelp = scene.featureIds.map((f, i) => `${i + 1} ${scene.features[f].lab
 // and the timer shows it if mount never runs.
 const HOLD_MS = 3000;
 const holdScript = `(function(){var c=document.documentElement.classList;c.add('garden-hold');setTimeout(function(){c.remove('garden-hold')},${HOLD_MS});})();`;
-const scaleScript = `(function(){var s=Math.min(innerWidth*1.2/${WORLD.w},(innerHeight-28)*1.2/${WORLD.h});s=s>=1?Math.floor(s):Math.max(0.5,Math.floor(s*2)/2);document.documentElement.style.setProperty('--scale',String(s));})();`;
 ---
 <Base title="The camp in the clearing">
-  <script is:inline set:html={scaleScript + holdScript} />
+  <script is:inline set:html={holdScript} />
   <div class="stage">
       <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`${worldVars()};--bx:${bleed.x}px;--by:${bleed.y}px`}>
         <div class="wood" aria-hidden="true" style={`--wood:url("${backdrop.woodFloor}");--wood-snow:url("${backdrop.woodFloorSnow}")`}></div>
