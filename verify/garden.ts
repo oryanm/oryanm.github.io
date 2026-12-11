@@ -7,7 +7,6 @@ const vs = hammock.polygon.map((p) => p.v);
 export const spots = {
   open: { u: 13, v: 21 },
   meadow: { u: 4, v: 21 },
-  aside: { u: 6, v: 3 },
   byFire: { u: bonfire.dock.u + 0.5, v: bonfire.dock.v + 1.1 },
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
