@@ -8,10 +8,11 @@ const DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites');
 
 export const hasStrip = (name, clip = 'idle') => existsSync(join(DIR, `${name}-${clip}.png`));
 
-// Frames cut from generated pictures (README.md, "What is not in this repo") replace a sprite's drawn clips when art/sprites has
-// `<name>-<clip>.png`: `frames` frames of w×h side by side, with no shadow. The spec table stays the only source of
-// size, pivot and timing; per clip, `shift` moves the cut figure to where the scene expects it and `shadow` lays a
-// soft ground shadow under it, or several, as a list, in the order given. A clip with no strip keeps its drawn frames.
+// Frames cut from generated pictures (README.md, "What is not in this repo") replace a sprite's drawn clips when
+// art/sprites has `<name>-<clip>.png`: `frames` frames of w×h side by side, with no shadow. The spec table stays the
+// only source of size, pivot and timing; per clip, `shift` moves the cut figure to where the scene expects it and
+// `shadow` lays a soft ground shadow under it, or several, as a list, in the order given. A clip with no strip keeps
+// its drawn frames.
 export function fromStrips(name, spec, opts = {}) {
   for (const clip of Object.keys(opts)) if (!spec.clips[clip]) throw new Error(`${name}: strip options for unknown clip "${clip}"`);
   const clips = Object.fromEntries(
