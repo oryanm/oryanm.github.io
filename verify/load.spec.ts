@@ -32,6 +32,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   await cdp.send('Page.startScreencast', { format: 'png' });
   await page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { timeout: SETTLED_WITHIN_MS });
   await settled(page, SETTLED_WITHIN_MS);
+  await expect(page.locator('[data-garden]'), 'the settled scene is night').toHaveAttribute('data-phase', 'night', { timeout: SETTLED_WITHIN_MS });
   await still(page, STILL_WITHIN_MS);
   await cdp.send('Page.stopScreencast');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
