@@ -1,7 +1,7 @@
 // The stage's opening: a cover of backdrop-coloured blocks that vanish one by one, in random order.
 
-const BLOCKS_ALONG_LONG_SIDE = 48;
-const DURATION_MS = 800;
+const BLOCKS_ALONG_LONG_SIDE = 96;
+const DURATION_MS = 200;
 
 export function dissolve(stage: HTMLElement): void {
   const { width, height } = stage.getBoundingClientRect();
