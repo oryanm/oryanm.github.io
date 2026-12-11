@@ -24,8 +24,15 @@ export async function open(page: Page, query: Query) {
   await settled(page);
 }
 
-export const settled = (page: Page) =>
-  page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold') && !document.querySelector('.dissolve'));
+export const settled = (page: Page, timeout?: number) =>
+  page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold') && !document.querySelector('.dissolve'), undefined, { timeout });
+
+export const still = (page: Page, timeout?: number) =>
+  page.waitForFunction(
+    () => document.getAnimations().every((a) => a.playState !== 'running' || (!(a instanceof CSSTransition) && a.effect?.getComputedTiming().iterations === Infinity)),
+    undefined,
+    { timeout },
+  );
 
 export async function seed(page: Page, query: Query, layout: Partial<Record<ObjectId, Placement | null>>) {
   await page.goto(gardenUrl(query));
