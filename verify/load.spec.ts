@@ -10,12 +10,13 @@ const SETTLED_WITHIN_MS = 5000;
 // diamond on the fire 0.97, and a day frame 0.07.
 const CHANNEL_TOLERANCE = 24;
 const SAME_AT_LEAST = 0.95;
+// The first frame of either opening shows over 20,000 pixels at this size.
 const COMPARED_AT_LEAST = 1000;
 const PICTURE = /\.(png|gif|jpe?g|webp|avif|svg)(\?|$)/;
 
 type Box = { x: number; y: number; width: number; height: number };
 type Frame = { at: number; png: string };
-type Match = { sizes: string[]; compared: number; same: number };
+type Match = { frameSize: string; settledSize: string; compared: number; same: number };
 
 const hideAllButTheStage = (page: Page) =>
   page.addInitScript(() => {
@@ -70,7 +71,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   }, first!.at);
   const posed = (await page.screenshot()).toString('base64');
   const match = await page.evaluate(matchSettled, { png: first!.png, settledPng: posed, stage, tolerance: CHANNEL_TOLERANCE });
-  expect(match.sizes[0], 'the screencast frame and the screenshot have the same size').toBe(match.sizes[1]);
+  expect(match.frameSize, 'the screencast frame and the screenshot have the same size').toBe(match.settledSize);
 
   const pictures = await page.evaluate(
     (source) =>
@@ -125,7 +126,8 @@ async function isFlat({ png, stage }: { png: string; stage: Box }) {
 async function matchSettled({ png, settledPng, stage, tolerance }: { png: string; settledPng: string; stage: Box; tolerance: number }): Promise<Match> {
   const w = window as unknown as Decoder;
   const [frame, settled] = await Promise.all([w.decode(png), w.decode(settledPng)]);
-  if (frame.width !== settled.width || frame.height !== settled.height) return { sizes: [`${frame.width}x${frame.height}`, `${settled.width}x${settled.height}`], compared: 0, same: 0 };
+  const [frameSize, settledSize] = [frame, settled].map((i) => `${i.width}x${i.height}`) as [string, string];
+  if (frameSize !== settledSize) return { frameSize, settledSize, compared: 0, same: 0 };
   const at = (x: number, y: number) => (y * frame.width + x) * 4;
   const [x0, y0, x1, y1] = [Math.ceil(stage.x), Math.ceil(stage.y), Math.floor(stage.x + stage.width), Math.floor(stage.y + stage.height)];
   const isCover = (x: number, y: number) => !!w.cover && [0, 1, 2].every((c) => frame.data[at(x, y) + c] === w.cover![c]);
@@ -137,6 +139,5 @@ async function matchSettled({ png, settledPng, stage, tolerance }: { png: string
       compared++;
       if ([0, 1, 2].every((c) => Math.abs(frame.data[at(x, y) + c]! - settled.data[at(x, y) + c]!) <= tolerance)) same++;
     }
-  const size = `${frame.width}x${frame.height}`;
-  return { sizes: [size, size], compared, same };
+  return { frameSize, settledSize, compared, same };
 }
