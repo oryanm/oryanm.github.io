@@ -31,25 +31,9 @@ body {
   pointer-events: none;
 }
 
-/* Registered so a browser without the functions below falls back to scale 1 instead of dropping the world's centring. */
-@property --scale {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 1;
-}
-
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
-   --bx/--by, and so do the weather layers.
-   --crop lets the outer forest be cropped, up to 1/6 of the world, rather than drop a whole scale step. tan(atan2())
-   turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is added before
-   rounding down. */
+   --bx/--by, and so do the weather layers. */
 .pixel-garden {
-  --crop: 1.2;
-  --fit: min(
-    tan(atan2(100cqw * var(--crop), var(--world-w) * 1px)),
-    tan(atan2(100cqh * var(--crop), var(--world-h) * 1px))
-  );
-  --scale: max(0.5, round(down, var(--fit) + 0.0001, 1));
   --backdrop: #1a232b;
   position: absolute;
   left: 50%;
@@ -59,6 +43,20 @@ body {
   contain: layout;
   background: var(--backdrop);
   box-shadow: 0 0 0 4000px var(--backdrop);
+}
+
+/* --crop lets the outer forest be cropped, up to 1/6 of the world, rather than drop a whole scale step. tan(atan2())
+   turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is added before
+   rounding down. A browser without these functions leaves --scale unset and draws the world at scale 1. */
+@supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
+  .pixel-garden {
+    --crop: 1.2;
+    --fit: min(
+      tan(atan2(100cqw * var(--crop), var(--world-w) * 1px)),
+      tan(atan2(100cqh * var(--crop), var(--world-h) * 1px))
+    );
+    --scale: max(0.5, round(down, var(--fit) + 0.0001, 1));
+  }
 }
 
 /* Keep every piece and lamp on whole art pixels so sprites line up with the ground's pixels. */

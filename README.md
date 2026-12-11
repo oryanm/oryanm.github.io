@@ -97,15 +97,16 @@ import '../../garden/projection.css';
 
 The pre-paint script must come after the anchors. It sets `--u/--v` on each `[data-object]` from storage before first paint.
 
+Each renderer supplies its own scale rule in CSS. `projection.css` scales `.garden-world` by `--scale`, which defaults to 1. The pixel renderer's rule is in `src/renderers/pixel/pixel.css`. `.stage` is a size container, and `.pixel-garden` computes `--scale` from its width and height, so the scale is right before any script runs and with JS off.
+
 Then, in client JS, each renderer does these things:
 
-1. Leave the scale to CSS. `projection.css` scales `.garden-world` by `--scale`, and `pixel.css` computes it from the size of `.stage`, so the scale is right before any script runs and with JS off.
-2. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
-3. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
-4. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
-5. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
-6. Subscribe with `watchEnvironment(apply)`. Map `phase`, `light`, `weather`, `particles`, and `lightning` to the look. Pass the latest `Environment` as `env` in `finish` and `arrange`, because interaction rules use `when: 'day' | 'night' | 'wet' | 'dry'`.
-7. Offer keyboard arrange. For a focused object, list `scene.featureIds` and send `{ type: 'arrange', object, to: featureId, env }`.
+1. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
+2. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
+3. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
+4. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
+5. Subscribe with `watchEnvironment(apply)`. Map `phase`, `light`, `weather`, `particles`, and `lightning` to the look. Pass the latest `Environment` as `env` in `finish` and `arrange`, because interaction rules use `when: 'day' | 'night' | 'wet' | 'dry'`.
+6. Offer keyboard arrange. For a focused object, list `scene.featureIds` and send `{ type: 'arrange', object, to: featureId, env }`.
 
 ## Projection and depth
 
