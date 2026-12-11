@@ -48,15 +48,17 @@ test('the man dragged onto the hammock docks there, naps, and stays after a relo
   expect(nap.far < nap.piece && nap.cloth < nap.piece && nap.piece < nap.near, `the man draws over the far tree and the cloth and under the near tree (${JSON.stringify(nap)})`).toBe(true);
 });
 
-test('clicking the radio without moving it opens its page within 4 s', async ({ page }) => {
+test('clicking the radio without moving it opens its page within 4 s, on the page clock and in real time', async ({ page }) => {
   await stopClock(page);
   await page.goto(gardenUrl(day));
   await page.clock.runFor(PAST_THE_FALLBACK_MS);
   await settled(page);
   const p = await above(page, 'stalker', 10);
   await page.mouse.click(p.x, p.y);
+  const clicked = performance.now();
   await page.clock.runFor(NAVIGATES_WITHIN_MS);
-  await expect(page, 'clicking the radio navigates within 4 s').toHaveURL(/\/stalker\/$/);
+  const left = Math.max(1, NAVIGATES_WITHIN_MS - (performance.now() - clicked));
+  await expect(page, 'clicking the radio navigates within 4 s, on the page clock and in real time').toHaveURL(/\/stalker\/$/, { timeout: left });
 });
 
 test('by day the man dropped on the tent lands beside it', async ({ page }) => {
