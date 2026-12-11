@@ -27,7 +27,11 @@ pnpm test         # vitest
 pnpm build        # astro build; fails if a registry href has no page
 pnpm preview      # serve the build
 pnpm astro check  # types
+pnpm verify       # build, then drive the garden in Chrome; the checks are in verify/
+pnpm shot --time night --weather snow --size 390x844   # build, then screenshot one state; --help lists the flags
 ```
+
+`pnpm verify` and `pnpm shot` serve the build on a free port and start their own headless Chrome, and both stop when they finish. They use the installed Google Chrome. Set `CHROME` to a browser binary to use another.
 
 To bump pnpm, change the version in both `mise.toml` and `package.json`.
 
