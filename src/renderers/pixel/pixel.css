@@ -34,6 +34,7 @@ body {
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers. */
 .pixel-garden {
+  --scale: 0.5;
   --backdrop: #1a232b;
   position: absolute;
   left: 50%;
@@ -47,7 +48,9 @@ body {
 
 /* --crop lets the outer forest be cropped, up to 1/6 of the world, rather than drop a whole scale step. tan(atan2())
    turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is added before
-   rounding down. A browser without these functions leaves --scale unset and draws the world at scale 1. */
+   rounding down. A browser that skips this block keeps --scale at 0.5, so the whole world shows, small on a desktop and
+   as on a modern phone. Only a browser with round() and no container units gets here with a working garden, since the
+   pieces below need round() to be placed at all. */
 @supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
   .pixel-garden {
     --crop: 1.2;

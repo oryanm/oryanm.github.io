@@ -97,7 +97,7 @@ import '../../garden/projection.css';
 
 The pre-paint script must come after the anchors. It sets `--u/--v` on each `[data-object]` from storage before first paint.
 
-Each renderer supplies its own scale rule in CSS. `projection.css` scales `.garden-world` by `--scale`, which defaults to 1. The pixel renderer's rule is in `src/renderers/pixel/pixel.css`. `.stage` is a size container, and `.pixel-garden` computes `--scale` from its width and height, so the scale is right before any script runs and with JS off.
+Each renderer supplies its own scale rule in CSS. `projection.css` scales `.garden-world` by `--scale`, which defaults to 1. The pixel renderer's rule is in `src/renderers/pixel/pixel.css`. `.stage` is a size container, and `.pixel-garden` computes `--scale` from its width and height, so the scale is right before any script runs and with JS off. That holds in browsers with container units, `round()` and `atan2()`. Elsewhere the pixel renderer falls back to 0.5.
 
 Then, in client JS, each renderer does these things:
 
