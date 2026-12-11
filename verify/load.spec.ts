@@ -1,26 +1,31 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { gardenUrl, settled, still } from './page.ts';
 
 const MBPS = 20;
 const LATENCY_MS = 20;
 const SETTLED_WITHIN_MS = 5000;
+// The night light eases in over 1.2 s once the page is live.
 const STILL_WITHIN_MS = 2000;
+// The first frame master shows matches the settled scene in 0.99 of its pixels within this tolerance, while the lamps
+// flicker and the sprites move. A day frame matches 0.07 of a night one.
 const CHANNEL_TOLERANCE = 24;
 const SAME_AT_LEAST = 0.95;
 
 type Box = { x: number; y: number; width: number; height: number };
 type Frame = { at: number; png: string };
+type CoverOrScene = null | { shown: number; same: number };
 
-// Everything here runs in real time, the page's clock included: the throttled network is real time, and a page timer
-// that shows the stage before its pictures arrive is the mistake this test is for. 5 s covers the page's own 3 s
-// fallback and its 400 ms dissolve.
-test('on a cold cache at 20 Mbps at night, the first frame that shows the stage is the settled scene with every picture in, settled within 5 s of real time', async ({ page }) => {
-  // The HUD, toast and footer sit over the stage's box but are not the stage.
-  await page.addInitScript(() => {
+const hideAllButTheStage = (page: Page) =>
+  page.addInitScript(() => {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(':not(:has(.stage), .stage, .stage *) { visibility: hidden !important }');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   });
+
+// Real time throughout, the page clock included: an early page timer is the bug under test. 5 s covers the page's 3 s
+// fallback (HOLD_MS) and its 400 ms dissolve.
+test('on a cold cache at 20 Mbps at night, the first frame that shows the stage is the settled scene with every picture in, settled within 5 s of real time', async ({ page }) => {
+  await hideAllButTheStage(page);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LATENCY_MS, downloadThroughput: (MBPS * 1e6) / 8, uploadThroughput: (MBPS * 1e6) / 8 });
@@ -38,10 +43,10 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
   const stage = (await page.locator('.stage').boundingBox())!;
-  await page.evaluate(async (png) => void ((window as unknown as { settledPng: string }).settledPng = png), (await page.screenshot()).toString('base64'));
+  await page.evaluate((png) => void ((window as unknown as { settledPng: string }).settledPng = png), (await page.screenshot()).toString('base64'));
   let first: (Frame & { shown: number; same: number }) | undefined;
   for (const frame of frames) {
-    const look = await page.evaluate(compare, { png: frame.png, stage, tolerance: CHANNEL_TOLERANCE });
+    const look = await page.evaluate(coverOrScene, { png: frame.png, stage, tolerance: CHANNEL_TOLERANCE });
     if (look) {
       first = { ...frame, ...look };
       break;
@@ -68,9 +73,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   expect.soft(first!.same / first!.shown, `of the ${first!.shown} pixels the first frame shows, the share that match the settled scene`).toBeGreaterThanOrEqual(SAME_AT_LEAST);
 });
 
-// Null while the stage is one flat colour. Otherwise how many of its pixels differ from that colour, and how many of
-// those match the settled screenshot.
-async function compare({ png, stage, tolerance }: { png: string; stage: Box; tolerance: number }) {
+async function coverOrScene({ png, stage, tolerance }: { png: string; stage: Box; tolerance: number }): Promise<CoverOrScene> {
   const w = window as unknown as { settledPng: string; settled?: Promise<ImageData>; cover?: number[] };
   const pixels = async (b64: string) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());

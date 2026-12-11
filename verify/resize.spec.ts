@@ -3,15 +3,17 @@ import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const SMALL = { width: 800, height: 600 };
 const LARGE = { width: 1920, height: 1080 };
+// The opening is a 400 ms dissolve on the page clock. f2ecfd5's was a 700 ms CSS transition, in real time.
 const OPENING_PAGE_MS = 1000;
 const OPENING_REAL_MS = 2000;
 const WATCH_PAGE_MS = 1000;
+// A dozen frames: transitions and CSS animations start in the first frame after the resize.
 const WATCH_REAL_MS = 200;
 
 type Watch = { resized: Promise<void>; started: () => string[] };
 
-// Timers and animation frames run on the stopped page clock, so the 1 s watch catches an opening a resize schedules
-// however busy the machine is. CSS transitions and animations run in real time, and the listeners see them start.
+// Page timers and frames run on the stopped clock, so its 1 s catches a scheduled opening on any machine. CSS
+// transitions and animations run in real time, and the listeners catch them as they start.
 test('a settled page whose window grows starts no transition or one-shot animation and adds nothing to the stage, watched for 1 s of page time and 200 ms of real time', async ({ page }) => {
   await page.setViewportSize(SMALL);
   await stopClock(page);
