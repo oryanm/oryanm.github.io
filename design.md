@@ -9,7 +9,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, then is uncovered block by block, so the scene appears once and whole.
 2. **Links are the navigation.** No interaction can hide, remove or strand an object.
 3. **One list.** Adding an object or interaction is one edit. A missing page fails the build, a missing sprite fails the type-check, and a missing clip fails `checkArtSet` in the tests.
-4. **The core holds no pictures.** `src/garden` holds the scene with its lights, the layout state, the weather and the projection, but no sprites and no drawing code. The pixel renderer draws them, and another style could replace it.
+4. **The core holds no pictures.** `src/garden` holds the scene with its lights, the layout state, the weather and the projection, but no sprite images and no drawing code. The pixel renderer draws them, and another style could replace it.
 
 ## Load-bearing decisions
 
@@ -40,7 +40,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - **Prerender:** Speculation Rules prerender destinations on hover or focus in Chrome and Edge. Other browsers ignore the rules.
    - **Transitions:** `@view-transition { navigation: auto }` plus matching sprite and badge names.
    - **Back:** the garden is kept bfcache-eligible, so Back usually restores it live; `pageshow` re-derives the environment.
-   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the site's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a library loads it itself, as the timeline post does with Google Charts and `pres.html` with remark.
+   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the garden's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a library loads it itself, as the timeline post does with Google Charts and `pres.html` with remark.
 
 8. **Environment is one subscription.** `watchEnvironment(cb)` emits synchronously with the best value available *now*:
 
@@ -53,7 +53,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 ## Tradeoffs accepted
 
 - We accept having no shaders (normal-mapped light, water displacement, bloom) in exchange for zero engine JS, a garden that's clickable before JS runs, and native a11y.
-- We accept that the garden restarts its animations on forward navigation in exchange for sub-pages with none of the site's JS. bfcache usually covers Back.
+- We accept that the garden restarts its animations on forward navigation in exchange for sub-pages with none of the garden's JS. bfcache usually covers Back.
 - We accept that a browser without speculation rules does not prerender and one without cross-document view transitions does not morph, in exchange for using only platform features. Each missing feature costs only its own effect.
 - We accept inlining a small pre-paint script, which isn't separately cacheable, in exchange for no layout flash.
 - We accept a short empty stage on load, about 30 ms on a repeat visit and as long as the images take on a first one, in exchange for no sprites popping in and no flash of the daytime scene at night.
