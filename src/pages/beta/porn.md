@@ -1,5 +1,5 @@
 ---
-layout: default
+layout: ../../layouts/Article.astro
 title: Porn
 ---
 <style>

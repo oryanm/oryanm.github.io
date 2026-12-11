@@ -1,0 +1,27 @@
+---
+import Base from './Base.astro';
+
+interface Props {
+  frontmatter: { title: string };
+}
+const { frontmatter } = Astro.props;
+---
+<Base title={frontmatter.title}>
+  <main>
+    <a href="/">Back to the garden</a>
+    <article>
+      <slot />
+    </article>
+  </main>
+</Base>
+
+<style>
+  main {
+    max-width: 44rem;
+    margin: 4rem auto;
+    padding: 0 1.5rem;
+  }
+  article :global(iframe) {
+    max-width: 100%;
+  }
+</style>
