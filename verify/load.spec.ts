@@ -81,7 +81,8 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
     PICTURE.source,
   );
   expect(pictures.length, 'the scene asks for pictures').toBeGreaterThan(0);
-  expect(pictures.filter((p) => p.transfer < p.bytes).map((p) => p.name), 'every picture comes whole over the network, none from a cache').toEqual([]);
+  // A whole response's transfer is its body plus headers. A cached picture transfers nothing, a revalidated one only headers.
+  expect(pictures.filter((p) => !(p.bytes > 0 && p.transfer > p.bytes)).map((p) => p.name), 'every picture comes whole over the network, none from a cache').toEqual([]);
   const biggest = pictures.reduce((a, b) => (b.bytes > a.bytes ? b : a));
   const mbps = (biggest.bytes * 8) / (biggest.ms * 1000);
   expect(mbps, `${biggest.name}, ${biggest.bytes} bytes in ${Math.round(biggest.ms)} ms from request to last byte, arrives no faster than ${MBPS} Mbps`).toBeLessThanOrEqual(MBPS);
