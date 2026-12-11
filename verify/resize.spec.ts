@@ -31,12 +31,21 @@ test('a settled page whose window grows starts no transition or one-shot animati
     const seen: string[] = [];
     const name = (el: EventTarget | null) => (el instanceof Element ? el.tagName.toLowerCase() + [...el.classList].map((c) => `.${c}`).join('') : String(el));
     const what = (a: Animation) => {
-      const on = name((a.effect as KeyframeEffect).target);
+      const effect = a.effect as KeyframeEffect;
+      const on = name(effect.target) + (effect.pseudoElement ?? '');
       return a instanceof CSSTransition ? `transition of ${a.transitionProperty} on ${on}` : `${a instanceof CSSAnimation ? `animation ${a.animationName}` : 'script animation'} on ${on}`;
     };
     const oneShot = (a: Animation) => a instanceof CSSTransition || a.effect?.getComputedTiming().iterations !== Infinity;
-    document.addEventListener('transitionrun', (e) => seen.push(`transition of ${e.propertyName} on ${name(e.target)}`), true);
-    document.addEventListener('animationstart', (e) => seen.push(...(e.target as Element).getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === e.animationName && oneShot(a)).map(what)), true);
+    document.addEventListener('transitionrun', (e) => seen.push(`transition of ${e.propertyName} on ${name(e.target)}${e.pseudoElement}`), true);
+    // An animation on a pseudo-element is listed under the document, not its element. One already gone ran once.
+    document.addEventListener(
+      'animationstart',
+      (e) => {
+        const started = document.getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === e.animationName && (a.effect as KeyframeEffect).target === e.target && ((a.effect as KeyframeEffect).pseudoElement ?? '') === e.pseudoElement);
+        seen.push(...(started.length ? started.filter(oneShot).map(what) : [`animation ${e.animationName} on ${name(e.target)}${e.pseudoElement}`]));
+      },
+      true,
+    );
     const stage = document.querySelector('.stage')!;
     new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => seen.push(`${name(n)} added to the stage`)))).observe(stage, { childList: true, subtree: true });
     const attributes = new MutationObserver((records) => records.forEach((r) => seen.push(`${r.attributeName} of ${name(r.target)} became "${(r.target as Element).getAttribute(r.attributeName!)}"`)));
