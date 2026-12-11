@@ -6,7 +6,7 @@ Stack #1 from `research.md`. This is a synthesized sketch: candidate 2 (GPT-6.1-
 
 The landing page is a small isometric scene: 9 draggable objects, 6 fixed features, two log seats, two ruined walls and a forest. It has to feel alive, follow real weather and time, remember where the visitor put things, and route every object to a real page, with no perceptible load. Four constraints shape it:
 
-1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, so the scene appears once and whole.
+1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, then opens as a diamond from the campfire, so the scene appears once and whole.
 2. **Links are the navigation.** No interaction can hide, remove or strand an object.
 3. **One list.** Adding an object or interaction is one edit. The build fails if the art, the page, or a clip name is missing.
 4. **Art style undecided.** The renderer sits behind one function so it can become PixiJS later.
