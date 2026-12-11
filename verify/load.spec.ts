@@ -4,8 +4,10 @@ import { gardenUrl, settled, still } from './page.ts';
 const MBPS = 20;
 const LATENCY_MS = 20;
 const SETTLED_WITHIN_MS = 5000;
-// The sprites and the lamps' flicker keep moving once the scene settles, so the settled screenshot is posed at the first
-// frame's moment, and the one-pixel seam where the cover meets the scene is left out. The sparks are random and stay
+// The sprites and the lamps' flicker loop forever once the scene settles, so those loops, and only those, are posed at
+// the first frame's moment in the settled screenshot. Anything that ran once stays where it ended, or an opening drawn by
+// an animation held with `forwards` would be wound back into the reference too. The one-pixel seam where the cover meets
+// the scene is left out. The sparks are random and stay
 // a mismatch. Then master's first frame matches 0.995 of its pixels within this tolerance or more, f2ecfd5's small
 // diamond on the fire 0.97, and a day frame 0.07.
 const CHANNEL_TOLERANCE = 24;
@@ -38,13 +40,23 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
     void cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'png' });
-  const deadline = Date.now() + SETTLED_WITHIN_MS;
-  const left = () => Math.max(1, deadline - Date.now());
-  await page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { timeout: left() });
-  await settled(page, left());
-  await expect(page.locator('[data-garden]'), 'the settled scene is night').toHaveAttribute('data-phase', 'night', { timeout: left() });
+  const start = Date.now();
+  const deadline = start + SETTLED_WITHIN_MS;
+  // Each wait gets what is left of the one deadline, and a wait that runs out says so in terms of it.
+  const within = async (what: string, wait: (timeout: number) => Promise<unknown>) => {
+    try {
+      await wait(Math.max(1, deadline - Date.now()));
+    } catch (e) {
+      if (Date.now() < deadline) throw e;
+      throw new Error(`the stage did not settle within ${SETTLED_WITHIN_MS / 1000} s of real time: still waiting for ${what} ${Date.now() - start} ms after the navigation started\n\n${(e as Error).message}`);
+    }
+  };
+  await within('the page to load', (timeout) => page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { timeout }));
+  await within('the hold and the dissolve to end', (timeout) => settled(page, timeout));
+  await within('the scene to be night', (timeout) => expect(page.locator('[data-garden]')).toHaveAttribute('data-phase', 'night', { timeout }));
   // the opening may be a CSS transition that outlasts `settled`, as f2ecfd5's 700 ms diamond did
-  await still(page, left());
+  await within('the opening to stop moving', (timeout) => still(page, timeout));
+  const settledAfterMs = Date.now() - start;
   await cdp.send('Page.stopScreencast');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
@@ -64,7 +76,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   await page.evaluate((at) => {
     const then = at - performance.timeOrigin;
     for (const a of document.getAnimations()) {
-      if (a.startTime === null) continue;
+      if (a.startTime === null || a.playState !== 'running' || a.effect?.getComputedTiming().iterations !== Infinity) continue;
       a.pause();
       a.currentTime = Math.max(0, then - Number(a.startTime));
     }
@@ -90,7 +102,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
 
   const late = pictures.filter((p) => p.end > first!.at).map((p) => p.name);
   const lastPicture = Math.max(...pictures.map((p) => p.end));
-  test.info().annotations.push({ type: 'measured', description: JSON.stringify({ mbps, firstShownAfterLastPictureMs: Math.round(first!.at - lastPicture), compared: match.compared, same: match.same / match.compared }) });
+  test.info().annotations.push({ type: 'measured', description: JSON.stringify({ settledAfterMs, mbps, firstShownAfterLastPictureMs: Math.round(first!.at - lastPicture), compared: match.compared, same: match.same / match.compared }) });
   expect.soft(late, `pictures that arrive after the stage first shows, of ${pictures.length}`).toEqual([]);
   expect.soft(match.compared, 'the first frame shows enough of the stage to compare').toBeGreaterThanOrEqual(COMPARED_AT_LEAST);
   expect.soft(match.same / match.compared, `of the ${match.compared} pixels the first frame shows, the share that match the settled scene`).toBeGreaterThanOrEqual(SAME_AT_LEAST);
