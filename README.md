@@ -1,6 +1,6 @@
 # The camp in the clearing: shared core
 
-This repo holds the renderer-agnostic core of the garden. The renderer is `/pixel/` (DOM and CSS sprites). The contract is `design.md`.
+This repo holds the renderer-agnostic core of the garden. The pixel renderer (DOM and CSS sprites) draws it on the home page, `/`. The contract is `design.md`.
 
 ## Run it locally
 
@@ -9,7 +9,7 @@ This repo holds the renderer-agnostic core of the garden. The renderer is `/pixe
 ```sh
 mise trust && mise install   # once: installs Node and pnpm
 pnpm install
-pnpm dev                     # http://localhost:4321/pixel/
+pnpm dev                     # http://localhost:4321/
 ```
 
 Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm version from `packageManager` in `package.json`.
