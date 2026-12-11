@@ -9,7 +9,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, then is uncovered block by block, so the scene appears once and whole.
 2. **Links are the navigation.** No interaction can hide, remove or strand an object.
 3. **One list.** Adding an object or interaction is one edit. A missing page fails the build, a missing sprite fails the type-check, and a missing clip fails `checkArtSet` in the tests.
-4. **The core does not draw.** `src/garden` holds the scene, the layout state and the weather, and knows nothing about how they look. The pixel renderer draws them, and another style could replace it.
+4. **The core holds no pictures.** `src/garden` holds the scene with its lights, the layout state, the weather and the projection, but no sprites and no drawing code. The pixel renderer draws them, and another style could replace it.
 
 ## Load-bearing decisions
 
@@ -24,7 +24,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - A coordinate-system change bumps the schema version and adds an explicit migration from the old one.
    - Storage unavailable → in-memory session plus "changes won't be saved".
 
-4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. A shared rule computes `translate` from them and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. JS keeps the same projection as `toScreen` and its inverse `toGrid` for pointer input, and `space.test.ts` checks the CSS against `toScreen`.
+4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. The core's `projection.css` computes `translate` from them and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. The pixel renderer's `pixel.css` replaces that `translate` with its own copy, rounded to whole pixels. JS keeps the projection as `toScreen` and its inverse `toGrid` for pointer input. `space.test.ts` checks `projection.css` against `toScreen`, and no test reads the renderer's copy.
    - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp.
    - A long piece such as a bench has no single depth, so it draws as slices that each sort on their own.
 
@@ -40,7 +40,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - **Prerender:** Speculation Rules prerender destinations on hover or focus in Chrome and Edge. Other browsers ignore the rules.
    - **Transitions:** `@view-transition { navigation: auto }` plus matching sprite and badge names.
    - **Back:** the garden is kept bfcache-eligible, so Back usually restores it live; `pageshow` re-derives the environment.
-   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages stay zero-JS, and CSS animations would restart under `transition:persist` anyway.
+   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the site's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a library loads it itself, as the timeline post does with Google Charts and `pres.html` with remark.
 
 8. **Environment is one subscription.** `watchEnvironment(cb)` emits synchronously with the best value available *now*:
 
@@ -53,9 +53,9 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 ## Tradeoffs accepted
 
 - We accept having no shaders (normal-mapped light, water displacement, bloom) in exchange for zero engine JS, a garden that's clickable before JS runs, and native a11y.
-- We accept that the garden restarts its animations on forward navigation in exchange for zero-JS sub-pages. bfcache usually covers Back.
-- We accept that browsers without speculation rules or cross-document view transitions get neither the prerender nor the morph, in exchange for using only platform features.
+- We accept that the garden restarts its animations on forward navigation in exchange for sub-pages with none of the site's JS. bfcache usually covers Back.
+- We accept that a browser without speculation rules does not prerender and one without cross-document view transitions does not morph, in exchange for using only platform features. Each missing feature costs only its own effect.
 - We accept inlining a small pre-paint script, which isn't separately cacheable, in exchange for no layout flash.
 - We accept a short empty stage on load, about 30 ms on a repeat visit and as long as the images take on a first one, in exchange for no sprites popping in and no flash of the daytime scene at night.
-- We accept the projection existing twice (in CSS and in TS) in exchange for no-JS rendering. A test pins the two together.
+- We accept the projection existing three times (the core's CSS, the pixel renderer's rounded CSS, and TS) in exchange for no-JS rendering and whole-pixel sprites. A test pins the core's CSS to the TS. Nothing pins the renderer's copy.
 - We accept cutting long pieces into slices in exchange for correct depth without an engine.
