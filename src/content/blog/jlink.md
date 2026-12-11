@@ -1,6 +1,6 @@
 ---
-layout: post
 title: Using jlink to Build Standalone Desktop Applications
+date: 2019-03-02
 ---
 
 # Using jlink to Build Standalone Desktop Applications

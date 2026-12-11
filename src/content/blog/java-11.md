@@ -1,6 +1,6 @@
 ---
-layout: post
 title: Java 11 Sales Pitch
+date: 2019-01-14
 ---
 
 # Motivation
