@@ -176,8 +176,15 @@ try {
 
   // 0. The stage is held shut while the page loads. Once loaded it opens until even its corner is inside the clip.
   await sleep(400);
-  const shown = await evaluate(`!document.documentElement.classList.contains('garden-hold') && !!document.elementFromPoint(innerWidth - 4, 4)?.closest('.stage')`);
+  const cornerShown = `!!document.elementFromPoint(innerWidth - 4, 4)?.closest('.stage')`;
+  const shown = await evaluate(`!document.documentElement.classList.contains('garden-hold') && ${cornerShown}`);
   check(shown, 'the stage has opened to its corners once the page has loaded');
+  // The opening must not replay when the window grows.
+  await send('Emulation.setDeviceMetricsOverride', { width: 2400, height: 1400, deviceScaleFactor: 1, mobile: false });
+  await sleep(60);
+  check(await evaluate(cornerShown), 'the stage is still open to its corners right after the window grows');
+  await send('Emulation.clearDeviceMetricsOverride');
+  await sleep(300);
 
   // 1. Drag the man (About me) onto the hammock. He starts in the tent, so stand him on open ground first.
   await evaluate(`localStorage.setItem('garden:v2:about', JSON.stringify({ kind: 'ground', at: { u: 13, v: 21 } }))`);

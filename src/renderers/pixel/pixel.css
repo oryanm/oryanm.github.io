@@ -8,18 +8,24 @@ body {
 }
 
 /* The stage is clipped to a diamond that opens in steps from the campfire at its centre. --iris is the diamond's half
-   width: nothing while the page holds the stage (.garden-hold), and past every corner once it is shown. */
+   width, past every corner when --open is 1. --open is what animates, so resizing the window moves the clip at once. */
+@property --open {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
 .stage {
-  --iris: calc(50vw + 100vh);
+  --iris: calc(var(--open) * (50vw + 100vh));
   position: fixed;
   inset: 0 0 28px 0;
   overflow: hidden;
   clip-path: polygon(50% calc(50% - var(--iris) / 2), calc(50% + var(--iris)) 50%, 50% calc(50% + var(--iris) / 2), calc(50% - var(--iris)) 50%);
-  transition: clip-path 700ms steps(14);
+  transition: --open 700ms steps(14);
 }
 
 .garden-hold .stage {
-  --iris: 0px;
+  --open: 0;
 }
 
 /* A page arriving from a sub-page is already cross-fading in. */
