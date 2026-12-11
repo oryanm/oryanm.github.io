@@ -9,3 +9,4 @@ __pycache__/
 art/imagegen/
 art/midjourney/in/treehouse.png
 screenshots/
+test-results/
