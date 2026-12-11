@@ -7,30 +7,23 @@ body {
   height: 100%;
 }
 
-/* The stage is clipped to a diamond that opens in steps from the campfire at its centre. --iris is the diamond's half
-   width, past every corner when --open is 1. --open is what animates, so resizing the window moves the clip at once. */
-@property --open {
-  syntax: '<number>';
-  inherits: false;
-  initial-value: 1;
-}
-
 .stage {
-  --iris: calc(var(--open) * (50vw + 100vh));
   position: fixed;
   inset: 0 0 28px 0;
   overflow: hidden;
-  clip-path: polygon(50% calc(50% - var(--iris) / 2), calc(50% + var(--iris)) 50%, 50% calc(50% + var(--iris) / 2), calc(50% - var(--iris)) 50%);
-  transition: --open 700ms steps(14);
 }
 
 .garden-hold .stage {
-  --open: 0;
+  opacity: 0;
 }
 
-/* A page arriving from a sub-page is already cross-fading in. */
-html:active-view-transition .stage {
-  transition: none;
+/* The opening's cover (dissolve.ts) */
+.stage .dissolve {
+  position: absolute;
+  top: 0;
+  left: 0;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
@@ -394,9 +387,6 @@ html:active-view-transition .stage {
     animation: none !important;
   }
   .pixel-garden .returning {
-    transition: none;
-  }
-  .stage {
     transition: none;
   }
 }

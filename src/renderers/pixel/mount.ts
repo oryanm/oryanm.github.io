@@ -16,6 +16,7 @@ import {
   type Snapshot,
   type UV,
 } from '../../garden';
+import { dissolve } from './dissolve';
 import { art, clipStyle, restingClip, shine, sortAhead } from './markup';
 import { startParticles } from './particles';
 
@@ -195,12 +196,26 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   render(snapshot);
 
   // The page holds the stage hidden (.garden-hold) so the first thing seen is the scene as it is now, whole. Reading the
-  // layout makes the browser request the images this reading needs before `load` can fire without them.
+  // layout makes the browser request the images this reading needs before `load` can fire without them. The scene opens
+  // with the dissolve, unless the page's own timer has shown it already or a sub-page is cross-fading into it.
   function showWhenLoaded() {
-    const show = () => document.documentElement.classList.remove('garden-hold');
+    const html = document.documentElement;
+    const show = () => {
+      if (html.classList.contains('garden-hold') && !reduced.matches && !crossFading()) dissolve(root.closest<HTMLElement>('.stage')!);
+      html.classList.remove('garden-hold');
+    };
     void root.offsetWidth;
     if (document.readyState === 'complete') show();
     else addEventListener('load', show, { once: true });
+  }
+
+  // :active-view-transition is newer than view transitions themselves, and matches() throws on a selector it does not know.
+  function crossFading() {
+    try {
+      return document.documentElement.matches(':active-view-transition');
+    } catch {
+      return false;
+    }
   }
 
   // Environment → CSS variables and data attributes; particles follow it.
