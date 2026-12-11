@@ -42,7 +42,8 @@ body {
 /* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers.
    Pixel scale: whole art pixels when the stage allows it, a half below that. The outer forest may be cropped (up to 1/6
-   of the world) rather than dropping a whole scale step. tan(atan2()) turns two lengths into their ratio. */
+   of the world) rather than dropping a whole scale step. tan(atan2()) turns two lengths into their ratio. In
+   WebKit it lands just under an exact whole ratio, so 0.0001 is added before rounding down. */
 .pixel-garden {
   --crop: 1.2;
   --fit: min(
