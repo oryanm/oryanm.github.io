@@ -1,0 +1,379 @@
+/* Pixel-art renderer: DOM pieces with CSS steps() strips, lit by a multiplied light map. */
+
+html,
+body {
+  background: #1a232b;
+  overflow: hidden;
+  height: 100%;
+}
+
+.stage {
+  position: fixed;
+  inset: 0 0 28px 0;
+  overflow: hidden;
+}
+
+/* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
+   --bx/--by, and so do the weather layers. */
+.pixel-garden {
+  --backdrop: #1a232b;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: calc(var(--world-w) * -0.5px * var(--scale, 1)) calc(var(--world-h) * -0.5px * var(--scale, 1));
+  image-rendering: pixelated;
+  contain: layout;
+  background: var(--backdrop);
+  box-shadow: 0 0 0 4000px var(--backdrop);
+}
+
+/* Keep every piece and lamp on whole art pixels so sprites line up with the ground's pixels. */
+.pixel-garden :is(.piece, .lamp) {
+  translate:
+    round(nearest, calc((var(--ox) + (var(--u) - var(--v)) * var(--tw) / 2 - var(--px, 0)) * 1px), 1px)
+    round(nearest, calc((var(--oy) + (var(--u) + var(--v)) * var(--th) / 2 - var(--py, 0)) * 1px), 1px);
+  pointer-events: none;
+}
+
+.pixel-garden .piece.flat {
+  z-index: 1;
+}
+
+.pixel-garden .ground {
+  position: absolute;
+  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
+  z-index: -300000;
+  background: var(--ground) 0 0 / 100% 100% no-repeat;
+}
+
+.pixel-garden[data-weather='snow'] .ground {
+  background-image: var(--ground-snow);
+}
+
+/* The painted wood behind the walls, just above the floor and under every piece. */
+.pixel-garden .back-wood {
+  position: absolute;
+  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
+  z-index: -299999;
+  background: var(--back-wood) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+/* The wood's floor past the painted ground: one seamless tile, repeated out past any window edge. Its grass is
+   painted to meet the ground's tile for tile from this inset (WOOD_INSET in art/pixel/ground.mjs). */
+.pixel-garden .wood {
+  position: absolute;
+  inset: -4000px;
+  z-index: -300001;
+  background: var(--wood) 0 0 repeat;
+}
+
+.pixel-garden[data-weather='snow'] .wood {
+  background-image: var(--wood-snow);
+}
+
+/* The wood's trees past the painted ground, above every floor. Cut away over the ground's box, where back-wood and
+   front-wood paint the same trees in order with the garden. */
+.pixel-garden .wood-trees {
+  --hx: calc(4000px - var(--bx));
+  --hy: calc(4000px - var(--by));
+  position: absolute;
+  inset: -4000px;
+  z-index: -299999;
+  background: var(--wood-trees) 0 0 repeat;
+  clip-path: polygon(
+    evenodd,
+    0 0, 100% 0, 100% 100%, 0 100%, 0 0,
+    var(--hx) var(--hy), calc(100% - var(--hx)) var(--hy), calc(100% - var(--hx)) calc(100% - var(--hy)), var(--hx) calc(100% - var(--hy)), var(--hx) var(--hy)
+  );
+  pointer-events: none;
+}
+
+/* The wood in front of the garden stands in front of every piece in it, so it draws over all but a dragged one. */
+.pixel-garden .front-wood {
+  position: absolute;
+  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
+  z-index: 240000;
+  background: var(--front-wood) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+.spr {
+  position: absolute;
+  inset: 0;
+  background: var(--img) 0 0 / calc(var(--fw) * var(--n) * 1px) 100% no-repeat;
+  animation: strip calc(var(--ms) * var(--n) * 1ms) steps(var(--n)) var(--delay, 0ms) var(--iter, infinite);
+}
+
+@keyframes strip {
+  to {
+    background-position-x: calc(var(--fw) * var(--n) * -1px);
+  }
+}
+
+.mirror :is(.spr, .hit) {
+  transform: scaleX(-1);
+}
+
+/* Objects: the anchor is unclipped (focus ring), the hit layer is clipped to the alpha hull. */
+.pixel-garden a.piece {
+  -webkit-user-drag: none;
+  user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+.pixel-garden a.piece .hit {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: grab;
+}
+
+.pixel-garden a.piece.dragging .hit {
+  cursor: grabbing;
+}
+
+.pixel-garden a.piece:hover .spr,
+.pixel-garden a.piece:focus-visible .spr,
+.pixel-garden .feature.target .spr {
+  filter: drop-shadow(2px 0 0 #fff2c4) drop-shadow(-2px 0 0 #fff2c4) drop-shadow(0 2px 0 #fff2c4) drop-shadow(0 -2px 0 #fff2c4);
+}
+
+.pixel-garden a.piece:focus-visible {
+  outline: 2px dashed #fff2c4;
+  outline-offset: 2px;
+}
+
+.pixel-garden a.piece::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% -4px;
+  white-space: nowrap;
+  padding: 2px 6px;
+  font: 700 12px/1.2 ui-monospace, Menlo, monospace;
+  color: #1d1a24;
+  background: #e6e2d5;
+  box-shadow: 0 0 0 2px #1d1a24, 2px 2px 0 2px #1d1a24;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pixel-garden a.piece:hover::after,
+.pixel-garden a.piece:focus-visible::after {
+  opacity: 1;
+}
+
+.pixel-garden a.piece.dragging {
+  z-index: 250000;
+}
+
+.pixel-garden a.piece.dragging::after {
+  opacity: 0;
+}
+
+.pixel-garden a.piece.dragging .spr {
+  translate: 0 -8px;
+}
+
+.pixel-garden .returning {
+  transition: translate 420ms steps(7);
+}
+
+/* Lighting and weather layers, above every piece. */
+.pixel-garden .sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pixel-garden .clouds {
+  z-index: 300000;
+  mix-blend-mode: multiply;
+  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
+  background: var(--clouds) 0 0 / 640px 320px repeat;
+  opacity: var(--cloud, 0);
+  animation: drift 90s linear infinite;
+}
+
+@keyframes drift {
+  to {
+    background-position: 640px 320px;
+  }
+}
+
+/* Night drains colour before the light map lands, so the dark reads slate blue. The lamps are drawn here too: under
+   a lamp the saturation comes from its warm colour instead of grey, so firelight keeps its colour. */
+.pixel-garden .desat {
+  z-index: 300000;
+  mix-blend-mode: saturation;
+  background: #808080;
+  box-shadow: 0 0 0 4000px #808080;
+  opacity: calc(var(--night, 0) * 0.75);
+}
+
+/* The light map: the ambient colour with a dithered pool of lamp colour laid over it per lamp, multiplied over the
+   scene. Near a lamp things take its warm colour, tight and bright at the core; away from it they fall to the
+   ambient. The shadow carries the ambient over the backdrop. */
+.pixel-garden .tint {
+  z-index: 300001;
+  mix-blend-mode: multiply;
+  background: var(--tint, #fff);
+  box-shadow: 0 0 0 4000px var(--tint, #fff);
+}
+
+.pixel-garden.env-live .tint {
+  transition: background-color 1.2s steps(6), box-shadow 1.2s steps(6);
+}
+
+@property --flicker {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 1;
+}
+
+.pixel-garden .lamp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 40%, #fff) 16%, var(--c) 52%);
+  mask: var(--pool) 0 0 / 100% 100%;
+  opacity: calc(var(--night, 0) * var(--k, 1) * var(--flicker));
+}
+
+/* Lamps give back only part of the colour night took, so lit grass reads warm rather than lime; fires give back more. */
+.pixel-garden .desat .lamp {
+  opacity: calc(var(--night, 0) * var(--k, 1) * var(--flicker) * 0.5);
+}
+
+.pixel-garden .desat .lamp.flicker {
+  opacity: calc(var(--night, 0) * var(--k, 1) * var(--flicker) * 0.9);
+}
+
+.pixel-garden .lamp.flicker {
+  animation: flicker 1.1s steps(1) infinite;
+}
+
+@keyframes flicker {
+  0% { --flicker: 1; }
+  23% { --flicker: 0.8; }
+  41% { --flicker: 0.96; }
+  67% { --flicker: 0.86; }
+  84% { --flicker: 0.93; }
+}
+
+.pixel-garden .fog {
+  inset: calc(-1 * var(--by) - 100px) calc(-1 * var(--bx) - 100px);
+  z-index: 300004;
+  mix-blend-mode: screen;
+  background:
+    var(--fog) 0 0 / 960px 320px repeat,
+    var(--fog) 300px 140px / 1440px 480px repeat,
+    linear-gradient(#a9afba, #7e8592);
+  opacity: var(--fog-k, 0);
+  animation: fog 70s linear infinite;
+}
+
+@keyframes fog {
+  to {
+    background-position: 960px 0, -1140px 140px;
+  }
+}
+
+.pixel-garden .particles {
+  inset: auto;
+  left: calc(-1 * var(--bx));
+  top: calc(-1 * var(--by));
+  z-index: 300005;
+  width: calc(var(--world-w) * 1px + 2 * var(--bx));
+  height: calc(var(--world-h) * 1px + 2 * var(--by));
+}
+
+.pixel-garden .flash {
+  inset: -2000px;
+  z-index: 300006;
+  background: #e8f0ff;
+  mix-blend-mode: screen;
+  opacity: var(--flash, 0);
+}
+
+/* HUD, toast, footer */
+.hud,
+.toast {
+  position: fixed;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 10;
+  font: 700 13px/1.3 ui-monospace, Menlo, monospace;
+  color: #1d1a24;
+  background: #e6e2d5;
+  box-shadow: 0 0 0 2px #1d1a24, 3px 3px 0 2px #1d1a24;
+  padding: 4px 10px;
+  margin: 0;
+}
+
+.hud {
+  top: 10px;
+  left: 14px;
+  translate: none;
+  opacity: 0.92;
+}
+
+.toast {
+  top: 54px;
+  max-width: 34rem;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 200ms steps(3);
+}
+
+.toast.show {
+  opacity: 1;
+}
+
+.garden-foot {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 12px;
+  font: 12px/1 ui-monospace, Menlo, monospace;
+  color: #a7aaae;
+  background: #121a20;
+}
+
+.garden-foot a {
+  color: #e2cda6;
+}
+
+.garden-index {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spr,
+  .pixel-garden .clouds,
+  .pixel-garden .fog,
+  .pixel-garden .lamp.flicker {
+    animation: none !important;
+  }
+  .pixel-garden .returning {
+    transition: none;
+  }
+}

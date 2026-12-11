@@ -1,0 +1,28 @@
+---
+import { scene, transitionName, type ObjectId } from '../garden';
+
+interface Props {
+  id: ObjectId;
+}
+const { id } = Astro.props;
+const object = scene.objects.find((o) => o.id === id)!;
+---
+<span class="badge" style={`view-transition-name: ${transitionName(id)}`}>{object.label}</span>
+
+<style>
+  .badge {
+    display: inline-grid;
+    place-items: center;
+    width: 4.5rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 3px solid #b08d57;
+    background: radial-gradient(circle at 35% 30%, #f3e2b8, #c9a465);
+    color: #3b2a12;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 0.4rem;
+    box-sizing: border-box;
+  }
+</style>
