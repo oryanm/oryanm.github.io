@@ -1,9 +1,9 @@
 import type { Page } from '@playwright/test';
-import type { ObjectId, Placement } from '../src/garden';
+import type { ObjectId, Placement, UV } from '../src/garden';
 
 export type Query = { time?: string; weather?: string };
 
-const KEY = 'garden:v2:';
+export const KEY = 'garden:v2:';
 
 export const gardenUrl = (query: Query, base = process.env.GARDEN_URL, path = '/') => `${base}${path}?${new URLSearchParams(query)}`;
 
@@ -31,3 +31,15 @@ export const stored = (page: Page, id: ObjectId) => page.evaluate((key) => JSON.
 
 export const store = (page: Page, id: ObjectId, p: Placement | null) =>
   page.evaluate(({ key, p }) => (p ? localStorage.setItem(key, JSON.stringify(p)) : localStorage.removeItem(key)), { key: KEY + id, p });
+
+export const footOfEach = (page: Page, ids: ObjectId[]) =>
+  page.evaluate(
+    (ids) =>
+      Object.fromEntries(
+        ids.flatMap((id) => {
+          const a = document.querySelector<HTMLElement>(`a[data-object="${id}"]`);
+          return a ? [[id, { u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }]] : [];
+        }),
+      ) as Partial<Record<ObjectId, UV>>,
+    ids,
+  );

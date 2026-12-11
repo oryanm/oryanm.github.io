@@ -19,7 +19,7 @@ export async function serve(dist = resolve(process.env.DIST ?? 'dist')) {
   const server = createServer((req, res) => {
     let file = join(dist, normalize(decodeURIComponent(new URL(req.url!, 'http://x').pathname)));
     if (existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html');
-    if (!file.startsWith(dist + sep) || !existsSync(file)) return void res.writeHead(404).end();
+    if (!file.startsWith(dist + sep) || !existsSync(file)) return void res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Not in this build.');
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file));
   });
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));

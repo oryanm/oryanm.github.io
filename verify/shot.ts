@@ -1,11 +1,25 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { browser } from '../playwright.config.ts';
 import type { FeatureId, ObjectId, Placement } from '../src/garden';
-import { gardenUrl, settled, store } from './page.ts';
+import { footOfEach, gardenUrl, KEY, settled, store } from './page.ts';
 import { serve } from './serve.ts';
+
+// src/garden imports its modules without the .ts extension, which Node does not resolve on its own.
+registerHooks({
+  resolve: (specifier, context, next) => {
+    try {
+      return next(specifier, context);
+    } catch (e) {
+      if (specifier.startsWith('.')) return next(`${specifier}.ts`, context);
+      throw e;
+    }
+  },
+});
+const { parseOverride, readStoredPositions, scene } = await import('../src/garden/index.ts');
 
 const USAGE = `Usage: pnpm shot [flags]
 
@@ -52,16 +66,30 @@ if (o.help) {
   console.log(USAGE);
   process.exit(0);
 }
-if (!/^(dawn|day|dusk|night|\d{1,2}:\d{2})$/.test(o.time)) fail(`--time ${o.time} is not a phase or HH:MM`);
-if (!/^(clear|cloud|rain|snow|fog|storm)$/.test(o.weather)) fail(`--weather ${o.weather} is not a weather`);
+const asked = parseOverride(`?${new URLSearchParams({ time: o.time, weather: o.weather })}`);
+if (asked.time === undefined) fail(`--time ${o.time} is not dawn, day, dusk, night or a time from 00:00 to 23:59`);
+if (asked.weather === undefined) fail(`--weather ${o.weather} is not a weather the garden knows`);
 const size = /^(\d+)x(\d+)$/.exec(o.size) ?? fail(`--size ${o.size} is not <width>x<height>`);
 if (o.scheme !== 'light' && o.scheme !== 'dark') fail(`--scheme ${o.scheme} is not light or dark`);
 if (!o.path.startsWith('/')) fail(`--path ${o.path} does not start with /`);
+
+const objectIds: readonly string[] = scene.objects.map((ob) => ob.id);
+const featureIds: readonly string[] = scene.featureIds;
 const places = o.place.map((p): { id: ObjectId; placement: Placement } => {
   const [, id, to] = /^([\w-]+)=(.+)$/.exec(p) ?? fail(`--place ${p} is not <object>=<feature or u,v>`);
-  const uv = /^(-?[\d.]+),(-?[\d.]+)$/.exec(to!);
-  return { id: id as ObjectId, placement: uv ? { kind: 'ground', at: { u: Number(uv[1]), v: Number(uv[2]) } } : { kind: 'docked', feature: to as FeatureId } };
+  if (!objectIds.includes(id!)) fail(`--place ${p}: no object ${id}. Objects: ${objectIds.join(', ')}`);
+  if (to!.includes(',')) {
+    const uv = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(to!) ?? fail(`--place ${p}: ${to} is not two numbers u,v`);
+    return { id: id as ObjectId, placement: { kind: 'ground', at: { u: Number(uv[1]), v: Number(uv[2]) } } };
+  }
+  if (!featureIds.includes(to!)) fail(`--place ${p}: no feature ${to}. Features: ${featureIds.join(', ')}`);
+  return { id: id as ObjectId, placement: { kind: 'docked', feature: to as FeatureId } };
 });
+// What the garden itself makes of the placements when the page loads: one it would not keep is left out.
+const saved = new Map(places.map(({ id, placement }) => [KEY + id, JSON.stringify(placement)]));
+const kept = readStoredPositions(scene, { getItem: (k) => saved.get(k) ?? null });
+for (const { id, placement } of places)
+  if (!kept[id]) fail(`--place ${id}=${placement.kind === 'docked' ? `${placement.feature}: ${id} does not dock on ${placement.feature}` : `${placement.at.u},${placement.at.v}: that is not open ground`}, so the garden would ignore it`);
 const out = resolve(o.out ?? `screenshots/${o.time.replace(':', '')}-${o.weather}-${o.size}.png`);
 
 const site = await serve();
@@ -69,26 +97,22 @@ const chrome = await chromium.launch(browser);
 try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
   const url = gardenUrl({ time: o.time, weather: o.weather }, site.url, o.path);
-  await page.goto(url);
-  const known = await page.evaluate(() => ({
-    objects: [...document.querySelectorAll<HTMLElement>('a[data-object]')].map((a) => a.dataset.object!),
-    features: [...new Set([...document.querySelectorAll<HTMLElement>('[data-feature]')].map((f) => f.dataset.feature!))],
-  }));
-  const unknown = places.flatMap(({ id, placement }) => [
-    ...(known.objects.includes(id) ? [] : [`--place: no object ${id} on ${o.path}. Objects: ${known.objects.join(', ')}`]),
-    ...(placement.kind === 'ground' || known.features.includes(placement.feature) ? [] : [`--place: no feature ${placement.feature}. Features: ${known.features.join(', ')}`]),
-  ]);
-  if (unknown.length) {
-    console.error(`${unknown.join('\n')}\n\n${USAGE}`);
-    process.exitCode = 2;
-  } else {
+  const response = await page.goto(url);
+  if (!response?.ok()) throw new Error(`--path ${o.path}: the site answered ${response?.status()}, so there is no page to shoot`);
+  if (places.length) {
     for (const { id, placement } of places) await store(page, id, placement);
-    if (places.length) await page.goto(url);
-    await settled(page);
-    mkdirSync(dirname(out), { recursive: true });
-    await page.screenshot({ path: out });
-    console.log(out);
+    await page.goto(url);
+    const drawn = await footOfEach(page, places.map((p) => p.id));
+    for (const { id } of places)
+      if (drawn[id]?.u !== kept[id]!.u || drawn[id]?.v !== kept[id]!.v) throw new Error(`--place ${id}: the page drew it at ${JSON.stringify(drawn[id])}, not at ${JSON.stringify(kept[id])}`);
   }
+  await settled(page);
+  mkdirSync(dirname(out), { recursive: true });
+  await page.screenshot({ path: out });
+  console.log(out);
+} catch (e) {
+  console.error((e as Error).message);
+  process.exitCode = 1;
 } finally {
   await chrome.close();
   await site.close();

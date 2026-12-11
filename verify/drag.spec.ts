@@ -6,18 +6,23 @@ import { gardenUrl, open, seed, stored } from './page.ts';
 const day = { time: 'day', weather: 'clear' };
 const night = { time: 'night', weather: 'clear' };
 const { hammock, tent } = scene.features;
-const HOLD_TIMER_MS = 3000;
+const SHOWN_WITHIN_MS = 1200;
 
+// The page's clock stands still until the test moves it, so its 3 s fallback timer cannot fire: only the garden can show
+// the stage, and it must do so within 1.2 s of page time after `load`, however slow the machine.
 test('the stage shows, uncovered, once the page has loaded', async ({ page }) => {
+  const now = new Date('2026-12-11T12:00:00');
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now);
   await page.goto(gardenUrl(day));
-  const shown = await page.waitForFunction(
+  await page.clock.runFor(SHOWN_WITHIN_MS);
+  const shown = await page.evaluate(
     () =>
       !document.documentElement.classList.contains('garden-hold') &&
       getComputedStyle(document.querySelector('.stage')!).opacity === '1' &&
-      !document.querySelector('.dissolve') &&
-      performance.now(),
+      !document.querySelector('.dissolve'),
   );
-  expect(await shown.jsonValue(), 'the stage is showing and uncovered once the page has loaded').toBeLessThan(HOLD_TIMER_MS);
+  expect(shown, 'the stage is showing and uncovered once the page has loaded').toBe(true);
 });
 
 test('the man dragged onto the hammock docks there, naps, and stays after a reload', async ({ page }) => {
@@ -46,7 +51,7 @@ test('clicking the radio without moving it opens its page', async ({ page }) => 
   await open(page, day);
   const p = await above(page, 'stalker', 10);
   await page.mouse.click(p.x, p.y);
-  await expect(page, 'clicking the radio navigates').toHaveURL(/\/stalker\/$/, { timeout: 4000 });
+  await expect(page, 'clicking the radio navigates').toHaveURL(/\/stalker\/$/);
 });
 
 test('by day the man dropped on the tent lands beside it', async ({ page }) => {

@@ -19,10 +19,6 @@ test("the radio's lamp follows it mid-drag and after a reload", async ({ page })
   await open(page, night);
   expect(near(await footOf(page, 'stalker'), spots.meadow, 0.01), 'the radio stayed where it was dropped').toBe(true);
   expect(await lampOnRadio(page), "the radio's lamp is where the radio is after a reload").toBe(true);
-});
-
-test('no piece is stacked above the scene at night', async ({ page }) => {
-  await open(page, night);
   const z = await page.locator('[data-garden] .piece').evaluateAll((ps) => ps.map((p) => parseFloat(getComputedStyle(p).zIndex)));
   expect(z.length, 'the scene has pieces').toBeGreaterThan(0);
   expect(z.filter((n) => n >= DRAGGING_Z), 'no piece is stacked above the scene').toEqual([]);

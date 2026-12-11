@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
-import { scene, toScreen, WORLD, type FeatureId, type ObjectId, type Placement, type UV } from '../src/garden';
+import { readStoredPositions, scene, toScreen, WORLD, type FeatureId, type ObjectId, type Placement, type UV } from '../src/garden';
+import { KEY } from './page.ts';
 
 const { bonfire, hammock } = scene.features;
 const vs = hammock.polygon.map((p) => p.v);
@@ -11,6 +12,12 @@ export const spots = {
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
 } satisfies Record<string, UV>;
+
+for (const name of ['open', 'meadow', 'byFire'] as const) {
+  const at = spots[name];
+  const kept = readStoredPositions(scene, { getItem: (k) => (k === `${KEY}pihole` ? JSON.stringify({ kind: 'ground', at }) : null) });
+  if (!kept.pihole) throw new Error(`spots.${name} in verify/garden.ts, (${at.u}, ${at.v}), is no longer open ground. Move it to a spot the garden lets a piece stand on.`);
+}
 
 const NAVIGATION_GRACE_MS = 900;
 
@@ -63,6 +70,7 @@ export const hammockOrder = (page: Page, id: ObjectId) =>
     return { far: z(far!), cloth: z(cloth!), near: z(near!), piece: z(document.querySelector(`a[data-object="${id}"]`)!) };
   }, id);
 
+// The man's z-index, and the z-index of each bench slice whose drawn pixels his drawn pixels cover, read from the sprites.
 export const drawOrder = (page: Page, bench: FeatureId) =>
   page.evaluate(
     async ({ bench, worldW }) => {
