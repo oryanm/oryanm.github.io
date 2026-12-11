@@ -7,7 +7,7 @@
   Optional:   --px --py  foot pivot inside the sprite frame (px), from the art set
               --layer    below 0 always behind (the walls), 0 depth-sorted, above 0 always in front
               --sort     added to the depth, in hundredths of a tile, for a pose drawn in front of its foot
-              --scale    on the world root, set by the renderer to fit the window
+              --scale    on the world root, set by the renderer
 */
 .garden-world {
   position: relative;
