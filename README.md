@@ -23,6 +23,7 @@ pnpm dev                     # http://localhost:4321/
 Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm version from `packageManager` in `package.json`.
 
 ```sh
+pnpm check        # everything CI runs on every PR: types, vitest, build, then the browser checks
 pnpm test         # vitest
 pnpm build        # astro build; fails if a registry href has no page
 pnpm preview      # serve the build

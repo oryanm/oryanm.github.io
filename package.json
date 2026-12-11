@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "astro check && vitest run && astro build && playwright test",
     "test": "vitest run",
     "verify": "astro build --silent && playwright test",
     "shot": "astro build --silent && node verify/shot.ts"
