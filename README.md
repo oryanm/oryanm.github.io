@@ -126,7 +126,7 @@ Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whol
 
 ## Debug parameters
 
-Add these to the garden URL, `/` to force a look:
+Add these to the garden URL, `/`, to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
