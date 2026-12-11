@@ -5,7 +5,19 @@ export type Query = { time?: string; weather?: string };
 
 export const KEY = 'garden:v2:';
 
-export const gardenUrl = (query: Query, base = process.env.GARDEN_URL, path = '/') => `${base}${path}?${new URLSearchParams(query)}`;
+export function gardenUrl(query: Query, base = process.env.GARDEN_URL, path = '/') {
+  const url = new URL(path, base);
+  for (const [k, v] of Object.entries(query)) if (v) url.searchParams.set(k, v);
+  return url.href;
+}
+
+// From here on the page's timers and animation frames run only when the test moves its clock with runFor.
+export async function stopClock(page: Page) {
+  const start = new Date('2026-12-11T12:00:00').getTime();
+  await page.clock.install({ time: start });
+  // install leaves the clock running, and pausing behind it throws, so pause an hour ahead before any page loads
+  await page.clock.pauseAt(start + 3_600_000);
+}
 
 export async function open(page: Page, query: Query) {
   await page.goto(gardenUrl(query));
