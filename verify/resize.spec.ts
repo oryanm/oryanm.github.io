@@ -9,8 +9,9 @@ const OPENING_REAL_MS = 2000;
 const WATCH_PAGE_MS = 1000;
 // A dozen frames: transitions and CSS animations start in the first frame after the resize.
 const WATCH_REAL_MS = 200;
+const RESIZED_WITHIN_MS = 1000;
 
-type Watch = { resized: Promise<void>; started: () => string[] };
+type Watch = { resized: boolean; started: () => string[] };
 
 // Page timers and frames run on the stopped clock, so its 1 s catches a scheduled opening on any machine. CSS
 // transitions and animations run in real time, and the listeners catch them as they start.
@@ -34,16 +35,17 @@ test('a settled page whose window grows starts no transition or one-shot animati
     document.addEventListener('animationstart', (e) => seen.push(...(e.target as Element).getAnimations().filter((a) => a instanceof CSSAnimation && a.animationName === e.animationName && oneShot(a)).map(what)), true);
     const stage = document.querySelector('.stage')!;
     new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => seen.push(`${name(n)} added to the stage`)))).observe(stage, { childList: true, subtree: true });
-    const classes = new MutationObserver((records) => records.forEach((r) => seen.push(`class of ${name(r.target)} became "${(r.target as Element).className}"`)));
-    classes.observe(document.documentElement, { attributeFilter: ['class'] });
-    classes.observe(stage, { attributeFilter: ['class'] });
+    const attributes = new MutationObserver((records) => records.forEach((r) => seen.push(`${r.attributeName} of ${name(r.target)} became "${(r.target as Element).getAttribute(r.attributeName!)}"`)));
+    attributes.observe(document.documentElement, { attributeFilter: ['class'] });
+    attributes.observe(stage, { attributeFilter: ['class', 'style'] });
     const w = window as unknown as Watch;
-    w.resized = new Promise((done) => addEventListener('resize', () => done(), { once: true }));
+    w.resized = false;
+    addEventListener('resize', () => (w.resized = true), { once: true });
     w.started = () => [...new Set([...seen, ...document.getAnimations().filter(oneShot).map(what)])];
   });
 
   await page.setViewportSize(LARGE);
-  await page.evaluate(() => (window as unknown as Watch).resized);
+  await page.waitForFunction(() => (window as unknown as Watch).resized, undefined, { timeout: RESIZED_WITHIN_MS });
   await page.clock.runFor(WATCH_PAGE_MS);
   await page.waitForTimeout(WATCH_REAL_MS);
 
