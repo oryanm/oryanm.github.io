@@ -19,7 +19,7 @@ registerHooks({
     }
   },
 });
-const { parseOverride, readStoredPositions, scene } = await import('../src/garden/index.ts');
+const { parseOverride, readStoredPositions, scene, uv } = await import('../src/garden/index.ts');
 
 const USAGE = `Usage: pnpm shot [flags]
 
@@ -71,7 +71,9 @@ if (asked.time === undefined) fail(`--time ${o.time} is not dawn, day, dusk, nig
 if (asked.weather === undefined) fail(`--weather ${o.weather} is not a weather the garden knows`);
 const size = /^(\d+)x(\d+)$/.exec(o.size) ?? fail(`--size ${o.size} is not <width>x<height>`);
 if (o.scheme !== 'light' && o.scheme !== 'dark') fail(`--scheme ${o.scheme} is not light or dark`);
-if (!o.path.startsWith('/')) fail(`--path ${o.path} does not start with /`);
+if (!o.path.startsWith('/') || o.path.startsWith('//')) fail(`--path ${o.path} is not a path on the site, such as / or /stalker/`);
+const inPath = new URL(o.path, 'http://site').searchParams;
+for (const flag of ['time', 'weather']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
 
 const objectIds: readonly string[] = scene.objects.map((ob) => ob.id);
 const featureIds: readonly string[] = scene.featureIds;
@@ -104,7 +106,7 @@ try {
     await page.goto(url);
     const drawn = await footOfEach(page, places.map((p) => p.id));
     for (const { id } of places)
-      if (drawn[id]?.u !== kept[id]!.u || drawn[id]?.v !== kept[id]!.v) throw new Error(`--place ${id}: the page drew it at ${JSON.stringify(drawn[id])}, not at ${JSON.stringify(kept[id])}`);
+      if (!drawn[id] || uv(drawn[id]) !== uv(kept[id]!)) throw new Error(`--place ${id}: the page drew it at ${JSON.stringify(drawn[id])}, not at ${JSON.stringify(kept[id])}`);
   }
   await settled(page);
   mkdirSync(dirname(out), { recursive: true });
