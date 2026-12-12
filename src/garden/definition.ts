@@ -15,11 +15,14 @@ export type Interaction = Readonly<{ clip: string; settle: Settle; when?: EnvPre
 // the clips in `plain`, which have none. Only the picture changes; sorting, lamps and rules go by the clip's own name.
 export type Outfit = Readonly<{ suffix: string; weather: readonly Weather[]; plain?: readonly string[] }>;
 
+// A page the build makes, or a page on another site.
+type Href = `/${string}/` | `https://${string}`;
+
 type ObjectSpec = Readonly<{
   id: string;
   label: string;
   sprite: string;
-  href: `/${string}/`;
+  href: Href;
   home: UV | FeatureId; // where a new visitor finds it: a spot on the ground, or a feature it docks on
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   outfit?: Outfit;
@@ -97,7 +100,7 @@ const objects = [
     id: 'gql-tools',
     label: 'GraphQL tools',
     sprite: 'antikythera',
-    href: '/gql-tools/',
+    href: 'https://github.com/graphql-java-kickstart/graphql-java-tools',
     home: { u: 9.61, v: 5.77 },
     was: ['prism'],
     interactions: {
@@ -140,7 +143,7 @@ export type GardenObject = Readonly<{
   id: ObjectId;
   label: string;
   sprite: ObjectSprite;
-  href: `/${string}/`;
+  href: Href;
   home: UV | FeatureId;
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   outfit?: Outfit;

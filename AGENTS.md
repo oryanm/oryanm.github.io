@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo is the source of <https://oryanm.github.io>, an Astro site. The home page is the garden, an isometric pixel-art scene whose objects link to the site's other pages. `README.md` describes the garden's core and how a renderer draws it.
+This repo is the source of <https://oryanm.github.io>, an Astro site. The home page is the garden, an isometric pixel-art scene whose objects link to the site's other pages and to a few projects elsewhere. `README.md` describes the garden's core and how a renderer draws it.
 
 A merge to `master` deploys the live site.
 
@@ -25,7 +25,7 @@ A row marked "judgment" has no full check behind it. Where its cell names a part
 |---|---|
 | Import the garden's core only through `src/garden` (its `index.ts`) and `src/garden/projection.css`. | `src/garden/boundary.test.ts`, for relative imports in `.ts`, `.tsx`, `.js`, `.mjs` and `.astro` files under `src` and `integrations` |
 | The art set has every sprite and every clip entry the scene needs, each with a `url`. | The `ArtSet` type, and `src/renderers/pixel/art.test.ts`. Neither checks that the picture file exists. |
-| Every object in the registry links to a page that the build makes. | `integrations/garden.ts` fails the build |
+| Every object in the registry links to a page that the build makes, or to an `https://` URL. | `integrations/garden.ts` fails the build |
 | A doc or comment names only paths that exist. | `src/docs.test.ts`, for paths under `src`, `scripts`, `art`, `public`, `integrations` and `.github` in tracked Markdown files and in the comments of tracked `.ts`, `.mjs`, `.astro`, `.css` and `.yml` files. It skips `src/content/` and `.generated.ts` files, and a path in `.gitignore` counts as existing. |
 | Dragged onto the hammock, the tent at night or either bench, the man docks there and stays after a reload. He draws over each bench he sits on, between the hammock's trees and in front of the bonfire. The stump sorts against the hammock's trees, and the stump or the automaton set in front of a bench draws over him. Other draw order is in the shots row. | The browser checks in `verify/`, which `pnpm check` and `pnpm verify` run |
 | In rain the man wears his sweater, except asleep in the tent, and rain that arrives on an open page dresses him. The radio's lamp follows the radio. A click on the radio opens its page. The stage shows uncovered after load. Reduced motion stills the sprites, the lamps and the particles. | The browser checks in `verify/` |
