@@ -147,10 +147,36 @@ function axleSection(img, start, end, radius, surface, face) {
 }
 
 const hemp = ['#331f22', '#603424', '#8d4c28', '#b96e32', '#df9747', '#f7be60', '#ffdd87', '#fff3bd'];
+const steel = ['#11151d', '#1c252d', '#303a43', '#4d555b', '#777c7b', '#aca79a', '#e9ddbd'];
+
+// A fixed, two-bolt bearing on the visible cheek of each post.
+function bearing(img, x, y) {
+  for (let i = -4; i <= 3; i++) {
+    const top = y - Math.floor(i / 2);
+    const half = 11 - Math.max(0, Math.abs(i) - 2);
+    for (let j = -half; j <= half; j++) {
+      let k = [0, 4, 3, 2, 2, 2, 1, 0][i + 4];
+      if (j === -half) k = 0;
+      if (j === 1 - half && i > -4 && i < 3) k = 4;
+      if (j > half - 2 || (j > 0 && j < 7)) k = 0;
+      img.set(x + i, top + j, steel[k]);
+    }
+  }
+  for (const dy of [-8, 8]) {
+    img.ellipse(x, y + dy, 2, 2, steel[0]).rect(x - 1, y + dy - 1, 2, 2, steel[3]);
+    img.set(x - 1, y + dy - 1, steel[6]);
+    img.set(x, y + dy - 1, steel[4]);
+  }
+}
+
+function sleeve(img, start, end, radius) {
+  axleSection(img, start, end, radius, (_u, v) => {
+    const k = Math.round(2.2 - v * 1.9 + 2.4 * Math.exp(-((v + 0.48) ** 2) * 22));
+    return steel[Math.abs(v) > 0.8 ? 0 : k];
+  }, (x, y, r) => steel[r > 0.86 ? 0 : x + y < -2 ? 3 : 1]);
+}
 
 function spindle(img, drop) {
-  const steel = (_u, v) => iron[v < -0.85 || v > 0.73 ? 0 : v < -0.52 ? 4 : v < -0.1 ? 3 : v < 0.3 ? 2 : 1];
-  const cap = (x, y, r) => iron[r > 0.8 ? 0 : x + y < 0 ? 3 : 1];
   const last = 5 + drop * 3; // Near edge of the winding, advancing one rope width per turn.
   const timber = (u, v) => {
     const angle = Math.asin(v) / turn + drop;
@@ -162,8 +188,10 @@ function spindle(img, drop) {
   };
   const endGrain = (x, y, r) => wood[r > 0.86 ? 0 : r < 0.62 ? 2 : x + y < 0 ? 6 : 4];
 
-  axleSection(img, -31, -22, 4.9, steel, cap);
-  axleSection(img, -22, last - 15, 4.3, timber, endGrain);
+  bearing(img, 47, 62);
+  sleeve(img, -29, -24, 4.6);
+  sleeve(img, -24, -20, 3);
+  axleSection(img, -20, last - 15, 4.3, timber, endGrain);
 
   // The raised turns curl over the barrel, catching light on each crest.
   for (let i = 0; i < 5; i++) {
@@ -174,29 +202,34 @@ function spindle(img, drop) {
       return hemp[Math.abs(v) > 0.92 ? 0 : clamp(Math.round(k), 0, 7)];
     }, (_x, y, r) => hemp[r > 0.91 ? 0 : r > 0.74 ? (y < -2 ? 4 : 2) : 1]);
   }
-  axleSection(img, last, 18, 4.3, timber, endGrain);
-  axleSection(img, 18, 21, 4.8, steel, cap);
-  axleSection(img, 21, 23, 4.3, timber, endGrain);
-  axleSection(img, 23, 29, 2.5, steel, cap);
+  axleSection(img, last, 23, 4.3, timber, endGrain);
+  sleeve(img, 23, 26, 4.4);
+  sleeve(img, 26, 32, 3);
 }
 
-// The rope unwinds and the crank turns with the bucket’s descent.
-function windlass(img, drop) {
-  spindle(img, drop);
-  const angle = 1.13 + drop * turn;
-  const x = 114 + Math.round(11 * Math.cos(angle));
-  const y = 95 + Math.round(13 * Math.sin(angle) - 5 * Math.cos(angle));
-  img.ellipse(113, 95, 6, 7, iron[0]).ellipse(114, 94, 4, 5, iron[2]);
-  for (const r of [3, 2]) {
-    for (let i = 0; i <= 14; i++) img.ellipse(114 + (x - 114) * i / 14, 95 + (y - 95) * i / 14, r, r, iron[r === 3 ? 0 : 2]);
+// The near post hides the inner axle. The crank turns on the stub outside it.
+function crank(img, drop) {
+  bearing(img, 111, 94);
+  sleeve(img, 35, 40, 4.6);
+  sleeve(img, 40, 45, 2.7);
+  const angle = Math.PI / 2 + drop * turn;
+  const dx = Math.round(9 * Math.cos(angle));
+  const dy = Math.round(11 * Math.sin(angle) - dx / 2);
+  const cx = 121, cy = 98;
+  const x = cx + dx, y = cy + dy;
+  for (const [radius, offset, k] of [[3, 0, 0], [2, 0, 2], [1, -1, 4]]) {
+    for (let i = 0; i <= 14; i++) {
+      img.ellipse(cx + dx * i / 14 + offset, cy + dy * i / 14 + offset, radius, radius, steel[k]);
+    }
   }
-  img.line(113, 94, x - 1, y - 1, iron[4]);
-  img.ellipse(114, 95, 3, 3, iron[0]).ellipse(114, 94, 2, 2, iron[3]).set(113, 93, iron[5]);
-  for (let i = 0; i < 13; i++) {
-    const top = y + Math.floor(i / 2);
-    img.ellipse(x + i, top, 3, 4, (_xx, yy) => wood[i < 2 ? 1 : [0, 6, 5, 4, 3, 2, 1, 0][yy - top + 4]]);
+  img.line(cx - 2, cy - 2, cx, cy - 1, steel[5]);
+  img.ellipse(x, y, 2, 2, steel[2]);
+  img.line(x - 2, y - 1, x + 3, y + 1, steel[4]).set(x - 1, y, steel[5]);
+  for (let i = 0; i < 12; i++) {
+    const top = y + 2 + Math.floor(i / 2);
+    img.ellipse(x + 4 + i, top, 3, 4, (_xx, yy) => wood[i < 2 ? 1 : [0, 6, 5, 4, 3, 2, 1, 0][yy - top + 4]]);
   }
-  img.ellipse(x + 12, y + 6, 3, 4, wood[0]).ellipse(x + 12, y + 6, 2, 3, wood[3]);
+  img.ellipse(x + 15, y + 7, 3, 4, wood[0]).ellipse(x + 15, y + 7, 2, 3, wood[3]);
 }
 
 function bucket(img, x, y, full, splash) {
@@ -257,8 +290,9 @@ function frame(i, draw) {
   masonry(img, phase);
   const sway = Math.round(wind * 2 * (1 - drop));
   bucket(img, 76 + sway, 96 + Math.round(drop * 14), draw && i > 6, draw ? i - 5 : 0);
+  spindle(img, drop);
   post(img, 108, 151);
-  windlass(img, drop);
+  crank(img, drop);
   roof(img);
   for (const [x, y, n] of [[25, 33, 20], [32, 36, 12], [41, 41, 27], [47, 44, 17], [56, 118, 13]]) ivy(img, x, y, n, wind);
   for (const m of [[20, 31, 8], [27, 34, 10], [35, 37, 12], [42, 41, 10], [50, 45, 7], [46, 114, 7], [51, 117, 10], [45, 138, 9], [52, 144, 10], [60, 148, 9], [96, 145, 8]]) moss(img, ...m);
