@@ -14,16 +14,16 @@ export const art: ArtSet = {
       "x": 32,
       "y": 48
     },
-    "hull": "polygon(27px 8px, 27px 10px, 26px 10px, 26px 12px, 24px 12px, 24px 14px, 22px 14px, 22px 16px, 21px 16px, 21px 18px, 19px 18px, 19px 20px, 18px 20px, 18px 22px, 16px 22px, 16px 28px, 18px 28px, 18px 32px, 17px 32px, 17px 34px, 20px 34px, 20px 36px, 18px 36px, 18px 38px, 17px 38px, 17px 42px, 18px 42px, 18px 44px, 19px 44px, 19px 46px, 18px 46px, 18px 52px, 19px 52px, 19px 54px, 18px 54px, 18px 56px, 20px 56px, 20px 58px, 32px 58px, 32px 60px, 36px 60px, 36px 58px, 38px 58px, 38px 56px, 39px 56px, 39px 54px, 41px 54px, 41px 52px, 43px 52px, 43px 50px, 45px 50px, 45px 48px, 46px 48px, 46px 40px, 47px 40px, 47px 38px, 48px 38px, 48px 36px, 47px 36px, 47px 30px, 44px 30px, 44px 28px, 46px 28px, 46px 26px, 47px 26px, 47px 24px, 48px 24px, 48px 22px, 47px 22px, 47px 18px, 46px 18px, 46px 16px, 44px 16px, 44px 14px, 42px 14px, 42px 12px, 36px 12px, 36px 10px, 31px 10px, 31px 8px)",
+    "hull": "polygon(44px 4px, 44px 8px, 13px 8px, 13px 12px, 12px 12px, 12px 14px, 5px 14px, 5px 16px, 4px 16px, 4px 20px, 3px 20px, 3px 22px, 4px 22px, 4px 24px, 7px 24px, 7px 26px, 3px 26px, 3px 28px, 2px 28px, 2px 30px, 3px 30px, 3px 32px, 10px 32px, 10px 34px, 5px 34px, 5px 38px, 10px 38px, 10px 42px, 11px 42px, 11px 46px, 12px 46px, 12px 48px, 15px 48px, 15px 50px, 19px 50px, 19px 52px, 23px 52px, 23px 54px, 27px 54px, 27px 56px, 31px 56px, 31px 58px, 35px 58px, 35px 60px, 37px 60px, 37px 58px, 49px 58px, 49px 56px, 53px 56px, 53px 54px, 54px 54px, 54px 52px, 53px 52px, 53px 50px, 54px 50px, 54px 48px, 55px 48px, 55px 46px, 56px 46px, 56px 44px, 55px 44px, 55px 42px, 54px 42px, 54px 32px, 53px 32px, 53px 30px, 51px 30px, 51px 28px, 50px 28px, 50px 26px, 48px 26px, 48px 24px, 51px 24px, 51px 8px, 48px 8px, 48px 4px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/book-idle.png?v=90a39505",
+        "url": "/art/pixel/book-idle.png?v=96d2867a",
         "frames": 8,
         "frameMs": 180,
         "loop": true
       },
       "flinch": {
-        "url": "/art/pixel/book-flinch.png?v=80be2222",
+        "url": "/art/pixel/book-flinch.png?v=023399aa",
         "frames": 6,
         "frameMs": 110,
         "loop": false
@@ -39,16 +39,16 @@ export const art: ArtSet = {
       "x": 30,
       "y": 58
     },
-    "hull": "polygon(35px 22px, 35px 24px, 24px 24px, 24px 26px, 20px 26px, 20px 28px, 14px 28px, 14px 30px, 13px 30px, 13px 32px, 12px 32px, 12px 36px, 13px 36px, 13px 38px, 15px 38px, 15px 40px, 16px 40px, 16px 42px, 13px 42px, 13px 44px, 12px 44px, 12px 60px, 13px 60px, 13px 62px, 17px 62px, 17px 64px, 22px 64px, 22px 66px, 27px 66px, 27px 68px, 34px 68px, 34px 66px, 38px 66px, 38px 64px, 42px 64px, 42px 62px, 46px 62px, 46px 60px, 49px 60px, 49px 42px, 47px 42px, 47px 40px, 48px 40px, 48px 34px, 46px 34px, 46px 32px, 38px 32px, 38px 30px, 34px 30px, 34px 28px, 28px 28px, 28px 24px, 37px 24px, 37px 22px)",
+    "hull": "polygon(17px 10px, 17px 12px, 16px 12px, 16px 14px, 15px 14px, 15px 18px, 14px 18px, 14px 20px, 12px 20px, 12px 30px, 14px 30px, 14px 36px, 9px 36px, 9px 56px, 10px 56px, 10px 58px, 15px 58px, 15px 60px, 21px 60px, 21px 62px, 27px 62px, 27px 64px, 33px 64px, 33px 66px, 34px 66px, 34px 64px, 38px 64px, 38px 62px, 42px 62px, 42px 60px, 46px 60px, 46px 58px, 50px 58px, 50px 56px, 52px 56px, 52px 36px, 51px 36px, 51px 34px, 46px 34px, 46px 30px, 47px 30px, 47px 22px, 45px 22px, 45px 20px, 32px 20px, 32px 18px, 21px 18px, 21px 16px, 22px 16px, 22px 12px, 19px 12px, 19px 10px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/papers-idle.png?v=cc7c1ac2",
+        "url": "/art/pixel/papers-idle.png?v=2a544a23",
         "frames": 4,
         "frameMs": 260,
         "loop": true
       },
       "singe": {
-        "url": "/art/pixel/papers-singe.png?v=c7bb1013",
+        "url": "/art/pixel/papers-singe.png?v=8c833cfd",
         "frames": 6,
         "frameMs": 140,
         "loop": false
@@ -113,29 +113,29 @@ export const art: ArtSet = {
   },
   "radio": {
     "frame": {
-      "w": 96,
+      "w": 120,
       "h": 88
     },
     "pivot": {
-      "x": 48,
+      "x": 60,
       "y": 62
     },
-    "hull": "polygon(27px 4px, 27px 8px, 26px 8px, 26px 10px, 24px 10px, 24px 12px, 22px 12px, 22px 14px, 21px 14px, 21px 16px, 6px 16px, 6px 18px, 3px 18px, 3px 20px, 2px 20px, 2px 22px, 1px 22px, 1px 24px, 0px 24px, 0px 52px, 1px 52px, 1px 54px, 6px 54px, 6px 56px, 13px 56px, 13px 58px, 31px 58px, 31px 60px, 32px 60px, 32px 62px, 34px 62px, 34px 64px, 41px 64px, 41px 66px, 48px 66px, 48px 68px, 53px 68px, 53px 66px, 57px 66px, 57px 64px, 60px 64px, 60px 62px, 62px 62px, 62px 60px, 63px 60px, 63px 32px, 61px 32px, 61px 30px, 54px 30px, 54px 28px, 55px 28px, 55px 26px, 67px 26px, 67px 22px, 69px 22px, 69px 18px, 70px 18px, 70px 16px, 67px 16px, 67px 12px, 66px 12px, 66px 10px, 30px 10px, 30px 8px, 32px 8px, 32px 4px)",
+    "hull": "polygon(13px 0px, 13px 4px, 12px 4px, 12px 6px, 10px 6px, 10px 8px, 8px 8px, 8px 12px, 6px 12px, 6px 14px, 5px 14px, 5px 16px, 4px 16px, 4px 18px, 3px 18px, 3px 20px, 2px 20px, 2px 22px, 3px 22px, 3px 24px, 8px 24px, 8px 26px, 6px 26px, 6px 28px, 5px 28px, 5px 30px, 4px 30px, 4px 48px, 5px 48px, 5px 50px, 7px 50px, 7px 52px, 8px 52px, 8px 54px, 25px 54px, 25px 56px, 33px 56px, 33px 60px, 37px 60px, 37px 62px, 38px 62px, 38px 64px, 40px 64px, 40px 66px, 67px 66px, 67px 68px, 73px 68px, 73px 66px, 82px 66px, 82px 62px, 83px 62px, 83px 60px, 87px 60px, 87px 58px, 85px 58px, 85px 56px, 84px 56px, 84px 54px, 88px 54px, 88px 50px, 84px 50px, 84px 48px, 85px 48px, 85px 46px, 84px 46px, 84px 42px, 83px 42px, 83px 38px, 82px 38px, 82px 34px, 83px 34px, 83px 32px, 85px 32px, 85px 30px, 86px 30px, 86px 26px, 87px 26px, 87px 24px, 88px 24px, 88px 22px, 89px 22px, 89px 20px, 91px 20px, 91px 18px, 92px 18px, 92px 14px, 93px 14px, 93px 12px, 94px 12px, 94px 10px, 95px 10px, 95px 8px, 84px 8px, 84px 6px, 83px 6px, 83px 4px, 57px 4px, 57px 2px, 56px 2px, 56px 0px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/radio-idle.png?v=a4b96f49",
+        "url": "/art/pixel/radio-idle.png?v=97e0fb50",
         "frames": 4,
         "frameMs": 300,
         "loop": true
       },
       "fizz": {
-        "url": "/art/pixel/radio-fizz.png?v=239e5c53",
+        "url": "/art/pixel/radio-fizz.png?v=9daa9902",
         "frames": 6,
         "frameMs": 90,
         "loop": false
       },
       "tune": {
-        "url": "/art/pixel/radio-tune.png?v=76375cd0",
+        "url": "/art/pixel/radio-tune.png?v=94406f9f",
         "frames": 6,
         "frameMs": 180,
         "loop": true
@@ -182,22 +182,22 @@ export const art: ArtSet = {
       "x": 44,
       "y": 88
     },
-    "hull": "polygon(56px 14px, 56px 16px, 29px 16px, 29px 18px, 26px 18px, 26px 24px, 27px 24px, 27px 26px, 28px 26px, 28px 28px, 3px 28px, 3px 30px, 2px 30px, 2px 34px, 3px 34px, 3px 38px, 4px 38px, 4px 42px, 6px 42px, 6px 46px, 7px 46px, 7px 48px, 10px 48px, 10px 52px, 8px 52px, 8px 54px, 7px 54px, 7px 60px, 8px 60px, 8px 64px, 9px 64px, 9px 66px, 10px 66px, 10px 68px, 9px 68px, 9px 72px, 10px 72px, 10px 94px, 9px 94px, 9px 102px, 23px 102px, 23px 96px, 21px 96px, 21px 94px, 20px 94px, 20px 92px, 19px 92px, 19px 88px, 56px 88px, 56px 84px, 55px 84px, 55px 82px, 53px 82px, 53px 80px, 52px 80px, 52px 72px, 53px 72px, 53px 68px, 58px 68px, 58px 66px, 59px 66px, 59px 58px, 60px 58px, 60px 56px, 62px 56px, 62px 54px, 64px 54px, 64px 52px, 65px 52px, 65px 44px, 66px 44px, 66px 38px, 64px 38px, 64px 36px, 56px 36px, 56px 34px, 57px 34px, 57px 32px, 58px 32px, 58px 30px, 59px 30px, 59px 28px, 60px 28px, 60px 26px, 61px 26px, 61px 22px, 62px 22px, 62px 18px, 61px 18px, 61px 16px, 59px 16px, 59px 14px)",
+    "hull": "polygon(27px 8px, 27px 10px, 26px 10px, 26px 14px, 24px 14px, 24px 24px, 25px 24px, 25px 26px, 26px 26px, 26px 28px, 28px 28px, 28px 30px, 30px 30px, 30px 34px, 31px 34px, 31px 36px, 28px 36px, 28px 38px, 25px 38px, 25px 40px, 24px 40px, 24px 48px, 23px 48px, 23px 54px, 24px 54px, 24px 56px, 27px 56px, 27px 58px, 29px 58px, 29px 66px, 30px 66px, 30px 68px, 34px 68px, 34px 72px, 33px 72px, 33px 78px, 32px 78px, 32px 84px, 33px 84px, 33px 88px, 35px 88px, 35px 90px, 53px 90px, 53px 88px, 55px 88px, 55px 82px, 53px 82px, 53px 80px, 52px 80px, 52px 78px, 51px 78px, 51px 74px, 52px 74px, 52px 68px, 59px 68px, 59px 66px, 60px 66px, 60px 58px, 62px 58px, 62px 56px, 65px 56px, 65px 54px, 66px 54px, 66px 50px, 68px 50px, 68px 48px, 70px 48px, 70px 46px, 72px 46px, 72px 44px, 73px 44px, 73px 38px, 72px 38px, 72px 36px, 63px 36px, 63px 32px, 62px 32px, 62px 30px, 61px 30px, 61px 28px, 63px 28px, 63px 26px, 64px 26px, 64px 24px, 65px 24px, 65px 14px, 63px 14px, 63px 12px, 33px 12px, 33px 10px, 30px 10px, 30px 8px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/automaton-idle.png?v=0e0d74d7",
+        "url": "/art/pixel/automaton-idle.png?v=58514d4e",
         "frames": 4,
         "frameMs": 280,
         "loop": true
       },
       "refuse": {
-        "url": "/art/pixel/automaton-refuse.png?v=fcea38b0",
+        "url": "/art/pixel/automaton-refuse.png?v=295ae04b",
         "frames": 6,
         "frameMs": 110,
         "loop": false
       },
       "warm": {
-        "url": "/art/pixel/automaton-warm.png?v=ed7a788e",
+        "url": "/art/pixel/automaton-warm.png?v=15558148",
         "frames": 4,
         "frameMs": 260,
         "loop": true
@@ -238,60 +238,60 @@ export const art: ArtSet = {
       "x": 48,
       "y": 92
     },
-    "hull": "polygon(46px 20px, 46px 22px, 42px 22px, 42px 24px, 41px 24px, 41px 26px, 40px 26px, 40px 32px, 38px 32px, 38px 34px, 36px 34px, 36px 40px, 38px 40px, 38px 44px, 37px 44px, 37px 48px, 36px 48px, 36px 52px, 35px 52px, 35px 62px, 36px 62px, 36px 70px, 33px 70px, 33px 72px, 29px 72px, 29px 74px, 11px 74px, 11px 82px, 12px 82px, 12px 84px, 13px 84px, 13px 86px, 14px 86px, 14px 88px, 33px 88px, 33px 90px, 31px 90px, 31px 92px, 29px 92px, 29px 96px, 30px 96px, 30px 98px, 73px 98px, 73px 100px, 71px 100px, 71px 104px, 72px 104px, 72px 106px, 87px 106px, 87px 104px, 88px 104px, 88px 100px, 87px 100px, 87px 96px, 88px 96px, 88px 90px, 87px 90px, 87px 76px, 88px 76px, 88px 70px, 87px 70px, 87px 66px, 88px 66px, 88px 64px, 89px 64px, 89px 56px, 88px 56px, 88px 54px, 86px 54px, 86px 52px, 84px 52px, 84px 50px, 85px 50px, 85px 48px, 86px 48px, 86px 44px, 87px 44px, 87px 40px, 86px 40px, 86px 38px, 85px 38px, 85px 36px, 82px 36px, 82px 34px, 83px 34px, 83px 30px, 82px 30px, 82px 28px, 88px 28px, 88px 26px, 86px 26px, 86px 24px, 88px 24px, 88px 22px, 89px 22px, 89px 20px)",
+    "hull": "polygon(43px 16px, 43px 18px, 41px 18px, 41px 20px, 39px 20px, 39px 30px, 38px 30px, 38px 32px, 36px 32px, 36px 34px, 34px 34px, 34px 40px, 33px 40px, 33px 46px, 34px 46px, 34px 58px, 32px 58px, 32px 60px, 29px 60px, 29px 62px, 26px 62px, 26px 64px, 24px 64px, 24px 66px, 21px 66px, 21px 68px, 19px 68px, 19px 70px, 17px 70px, 17px 72px, 11px 72px, 11px 74px, 9px 74px, 9px 78px, 8px 78px, 8px 80px, 6px 80px, 6px 82px, 3px 82px, 3px 84px, 2px 84px, 2px 88px, 4px 88px, 4px 90px, 6px 90px, 6px 92px, 13px 92px, 13px 94px, 25px 94px, 25px 96px, 33px 96px, 33px 100px, 35px 100px, 35px 102px, 71px 102px, 71px 104px, 72px 104px, 72px 106px, 87px 106px, 87px 104px, 88px 104px, 88px 100px, 87px 100px, 87px 96px, 88px 96px, 88px 90px, 87px 90px, 87px 76px, 88px 76px, 88px 70px, 87px 70px, 87px 66px, 88px 66px, 88px 64px, 89px 64px, 89px 56px, 88px 56px, 88px 54px, 87px 54px, 87px 52px, 88px 52px, 88px 48px, 89px 48px, 89px 46px, 90px 46px, 90px 44px, 91px 44px, 91px 40px, 90px 40px, 90px 38px, 85px 38px, 85px 36px, 82px 36px, 82px 34px, 85px 34px, 85px 32px, 83px 32px, 83px 30px, 85px 30px, 85px 28px, 88px 28px, 88px 26px, 86px 26px, 86px 24px, 88px 24px, 88px 22px, 89px 22px, 89px 20px, 56px 20px, 56px 18px, 54px 18px, 54px 16px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/man-idle.png?v=25406273",
+        "url": "/art/pixel/man-idle.png?v=3c7ea6e1",
         "frames": 4,
         "frameMs": 340,
-        "loop": true
-      },
-      "nap": {
-        "url": "/art/pixel/man-nap.png?v=bfa0c65a",
-        "frames": 4,
-        "frameMs": 480,
-        "loop": true
-      },
-      "warm": {
-        "url": "/art/pixel/man-warm.png?v=3f975890",
-        "frames": 4,
-        "frameMs": 300,
-        "loop": true
-      },
-      "sleep": {
-        "url": "/art/pixel/man-sleep.png?v=d5cf0552",
-        "frames": 4,
-        "frameMs": 520,
         "loop": true
       },
       "sit": {
-        "url": "/art/pixel/man-sit.png?v=e7f33145",
+        "url": "/art/pixel/man-sit.png?v=010559e2",
         "frames": 4,
         "frameMs": 420,
         "loop": true
       },
-      "idleSweater": {
-        "url": "/art/pixel/man-idleSweater.png?v=19998377",
-        "frames": 4,
-        "frameMs": 340,
-        "loop": true
-      },
-      "napSweater": {
-        "url": "/art/pixel/man-napSweater.png?v=1889d0f5",
-        "frames": 4,
-        "frameMs": 480,
-        "loop": true
-      },
-      "warmSweater": {
-        "url": "/art/pixel/man-warmSweater.png?v=72364085",
+      "warm": {
+        "url": "/art/pixel/man-warm.png?v=d2115503",
         "frames": 4,
         "frameMs": 300,
         "loop": true
       },
+      "nap": {
+        "url": "/art/pixel/man-nap.png?v=d83d04db",
+        "frames": 8,
+        "frameMs": 240,
+        "loop": true
+      },
+      "idleSweater": {
+        "url": "/art/pixel/man-idleSweater.png?v=4549fdae",
+        "frames": 4,
+        "frameMs": 340,
+        "loop": true
+      },
       "sitSweater": {
-        "url": "/art/pixel/man-sitSweater.png?v=80aeff82",
+        "url": "/art/pixel/man-sitSweater.png?v=753a5bc3",
         "frames": 4,
         "frameMs": 420,
+        "loop": true
+      },
+      "warmSweater": {
+        "url": "/art/pixel/man-warmSweater.png?v=382b221e",
+        "frames": 4,
+        "frameMs": 300,
+        "loop": true
+      },
+      "napSweater": {
+        "url": "/art/pixel/man-napSweater.png?v=4b04e2b2",
+        "frames": 8,
+        "frameMs": 240,
+        "loop": true
+      },
+      "sleep": {
+        "url": "/art/pixel/man-sleep.png?v=f5e6f3bd",
+        "frames": 4,
+        "frameMs": 520,
         "loop": true
       }
     }
@@ -330,16 +330,22 @@ export const art: ArtSet = {
       "x": 92,
       "y": 170
     },
-    "hull": "polygon(146px 10px, 146px 12px, 140px 12px, 140px 14px, 137px 14px, 137px 16px, 136px 16px, 136px 18px, 131px 18px, 131px 20px, 127px 20px, 127px 22px, 126px 22px, 126px 26px, 123px 26px, 123px 28px, 124px 28px, 124px 30px, 123px 30px, 123px 34px, 124px 34px, 124px 36px, 130px 36px, 130px 38px, 119px 38px, 119px 40px, 118px 40px, 118px 44px, 119px 44px, 119px 46px, 118px 46px, 118px 48px, 117px 48px, 117px 50px, 116px 50px, 116px 56px, 117px 56px, 117px 58px, 122px 58px, 122px 60px, 118px 60px, 118px 62px, 117px 62px, 117px 66px, 116px 66px, 116px 68px, 46px 68px, 46px 70px, 42px 70px, 42px 72px, 37px 72px, 37px 74px, 36px 74px, 36px 78px, 31px 78px, 31px 80px, 23px 80px, 23px 82px, 18px 82px, 18px 84px, 17px 84px, 17px 86px, 15px 86px, 15px 88px, 14px 88px, 14px 92px, 15px 92px, 15px 94px, 11px 94px, 11px 96px, 8px 96px, 8px 98px, 6px 98px, 6px 100px, 7px 100px, 7px 102px, 6px 102px, 6px 106px, 9px 106px, 9px 108px, 10px 108px, 10px 110px, 15px 110px, 15px 112px, 14px 112px, 14px 114px, 7px 114px, 7px 116px, 4px 116px, 4px 118px, 5px 118px, 5px 120px, 4px 120px, 4px 122px, 3px 122px, 3px 124px, 2px 124px, 2px 128px, 3px 128px, 3px 130px, 2px 130px, 2px 132px, 13px 132px, 13px 134px, 19px 134px, 19px 136px, 31px 136px, 31px 138px, 34px 138px, 34px 140px, 35px 140px, 35px 142px, 34px 142px, 34px 144px, 33px 144px, 33px 150px, 32px 150px, 32px 156px, 31px 156px, 31px 160px, 30px 160px, 30px 176px, 31px 176px, 31px 194px, 29px 194px, 29px 196px, 26px 196px, 26px 198px, 25px 198px, 25px 200px, 30px 200px, 30px 202px, 32px 202px, 32px 204px, 40px 204px, 40px 202px, 42px 202px, 42px 200px, 46px 200px, 46px 198px, 47px 198px, 47px 196px, 44px 196px, 44px 194px, 41px 194px, 41px 182px, 40px 182px, 40px 170px, 91px 170px, 91px 168px, 99px 168px, 99px 166px, 104px 166px, 104px 164px, 108px 164px, 108px 162px, 111px 162px, 111px 160px, 113px 160px, 113px 158px, 115px 158px, 115px 156px, 117px 156px, 117px 154px, 119px 154px, 119px 152px, 121px 152px, 121px 150px, 122px 150px, 122px 148px, 152px 148px, 152px 146px, 154px 146px, 154px 144px, 158px 144px, 158px 142px, 159px 142px, 159px 140px, 156px 140px, 156px 138px, 153px 138px, 153px 130px, 152px 130px, 152px 122px, 151px 122px, 151px 98px, 150px 98px, 150px 96px, 151px 96px, 151px 94px, 154px 94px, 154px 92px, 156px 92px, 156px 88px, 157px 88px, 157px 86px, 156px 86px, 156px 84px, 148px 84px, 148px 82px, 150px 82px, 150px 80px, 153px 80px, 153px 78px, 170px 78px, 170px 76px, 171px 76px, 171px 74px, 180px 74px, 180px 72px, 181px 72px, 181px 66px, 180px 66px, 180px 62px, 179px 62px, 179px 60px, 176px 60px, 176px 58px, 170px 58px, 170px 56px, 169px 56px, 169px 54px, 153px 54px, 153px 52px, 154px 52px, 154px 50px, 157px 50px, 157px 48px, 165px 48px, 165px 46px, 171px 46px, 171px 44px, 174px 44px, 174px 42px, 178px 42px, 178px 38px, 177px 38px, 177px 36px, 178px 36px, 178px 34px, 176px 34px, 176px 32px, 175px 32px, 175px 30px, 171px 30px, 171px 28px, 164px 28px, 164px 26px, 163px 26px, 163px 20px, 162px 20px, 162px 14px, 161px 14px, 161px 12px, 151px 12px, 151px 10px)",
+    "hull": "polygon(146px 10px, 146px 12px, 140px 12px, 140px 14px, 137px 14px, 137px 16px, 136px 16px, 136px 18px, 131px 18px, 131px 20px, 127px 20px, 127px 22px, 126px 22px, 126px 26px, 123px 26px, 123px 28px, 124px 28px, 124px 30px, 123px 30px, 123px 34px, 124px 34px, 124px 36px, 130px 36px, 130px 38px, 119px 38px, 119px 40px, 118px 40px, 118px 44px, 119px 44px, 119px 46px, 118px 46px, 118px 48px, 117px 48px, 117px 50px, 116px 50px, 116px 56px, 117px 56px, 117px 58px, 122px 58px, 122px 60px, 118px 60px, 118px 62px, 117px 62px, 117px 66px, 116px 66px, 116px 68px, 46px 68px, 46px 70px, 42px 70px, 42px 72px, 37px 72px, 37px 74px, 36px 74px, 36px 78px, 31px 78px, 31px 80px, 23px 80px, 23px 82px, 18px 82px, 18px 84px, 17px 84px, 17px 86px, 15px 86px, 15px 88px, 14px 88px, 14px 92px, 15px 92px, 15px 94px, 11px 94px, 11px 96px, 8px 96px, 8px 98px, 6px 98px, 6px 100px, 7px 100px, 7px 102px, 6px 102px, 6px 106px, 9px 106px, 9px 108px, 10px 108px, 10px 110px, 15px 110px, 15px 112px, 14px 112px, 14px 114px, 7px 114px, 7px 116px, 4px 116px, 4px 118px, 5px 118px, 5px 120px, 4px 120px, 4px 122px, 3px 122px, 3px 124px, 2px 124px, 2px 128px, 3px 128px, 3px 130px, 2px 130px, 2px 132px, 13px 132px, 13px 134px, 19px 134px, 19px 136px, 31px 136px, 31px 138px, 34px 138px, 34px 140px, 35px 140px, 35px 142px, 34px 142px, 34px 144px, 33px 144px, 33px 150px, 32px 150px, 32px 156px, 30px 156px, 30px 176px, 31px 176px, 31px 194px, 29px 194px, 29px 196px, 26px 196px, 26px 198px, 25px 198px, 25px 200px, 30px 200px, 30px 202px, 32px 202px, 32px 204px, 40px 204px, 40px 202px, 42px 202px, 42px 200px, 46px 200px, 46px 198px, 47px 198px, 47px 196px, 44px 196px, 44px 194px, 41px 194px, 41px 182px, 40px 182px, 40px 170px, 80px 170px, 80px 168px, 90px 168px, 90px 166px, 96px 166px, 96px 164px, 100px 164px, 100px 162px, 103px 162px, 103px 160px, 106px 160px, 106px 158px, 109px 158px, 109px 156px, 111px 156px, 111px 154px, 113px 154px, 113px 152px, 115px 152px, 115px 150px, 117px 150px, 117px 148px, 152px 148px, 152px 146px, 154px 146px, 154px 144px, 158px 144px, 158px 142px, 159px 142px, 159px 140px, 156px 140px, 156px 138px, 153px 138px, 153px 130px, 152px 130px, 152px 122px, 151px 122px, 151px 98px, 150px 98px, 150px 96px, 151px 96px, 151px 94px, 154px 94px, 154px 92px, 156px 92px, 156px 88px, 157px 88px, 157px 86px, 156px 86px, 156px 84px, 148px 84px, 148px 82px, 150px 82px, 150px 80px, 153px 80px, 153px 78px, 170px 78px, 170px 76px, 171px 76px, 171px 74px, 180px 74px, 180px 72px, 181px 72px, 181px 66px, 180px 66px, 180px 62px, 179px 62px, 179px 60px, 176px 60px, 176px 58px, 170px 58px, 170px 56px, 169px 56px, 169px 54px, 153px 54px, 153px 52px, 154px 52px, 154px 50px, 157px 50px, 157px 48px, 165px 48px, 165px 46px, 171px 46px, 171px 44px, 174px 44px, 174px 42px, 178px 42px, 178px 38px, 177px 38px, 177px 36px, 178px 36px, 178px 34px, 176px 34px, 176px 32px, 175px 32px, 175px 30px, 171px 30px, 171px 28px, 164px 28px, 164px 26px, 163px 26px, 163px 20px, 162px 20px, 162px 14px, 161px 14px, 161px 12px, 151px 12px, 151px 10px)",
     "clips": {
+      "supports": {
+        "url": "/art/pixel/hammock-supports.png?v=91849b42",
+        "frames": 1,
+        "frameMs": 1,
+        "loop": false
+      },
       "idle": {
-        "url": "/art/pixel/hammock-idle.png?v=f4e202f9",
+        "url": "/art/pixel/hammock-idle.png?v=cd79faef",
         "frames": 6,
         "frameMs": 260,
         "loop": true
       },
       "sway": {
-        "url": "/art/pixel/hammock-sway.png?v=1833712e",
+        "url": "/art/pixel/hammock-sway.png?v=309a11a3",
         "frames": 6,
         "frameMs": 140,
         "loop": false
@@ -405,16 +411,16 @@ export const art: ArtSet = {
       "x": 100,
       "y": 94
     },
-    "hull": "polygon(148px 10px, 148px 12px, 147px 12px, 147px 18px, 143px 18px, 143px 20px, 140px 20px, 140px 22px, 136px 22px, 136px 24px, 132px 24px, 132px 26px, 129px 26px, 129px 28px, 125px 28px, 125px 30px, 121px 30px, 121px 32px, 118px 32px, 118px 34px, 114px 34px, 114px 36px, 110px 36px, 110px 38px, 106px 38px, 106px 40px, 102px 40px, 102px 42px, 98px 42px, 98px 44px, 94px 44px, 94px 46px, 90px 46px, 90px 48px, 86px 48px, 86px 50px, 81px 50px, 81px 52px, 77px 52px, 77px 54px, 73px 54px, 73px 56px, 69px 56px, 69px 58px, 52px 58px, 52px 60px, 51px 60px, 51px 66px, 48px 66px, 48px 68px, 45px 68px, 45px 70px, 42px 70px, 42px 72px, 39px 72px, 39px 74px, 36px 74px, 36px 76px, 33px 76px, 33px 78px, 30px 78px, 30px 80px, 27px 80px, 27px 82px, 24px 82px, 24px 84px, 21px 84px, 21px 86px, 19px 86px, 19px 88px, 16px 88px, 16px 90px, 13px 90px, 13px 100px, 16px 100px, 16px 102px, 20px 102px, 20px 104px, 24px 104px, 24px 106px, 28px 106px, 28px 108px, 27px 108px, 27px 110px, 26px 110px, 26px 112px, 25px 112px, 25px 114px, 24px 114px, 24px 116px, 22px 116px, 22px 118px, 21px 118px, 21px 120px, 20px 120px, 20px 122px, 18px 122px, 18px 126px, 40px 126px, 40px 128px, 39px 128px, 39px 132px, 38px 132px, 38px 136px, 88px 136px, 88px 138px, 103px 138px, 103px 140px, 104px 140px, 104px 142px, 105px 142px, 105px 144px, 107px 144px, 107px 140px, 104px 140px, 104px 138px, 103px 138px, 103px 136px, 102px 136px, 102px 134px, 101px 134px, 101px 132px, 105px 132px, 105px 130px, 109px 130px, 109px 128px, 113px 128px, 113px 126px, 117px 126px, 117px 124px, 121px 124px, 121px 122px, 125px 122px, 125px 120px, 129px 120px, 129px 118px, 133px 118px, 133px 116px, 137px 116px, 137px 114px, 141px 114px, 141px 112px, 145px 112px, 145px 110px, 149px 110px, 149px 108px, 153px 108px, 153px 106px, 157px 106px, 157px 104px, 161px 104px, 161px 102px, 165px 102px, 165px 100px, 169px 100px, 169px 98px, 200px 98px, 200px 92px, 191px 92px, 191px 90px, 188px 90px, 188px 88px, 187px 88px, 187px 84px, 188px 84px, 188px 82px, 187px 82px, 187px 80px, 186px 80px, 186px 78px, 185px 78px, 185px 76px, 183px 76px, 183px 74px, 182px 74px, 182px 72px, 181px 72px, 181px 70px, 180px 70px, 180px 68px, 179px 68px, 179px 66px, 177px 66px, 177px 64px, 176px 64px, 176px 62px, 175px 62px, 175px 60px, 174px 60px, 174px 58px, 173px 58px, 173px 56px, 172px 56px, 172px 54px, 171px 54px, 171px 52px, 170px 52px, 170px 50px, 169px 50px, 169px 48px, 167px 48px, 167px 46px, 166px 46px, 166px 44px, 165px 44px, 165px 42px, 164px 42px, 164px 40px, 163px 40px, 163px 38px, 162px 38px, 162px 36px, 161px 36px, 161px 34px, 160px 34px, 160px 32px, 158px 32px, 158px 30px, 157px 30px, 157px 28px, 156px 28px, 156px 26px, 155px 26px, 155px 24px, 154px 24px, 154px 22px, 153px 22px, 153px 20px, 152px 20px, 152px 18px, 151px 18px, 151px 16px, 150px 16px, 150px 12px, 149px 12px, 149px 10px)",
+    "hull": "polygon(143px 2px, 143px 4px, 142px 4px, 142px 6px, 143px 6px, 143px 12px, 140px 12px, 140px 14px, 136px 14px, 136px 16px, 132px 16px, 132px 18px, 129px 18px, 129px 20px, 125px 20px, 125px 22px, 121px 22px, 121px 24px, 117px 24px, 117px 26px, 113px 26px, 113px 28px, 110px 28px, 110px 30px, 106px 30px, 106px 32px, 102px 32px, 102px 34px, 98px 34px, 98px 36px, 94px 36px, 94px 38px, 90px 38px, 90px 40px, 85px 40px, 85px 42px, 81px 42px, 81px 44px, 77px 44px, 77px 46px, 45px 46px, 45px 48px, 44px 48px, 44px 50px, 45px 50px, 45px 52px, 46px 52px, 46px 54px, 47px 54px, 47px 60px, 45px 60px, 45px 62px, 43px 62px, 43px 64px, 40px 64px, 40px 66px, 37px 66px, 37px 68px, 35px 68px, 35px 70px, 32px 70px, 32px 72px, 30px 72px, 30px 74px, 27px 74px, 27px 76px, 25px 76px, 25px 78px, 22px 78px, 22px 80px, 19px 80px, 19px 82px, 17px 82px, 17px 84px, 14px 84px, 14px 86px, 13px 86px, 13px 98px, 11px 98px, 11px 100px, 12px 100px, 12px 102px, 18px 102px, 18px 104px, 22px 104px, 22px 106px, 21px 106px, 21px 108px, 20px 108px, 20px 110px, 17px 110px, 17px 112px, 15px 112px, 15px 118px, 14px 118px, 14px 120px, 13px 120px, 13px 122px, 8px 122px, 8px 132px, 78px 132px, 78px 134px, 82px 134px, 82px 136px, 86px 136px, 86px 138px, 88px 138px, 88px 140px, 99px 140px, 99px 142px, 103px 142px, 103px 138px, 104px 138px, 104px 132px, 107px 132px, 107px 130px, 111px 130px, 111px 128px, 115px 128px, 115px 126px, 135px 126px, 135px 122px, 136px 122px, 136px 116px, 139px 116px, 139px 114px, 143px 114px, 143px 112px, 147px 112px, 147px 110px, 167px 110px, 167px 106px, 168px 106px, 168px 100px, 171px 100px, 171px 98px, 175px 98px, 175px 96px, 179px 96px, 179px 94px, 195px 94px, 195px 90px, 196px 90px, 196px 84px, 193px 84px, 193px 82px, 192px 82px, 192px 80px, 191px 80px, 191px 78px, 190px 78px, 190px 74px, 188px 74px, 188px 72px, 185px 72px, 185px 70px, 184px 70px, 184px 68px, 182px 68px, 182px 66px, 181px 66px, 181px 64px, 180px 64px, 180px 62px, 179px 62px, 179px 60px, 177px 60px, 177px 58px, 176px 58px, 176px 56px, 175px 56px, 175px 54px, 185px 54px, 185px 52px, 186px 52px, 186px 44px, 180px 44px, 180px 42px, 178px 42px, 178px 40px, 176px 40px, 176px 38px, 174px 38px, 174px 36px, 172px 36px, 172px 34px, 171px 34px, 171px 32px, 169px 32px, 169px 30px, 167px 30px, 167px 28px, 165px 28px, 165px 26px, 163px 26px, 163px 24px, 162px 24px, 162px 22px, 160px 22px, 160px 20px, 158px 20px, 158px 18px, 156px 18px, 156px 16px, 154px 16px, 154px 14px, 153px 14px, 153px 12px, 154px 12px, 154px 8px, 156px 8px, 156px 6px, 157px 6px, 157px 4px, 155px 4px, 155px 2px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/tent-idle.png?v=47062652",
+        "url": "/art/pixel/tent-idle.png?v=016bb056",
         "frames": 4,
         "frameMs": 420,
         "loop": true
       },
       "sway": {
-        "url": "/art/pixel/tent-sway.png?v=237af4a4",
+        "url": "/art/pixel/tent-sway.png?v=761f7fe3",
         "frames": 6,
         "frameMs": 110,
         "loop": false

@@ -95,7 +95,31 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     void spr.offsetWidth;
     spr.style.animation = '';
     el.style.setProperty('--sort', String(sortAhead(sprite, clip)));
-    for (const l of lit) l.style.setProperty('--k', String(shine(sprite, clip)));
+    // Move the entire radio (including its hit area) behind the fire, clear of
+    // Hermes on the left. Its tune frames already shift the set by (-34, -10).
+    const tuning = sprite === 'radio' && clip === 'tune';
+    if (sprite === 'radio') {
+      el.style.left = tuning ? '34px' : '';
+      el.style.top = tuning ? '-41px' : '';
+    }
+    // Hermes, hit area included, warms to the fire's left and a little in front of it. Its lamp moves to the
+    // helmet, 3px left of and 2px above where it sits standing.
+    const warming = sprite === 'automaton' && clip === 'warm';
+    if (sprite === 'automaton') {
+      el.style.left = warming ? '-55px' : '';
+      el.style.top = warming ? '17px' : '';
+    }
+    for (const l of lit) {
+      l.style.setProperty('--k', String(shine(sprite, clip)));
+      if (sprite === 'radio') {
+        l.style.left = '9px';
+        l.style.top = tuning ? '-51px' : '';
+      }
+      if (sprite === 'automaton') {
+        l.style.left = warming ? '-58px' : '';
+        l.style.top = warming ? '15px' : '';
+      }
+    }
     shown.set(el, picture);
   }
   const lampsOf = (id: ObjectId) => lamps.get(id)!;
@@ -120,7 +144,9 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       const on = p.kind === 'docked' ? p.feature : undefined;
       // Docked on a feature lying along v, an object is mirrored with it.
       el.classList.toggle('mirror', !!on && scene.features[on].axis === 'v');
-      const clip = live?.clip ?? restingClip(o.id, on);
+      const lifting = on === 'hammock' && s.gesture.kind === 'moving' && s.gesture.object === o.id;
+      const clip = live?.clip ?? restingClip(o.id, lifting ? undefined : on);
+      if (o.sprite === 'man') root.classList.toggle('napping', clip === 'nap');
       const picture = pictureOf(o, clip, env?.weather);
       if (shown.get(el) !== picture) play(el, o.sprite, clip, live ? iterationsFor(o.sprite, clip) : undefined, lampsOf(o.id), picture);
     }

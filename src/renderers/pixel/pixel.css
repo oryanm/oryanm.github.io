@@ -140,6 +140,11 @@ body {
   animation: strip calc(var(--ms) * var(--n) * 1ms) steps(var(--n)) var(--delay, 0ms) var(--iter, infinite);
 }
 
+/* The nap strip includes the loaded cloth. Keep the ropes, trees and shadow on their own feet. */
+.pixel-garden.napping [data-feature="hammock"] .spr {
+  visibility: hidden;
+}
+
 @keyframes strip {
   to {
     background-position-x: calc(var(--fw) * var(--n) * -1px);
