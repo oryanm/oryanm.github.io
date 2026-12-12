@@ -1,4 +1,7 @@
-import { Img, P, box, compose, cylinder, fx, hash, iso, leaves, selout, softShadow, tone } from './draw.mjs';
+import { Img, P, box, compose, fx, hash, iso, tone } from './draw.mjs';
+import { antikythera } from './antikythera.mjs';
+import { door } from './door.mjs';
+import { stump } from './stump.mjs';
 import { sapling } from './olives.mjs';
 import { HAMMOCK_LOW } from './features.mjs';
 import { fromStrips } from './strips.mjs';
@@ -126,55 +129,6 @@ function papers(f, n, mode) {
   });
 }
 
-// ---------- door: a free-standing Roman doorway, warm light through it ----------
-function door(f, n, mode) {
-  return compose(60, 104, {
-    shadow: [34, 84, 22, 7],
-    body(img) {
-      const pv = { x: 30, y: mode === 'open' ? 90 : 80 };
-      const H = 64;
-      const y = (x) => pv.y + (x - pv.x) / 2;
-      const open = mode === 'open' ? 0.75 : f === 2 ? 0.12 : 0;
-      for (let x = pv.x - 12; x <= pv.x + 12; x++)
-        for (let k = 1; k < H; k++) {
-          const sparkle = hash(x, k + f * 7, 3) < (mode === 'open' ? 0.08 : 0.03);
-          img.set(x, Math.round(y(x) - k), sparkle ? P.glow : tone(P.lamp, 0.35 + (k / H) * 0.6, x, k, 0.8));
-        }
-      const leafW = Math.round(24 * (1 - open));
-      for (let i = 0; i <= leafW; i++) {
-        const x = pv.x - 12 + i;
-        const drop = Math.round(i * open * 0.5);
-        for (let k = 1; k < H; k++) {
-          const yy = Math.round(y(pv.x - 12) + i * 0.5 * (1 - open) + drop - k);
-          const plank = i % 6 === 0;
-          const stud = k % 12 === 6 && i % 6 === 3;
-          const band = k === 12 || k === H - 12;
-          img.set(x, yy, stud ? P.bronze[5] : band ? P.bronze[2] : tone(P.wood, (plank ? 0.22 : 0.55 + hash(Math.floor(i / 6), 0, 9) * 0.12) - open * 0.3, x, yy));
-        }
-      }
-      if (open < 0.5) {
-        img.ellipse(pv.x + 6, y(pv.x + 6) - 28, 2.5, 2.5, P.bronze[3]);
-        img.set(pv.x + 5, Math.round(y(pv.x + 5) - 29), P.bronze[5]);
-      }
-      for (let x = pv.x - 17; x <= pv.x + 17; x++) {
-        const jamb = x < pv.x - 12 || x > pv.x + 12;
-        if (jamb) for (let k = 0; k <= H + 2; k++) img.set(x, Math.round(y(x) - k), tone(P.marble, x < pv.x ? 0.92 - (x - pv.x + 17) * 0.08 : 0.42 - (x - pv.x - 13) * 0.05, x, k));
-        img.set(x, Math.round(y(x) - H - 4), P.marble[5]);
-        img.set(x, Math.round(y(x) - H - 3), P.marble[4]);
-        img.set(x, Math.round(y(x) - H - 2), P.marble[2]);
-        img.set(x, Math.round(y(x) - H - 1), P.marble[1]);
-        const peak = Math.max(0, 8 - Math.abs(x - pv.x) * 0.45);
-        for (let k = 0; k < peak; k++) img.set(x, Math.round(y(x) - H - 5 - k), tone(P.marble, k > peak - 2 ? 0.95 : 0.7, x, k));
-      }
-      if (mode === 'open')
-        for (let k = 0; k < 8; k++) {
-          const t = (k / 8 + f / n) % 1;
-          img.rect(pv.x - 20 - t * 12 + Math.sin(k + t * 6) * 4, y(pv.x) - 16 - t * 36, 2, 2, fx(k % 2 ? P.lamp[2] : P.glow));
-        }
-    },
-  });
-}
-
 // ---------- radio: a wooden cathedral set with a whip antenna ----------
 function radio(f, n, mode) {
   // by the fire it sits on the far-left stones, clear of the flames
@@ -231,52 +185,6 @@ function radio(f, n, mode) {
         }
     },
   });
-}
-
-// ---------- stump: hollow, mossy, mushrooms, one blinking light inside ----------
-function stump(f, n, mode) {
-  const bob = mode === 'float' ? [0, 2, 4, 2, 0, -2][f] : 0;
-  const W = 60;
-  const H = 68;
-  const img = new Img(W, H);
-  if (mode === 'float') {
-    for (let k = 0; k < 2; k++) {
-      const r = 16 + ((f + k * 3) % n) * 2.8;
-      img.fill(0, 0, W - 1, H - 1, (x, y) => Math.abs(Math.hypot((x + 0.5 - 30) / r, (y + 0.5 - 56) / (r / 2)) - 1) < 0.05, P.foamSoft);
-    }
-  } else softShadow(img, 33, 56, 22, 8);
-  const body = new Img(W, H);
-  const cy = 56 + bob;
-  cylinder(body, 30, cy, 0.38, 20, P.bark, (x, y) => {
-    const r = Math.hypot((x + 0.5 - 30) / 17.2, (y + 0.5 - (cy - 20)) / 8.6);
-    if (r < 0.48) return r < 0.3 ? P.ink : P.soil[1];
-    if (r < 0.6) return P.bark[1];
-    return tone(P.wood, 0.9 - ((r * 14) % 2 < 1 ? 0.25 : 0) - (x - 30) / 80, x, y);
-  });
-  for (let x = 14; x < 46; x += 4) body.line(x, cy - 17 + (x % 3), x + (x % 8 === 2 ? 1 : 0), cy + 6, P.bark[1]);
-  for (const [x, h] of [[16, 4], [22, 2], [40, 6], [44, 2]]) body.rect(x, cy - 20 - h - 2, 3, h + 3, (xx, yy) => tone(P.bark, 0.5 - (xx - x) * 0.15, xx, yy));
-  leaves(body, 19, cy - 6, 6, 5, P.laurel, 52, { blob: 2, bias: 0.05, mass: false });
-  leaves(body, 26, cy + 2, 6, 3, P.laurel, 53, { blob: 2, mass: false });
-  const mush = (x, y, s) => {
-    body.rect(x, y - 4, 2, 5, P.mushroom[2]);
-    body.ellipse(x + 1, y - 5, s, s * 0.6, (xx, yy) => (yy < y - 5 ? P.mushroom[1] : P.mushroom[0]));
-    body.set(x - 1, y - 6, P.mushroom[2]);
-    body.set(x + 2, y - 7, P.mushroom[2]);
-  };
-  mush(46, cy + 2 - (mode === 'idle' && f % 2 ? 2 : 0), 4);
-  mush(52, cy, 2.5);
-  const glow = mode === 'smoulder' ? P.ember : mode === 'idle' && f % 4 < 2 ? P.led : P.soil[0];
-  body.rect(29, cy - 21, 3, 2, glow);
-  selout(body, { skipBottom: mode !== 'float' });
-  img.blit(body, 0, 0);
-  if (mode === 'float') img.rect(8, 56, 44, 4, (x, y) => (Math.abs(x - 30) < 19 ? (y < 58 ? P.foamSoft : P.water[4]) : null));
-  if (mode === 'smoulder')
-    for (let k = 0; k < 9; k++) {
-      const t = (k / 9 + f / n) % 1;
-      img.rect(30 + Math.sin(t * 6 + k) * 5, cy - 24 - t * 40, 2, 2, fx(t < 0.4 ? P.smoke[2] : P.smoke[1]));
-      if (k < 3) img.rect(26 + k * 4, cy - 22 + ((f + k) % 2) * 2, 2, 2, P.fire[3 + (k % 2)]);
-    }
-  return img;
 }
 
 // ---------- automaton: Hermes in bronze, a winged helm, a turning heart-gear ----------
@@ -340,64 +248,6 @@ function automaton(f, n, mode) {
         }
     },
   });
-}
-
-// ---------- Antikythera mechanism: a wooden case with a bronze dial face and gears ----------
-function antikythera(f, n, mode) {
-  const sink = mode === 'sink' ? [0, 4, 10, 16, 22, 26][f] : 0;
-  const W = 60;
-  const H = 68;
-  const img = new Img(W, H);
-  if (mode === 'idle') softShadow(img, 33, 56, 20, 7);
-  const body = new Img(W, H);
-  const cx = 30;
-  const cy = 56 + sink;
-  box(body, cx, cy, 0.25, 0.2, 22, {
-    top: (x, y) => tone(P.wood, (x + y * 2) % 7 === 0 ? 0.35 : 0.6, x, y),
-    left: (x, y) => tone(P.bronze, 0.58 - (y - cy + 22) / 120 + ((x * 3 + y) % 11 === 0 ? 0.12 : 0), x, y),
-    right: (x, y) => tone(P.wood, (y + Math.round(x / 2)) % 5 === 0 ? 0.15 : 0.35, x, y),
-  });
-  const L = iso(-0.25, 0.2);
-  const dc = { x: cx + L.x / 2 + 1, y: cy + L.y / 2 - 13 };
-  body.ellipse(dc.x, dc.y, 9, 10, (x, y) => tone(P.bronze, 0.82 - (x - dc.x) / 22 - (y - dc.y) / 40, x, y));
-  body.ellipse(dc.x, dc.y, 6, 6.8, (x, y) => tone(P.bronze, 0.42, x, y));
-  for (let k = 0; k < 16; k++) {
-    const a = (k / 16) * Math.PI * 2 + (f / n) * Math.PI * 2 * 0.25;
-    body.set(dc.x + Math.cos(a) * 9.4, dc.y + Math.sin(a) * 10.4, k % 2 ? P.bronze[5] : P.verdigris[3]);
-  }
-  for (let k = 0; k < 12; k++) {
-    const a = (k / 12) * Math.PI * 2;
-    body.set(dc.x + Math.cos(a) * 5, dc.y + Math.sin(a) * 5.6, P.bronze[1]);
-  }
-  const a = (f / n) * Math.PI * 2;
-  body.line(dc.x, dc.y, dc.x + Math.round(Math.cos(a) * 6), dc.y + Math.round(Math.sin(a) * 6), P.ink);
-  body.rect(dc.x - 1, dc.y - 1, 2, 2, P.gold[3]);
-  const R = iso(0.25, 0.2);
-  const gx = cx + R.x / 2 + 2;
-  const gy = cy + R.y / 2 - 12;
-  body.ellipse(gx, gy, 4.5, 5.2, P.verdigris[1]);
-  body.ellipse(gx, gy, 2.4, 2.8, P.verdigris[0]);
-  for (let k = 0; k < 6; k++) {
-    const b = (k / 6) * Math.PI * 2 - (f / n) * Math.PI;
-    body.set(gx + Math.cos(b) * 5, gy + Math.sin(b) * 5.6, P.verdigris[3]);
-  }
-  selout(body, { skipBottom: true });
-  if (mode === 'sink') {
-    const water = 56;
-    for (let y = water; y < H; y++) for (let x = 0; x < W; x++) body.set(x, y, null);
-    img.blit(body, 0, 0);
-    img.ellipse(30, water, 22, 6, (x, y) => (Math.abs(Math.hypot((x + 0.5 - 30) / 22, (y + 0.5 - water) / 6) - 0.82) < 0.14 ? P.foam : P.water[4]));
-    const drops = f > 2 ? 6 : 0;
-    for (let k = 0; k < drops; k++) {
-      const t = (k / drops + f / n) % 1;
-      const side = k % 2 ? 1 : -1;
-      const x = 30 + side * (8 + t * 18);
-      const y = water - 4 - t * 20;
-      img.rect(x, y, 2, 2, fx(P.foam));
-    }
-    return img;
-  }
-  return img.blit(body, 0, 0);
 }
 
 // ---------- the man ----------
@@ -567,16 +417,7 @@ export const objects = {
     idle: { shadow: [32, 59, 20, 7] },
     singe: { shadow: [32, 59, 20, 7] },
   }),
-  door: fromStrips('door', {
-    w: 60, h: 104, pivot: [30, 80],
-    clips: {
-      idle: clip(4, 400, (i, n) => door(i, n, 'idle'), true),
-      open: clip(6, 160, (i, n) => door(i, n, 'open'), true),
-    },
-  }, {
-    idle: { shadow: [34, 84, 22, 7] },
-    open: { shadow: [34, 84, 22, 7] },
-  }),
+  door,
   sapling: {
     w: 56, h: 84, pivot: [27, 74],
     clips: {
@@ -597,18 +438,7 @@ export const objects = {
     fizz: { shadow: [50, 63, 18, 6] },
     tune: { shadow: [16, 53, 18, 6] },
   }),
-  // afloat it sits in its own ripples, so it lays no shadow
-  stump: fromStrips('stump', {
-    w: 60, h: 68, pivot: [30, 56],
-    clips: {
-      idle: clip(4, 320, (i, n) => stump(i, n, 'idle'), true),
-      smoulder: clip(6, 150, (i, n) => stump(i, n, 'smoulder'), false),
-      float: clip(6, 160, (i, n) => stump(i, n, 'float'), false),
-    },
-  }, {
-    idle: { shadow: [33, 56, 22, 8] },
-    smoulder: { shadow: [33, 56, 22, 8] },
-  }),
+  stump,
   // the cut stands 1 px high and warms off-centre; each shift puts its feet on the drawn footing, so the drawn shadows hold
   automaton: fromStrips('automaton', {
     w: 88, h: 108, pivot: [44, 88],
@@ -622,16 +452,7 @@ export const objects = {
     refuse: { shadow: [47, 88, 16, 6], shift: [0, 1] },
     warm: { shadow: [19, 102, 16, 6], shift: [2, 1] },
   }),
-  // in the pond it sinks into the water, so it lays no shadow
-  antikythera: fromStrips('antikythera', {
-    w: 60, h: 68, pivot: [30, 56],
-    clips: {
-      idle: clip(8, 240, (i, n) => antikythera(i, n, 'idle'), true),
-      sink: clip(6, 160, (i, n) => antikythera(i, n, 'sink'), false),
-    },
-  }, {
-    idle: { shadow: [33, 56, 20, 7] },
-  }),
+  antikythera,
   // by the fire he stands beside his pivot, and the warm strips are drawn there
   man: fromStrips('man', {
     w: 96, h: 116, pivot: [48, 92],
