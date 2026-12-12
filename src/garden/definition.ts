@@ -16,7 +16,7 @@ export type Interaction = Readonly<{ clip: string; settle: Settle; when?: EnvPre
 export type Outfit = Readonly<{ suffix: string; weather: readonly Weather[]; plain?: readonly string[] }>;
 
 // A page the build makes, or a page on another site.
-type Href = `/${string}/` | `https://${string}`;
+type Href = `/${string}/` | `https://${string}` | `http://${string}`;
 
 type ObjectSpec = Readonly<{
   id: string;
@@ -67,7 +67,7 @@ const objects = [
     id: 'stalker',
     label: 'S.T.A.L.K.E.R.',
     sprite: 'radio',
-    href: '/stalker/',
+    href: 'http://192.168.0.109:8080/',
     home: { u: 10.52, v: 10.23 },
     interactions: {
       pond: { clip: 'fizz', settle: 'return', say: 'Kssht. The radio fizzes and is fished back out.' },

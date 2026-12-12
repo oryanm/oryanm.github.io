@@ -71,7 +71,7 @@ if (asked.time === undefined) fail(`--time ${o.time} is not dawn, day, dusk, nig
 if (asked.weather === undefined) fail(`--weather ${o.weather} is not a weather the garden knows`);
 const size = /^(\d+)x(\d+)$/.exec(o.size) ?? fail(`--size ${o.size} is not <width>x<height>`);
 if (o.scheme !== 'light' && o.scheme !== 'dark') fail(`--scheme ${o.scheme} is not light or dark`);
-if (!o.path.startsWith('/') || o.path.startsWith('//')) fail(`--path ${o.path} is not a path on the site, such as / or /stalker/`);
+if (!o.path.startsWith('/') || o.path.startsWith('//')) fail(`--path ${o.path} is not a path on the site, such as / or /blog/`);
 const inPath = new URL(o.path, 'http://site').searchParams;
 for (const flag of ['time', 'weather']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
 
