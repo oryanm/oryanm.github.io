@@ -1,10 +1,12 @@
 # oryanm.github.io
 
-The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere.
 
 A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
 
-Posts are Markdown files in `src/content/blog/`.
+Posts are Markdown files in `src/content/blog/`. In a post's front matter, `lang` names the language of a post that is not in English, and `heading` is the title its own page shows when that differs from the title in the list.
+
+The blog and the links page wear the forest look, which is dark only and takes its colours from the darcula-forest theme. `src/layouts/Forest.astro` is its shell, and `src/forest/` holds its styles and parts. Its fonts are in `public/fonts/`, each beside its licence. `src/forest/darcula-forest-color-theme.json` highlights the code in a post. It is a copy of the VS Code theme that the darcula-forest generator writes, so copy it again when the theme changes. The links are data in `src/links.ts`. The other pages keep the plain look of `src/layouts/Base.astro`.
 
 The site used to be a Jekyll blog. `src/legacy.ts` maps each URL that moved to its new page, and the build writes a redirect stub at each of those old paths. The tag `jekyll-final` is the last Jekyll commit.
 
@@ -25,7 +27,7 @@ Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm versio
 ```sh
 pnpm check        # everything CI runs on every PR: types, vitest, build, then the browser checks
 pnpm test         # vitest
-pnpm build        # astro build; fails if a registry href has no page
+pnpm build        # astro build; fails if a registry href to this site has no page
 pnpm preview      # serve the build
 pnpm astro check  # types
 pnpm verify       # build, then drive the garden in Chrome; the checks are in verify/

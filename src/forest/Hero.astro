@@ -1,0 +1,84 @@
+---
+import { scene, transitionName, type ObjectId } from '../garden';
+import { fireflies, fireflyStyle, rings } from './draw';
+import Sprite from './Sprite.astro';
+
+// The top of a section page: a line of facts, the title, and the garden object that led here.
+interface Props {
+  title: string;
+  facts: readonly string[];
+  object: ObjectId;
+}
+const { title, facts, object } = Astro.props;
+const o = scene.objects.find((ob) => ob.id === object)!;
+---
+<section class="hero">
+  <div>
+    <p class="eyebrow">{facts.map((fact, i) => <>{i > 0 && <i>/</i>}<span>{fact}</span></>)}</p>
+    <h1>{title}<span class="dot">.</span></h1>
+  </div>
+  <div class="art">
+    <svg viewBox="0 0 300 300" fill="none" aria-hidden="true">
+      {rings().map((r) => <ellipse cx="150" cy="150" rx={r.rx} ry={r.ry} transform={`rotate(${r.turn} 150 150)`} stroke={r.stroke} stroke-width={r.width} opacity={r.opacity} />)}
+    </svg>
+    {/* The garden draws this object under the same name, so the browser morphs one into the other. */}
+    <div class="object"><Sprite sprite={o.sprite} style={`view-transition-name:${transitionName(object)}`} /></div>
+    {fireflies(7, o.label.length).map((f) => <span class="firefly" style={fireflyStyle(f)}></span>)}
+  </div>
+</section>
+
+<style>
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px;
+    padding-block: clamp(28px, 5vw, 60px) clamp(24px, 4.5vw, 48px);
+  }
+  h1 {
+    /* pulls the first letter's side bearing back onto the page's left edge */
+    margin: 0 0 0 -0.055em;
+    font: 620 clamp(72px, 17vw, 168px) / 0.84 var(--display);
+    letter-spacing: -0.062em;
+    color: var(--bright);
+  }
+  .dot {
+    color: var(--todo);
+    text-shadow: 0 0 30px #cbad0080;
+  }
+  .art {
+    --step: 2;
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: clamp(140px, 26vw, 260px);
+    min-height: clamp(140px, 26vw, 260px);
+    margin-block-end: -8px;
+  }
+  .art svg {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: clamp(140px, 26vw, 260px);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  /* The sprite grows in whole pixels with the window, but never past about 300px tall. */
+  .object {
+    position: relative;
+    padding-block: 12px;
+    filter: drop-shadow(0 8px 6px #0008);
+  }
+  .object :global(.sprite) {
+    --z: min(var(--step), var(--zmax));
+  }
+  @media (min-width: 720px) {
+    .art {
+      --step: 3;
+    }
+  }
+  @media (min-width: 1000px) {
+    .art {
+      --step: 4;
+    }
+  }
+</style>

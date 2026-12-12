@@ -2,9 +2,9 @@
 title: Psychoanalyzing the sexual revolutionary
 date: 2020-09-08
 dir: rtl
+lang: he
+heading: פסיכואנליזה של המהפכן המיני
 ---
-
-#  פסיכואנליזה של המהפכן המיני
 
 <blockquote class="highlight" style="direction:ltr">
 ℹ️ This is a Hebrew translation of the blog post <a href="https://edwardfeser.blogspot.com/2019/07/psychoanalyzing-sexual-revolutionary.html">Psychoanalyzing the sexual revolutionary</a> by Edward Feser.

@@ -3,8 +3,6 @@ title: Moving to Kotlin
 date: 2016-09-13
 ---
 
-# Moving to Kotlin
-
 Two weeks ago I began migrating [Widget for Trello][repo]'s enormous code base of 1395 lines of java (and 807 xml layout lines).
 Three days later I was at 1092 lines of 100% kotlin. That's a 21% drop in overall size. whoa.
 

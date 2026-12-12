@@ -3,8 +3,6 @@ title: Using jlink to Build Standalone Desktop Applications
 date: 2019-03-02
 ---
 
-# Using jlink to Build Standalone Desktop Applications
-
 Starting with Java 9, we can [use the `jlink` tool to assemble and optimize a set of modules and their dependencies into a custom runtime image][jlink]. This means that we can take any Java project (as long as it's compiled into modules) and create a standalone application out of it. We can ship this application to users as a compressed archive and they can use it without ever knowing what java even is.
 
 It may be of interest to note that Maven support for `jlink` is lacking even to this day. The [maven-jlink-plugin][] is still in its first alpha and so, it's probably advisable to just use `jlink` directly as we will do here.
