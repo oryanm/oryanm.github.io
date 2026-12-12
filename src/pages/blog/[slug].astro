@@ -1,56 +1,321 @@
 ---
-import { getCollection, render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import ObjectBadge from '../../components/ObjectBadge.astro';
+import { render } from 'astro:content';
+import '../../forest/prose.css';
+import { allPosts, dateParts, minutesToRead } from '../../forest/posts';
+import Forest from '../../layouts/Forest.astro';
 
 export async function getStaticPaths() {
-  const posts = await getCollection('blog');
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  const posts = await allPosts();
+  return posts.map((post, i) => ({ params: { slug: post.id }, props: { post, newer: posts[i - 1], older: posts[i + 1] } }));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const title = post.data.heading ?? post.data.title;
+const date = dateParts(post.data.date);
+const contents = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const hasContents = contents.length > 1;
 ---
-<Base title={post.data.title}>
-  <main>
-    <header>
-      <ObjectBadge id="blogs" />
-      <a href="/blog/">All posts</a>
-    </header>
-    <article dir={post.data.dir}>
-      <Content />
+<Forest title={post.data.title} section="blog" trail={[{ label: 'blog', href: '/blog/' }, { label: post.id }]} progress>
+  <main class="wrap post">
+    <article dir={post.data.dir} lang={post.data.lang}>
+      <header>
+        <a class="back" href="/blog/"><span aria-hidden="true">←</span> All posts</a>
+        <p class="eyebrow">
+          <time datetime={date.iso}>{date.month} {date.day}, {date.year}</time>
+          <i>/</i>
+          <span>{minutesToRead(post)} min read</span>
+          {post.data.heading && <><i>/</i><span>{post.data.title}</span></>}
+        </p>
+        <h1>{title}</h1>
+      </header>
+      <div class="grid">
+        <div class="body">
+          {hasContents && (
+            <details class="toc inline">
+              <summary>On this page</summary>
+              <ol>{contents.map((h) => <li class:list={{ sub: h.depth === 3 }}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+            </details>
+          )}
+          <div class="prose">
+            <Content />
+          </div>
+          {(older || newer) && (
+            <nav class="pager" aria-label="More posts">
+              {older ? <a href={`/blog/${older.id}/`}><small>← Older</small><b>{older.data.title}</b></a> : <span></span>}
+              {newer && <a class="next" href={`/blog/${newer.id}/`}><small>Newer →</small><b>{newer.data.title}</b></a>}
+            </nav>
+          )}
+          <!-- Where the comments will go. It stays hidden until something fills it. -->
+          <section id="comments" data-post={post.id} hidden></section>
+        </div>
+        {hasContents && (
+          <nav class="toc side" aria-label="On this page">
+            <p>On this page</p>
+            <ol>{contents.map((h) => <li class:list={{ sub: h.depth === 3 }}><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+          </nav>
+        )}
+      </div>
     </article>
   </main>
-</Base>
+</Forest>
+
+<script>
+  const prose = document.querySelector<HTMLElement>('.prose');
+  if (prose) {
+    const headings = [...prose.querySelectorAll<HTMLElement>('h2[id], h3[id], h4[id]')];
+    for (const heading of headings) {
+      const anchor = document.createElement('a');
+      anchor.className = 'anchor';
+      anchor.href = `#${heading.id}`;
+      anchor.textContent = '#';
+      anchor.setAttribute('aria-label', `Link to this section: ${heading.textContent}`);
+      heading.append(anchor);
+    }
+
+    for (const figure of prose.querySelectorAll<HTMLElement>('figure.code')) {
+      const code = figure.querySelector('code');
+      if (!code || !navigator.clipboard) continue;
+      const copy = document.createElement('button');
+      copy.type = 'button';
+      copy.className = 'code-copy';
+      copy.textContent = 'copy';
+      copy.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(code.textContent ?? '');
+        copy.textContent = 'copied';
+        setTimeout(() => (copy.textContent = 'copy'), 1600);
+      });
+      figure.querySelector('.code-head')?.append(copy);
+    }
+
+    // Light the table of contents entry for the section the reader is in.
+    const entries = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+    if (entries.length) {
+      const listed = headings.filter((h) => entries.some((a) => a.hash === `#${h.id}`));
+      let queued = false;
+      const mark = () => {
+        queued = false;
+        const line = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + 8;
+        const current = listed.findLast((h) => h.getBoundingClientRect().top <= line) ?? listed[0];
+        for (const a of entries) a.classList.toggle('on', a.hash === `#${current?.id}`);
+      };
+      addEventListener(
+        'scroll',
+        () => {
+          if (!queued) requestAnimationFrame(mark);
+          queued = true;
+        },
+        { passive: true },
+      );
+      mark();
+    }
+  }
+</script>
 
 <style>
-  main {
-    max-width: 44rem;
-    margin: 4rem auto;
-    padding: 0 1.5rem;
+  .post {
+    padding-bottom: 72px;
   }
   header {
-    display: flex;
+    max-width: 54rem;
+    padding-block: clamp(32px, 6vw, 64px) clamp(22px, 4vw, 40px);
+  }
+  .back {
+    display: inline-flex;
+    gap: 8px;
     align-items: center;
-    gap: 1rem;
+    margin-bottom: 30px;
+    font: 500 13px/1 var(--mono);
+    color: var(--fg-muted);
+    transition: color 0.15s;
   }
-  article :global(pre) {
-    padding: 1rem;
-    border-radius: 0.25rem;
+  .back span {
+    transition: transform 0.2s;
   }
-  article :global(.astro-code) {
-    background-color: light-dark(var(--shiki-light-bg), var(--shiki-dark-bg));
+  .back:hover {
+    color: var(--function-decl);
   }
-  article :global(.astro-code),
-  article :global(.astro-code span) {
-    color: light-dark(var(--shiki-light), var(--shiki-dark));
+  .back:hover span {
+    transform: translateX(-4px);
   }
-  article :global(img) {
-    max-width: 100%;
+  [dir='rtl'] .back span {
+    scale: -1 1;
   }
-  article :global(blockquote) {
-    margin: 1rem 0;
-    padding: 0.5rem 1rem;
-    border-inline-start: 0.2rem solid;
+  [dir='rtl'] .back:hover span {
+    transform: translateX(4px);
+  }
+  .eyebrow {
+    margin: 0 0 18px;
+  }
+  /* the facts are English, so they read left to right, from the post's starting edge */
+  [dir='rtl'] .eyebrow {
+    direction: ltr;
+    justify-content: flex-end;
+  }
+  h1 {
+    margin: 0 0 0 -0.045em;
+    font: 600 clamp(40px, 8.4vw, 80px) / 1 var(--display);
+    letter-spacing: -0.05em;
+    color: var(--bright);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  [dir='rtl'] h1 {
+    margin: 0;
+    letter-spacing: 0;
+    line-height: 1.12;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0 64px;
+    border-top: 1px solid var(--border-variant);
+  }
+  .body {
+    min-width: 0;
+  }
+
+  .toc ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-inline-start: 1px solid var(--border-variant);
+  }
+  .toc a {
+    display: block;
+    margin-inline-start: -1px;
+    padding: 6px 14px;
+    border-inline-start: 1px solid transparent;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    transition:
+      color 0.15s,
+      border-color 0.15s;
+  }
+  .toc .sub a {
+    padding-inline-start: 28px;
+  }
+  .toc a:hover {
+    color: var(--fg);
+  }
+  .toc a:global(.on) {
+    color: var(--function-decl);
+    border-color: var(--function-decl);
+  }
+  .toc.side {
+    display: none;
+  }
+  .toc.side p,
+  .toc.inline summary {
+    font: 500 11.5px/1 var(--mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .toc.side p {
+    margin: 0 0 14px;
+  }
+  .toc.inline {
+    max-width: 44rem;
+    margin-top: 24px;
+    border: 1px solid var(--border-variant);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .toc.inline summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    padding: 13px 16px;
+    list-style: none;
+  }
+  .toc.inline summary::-webkit-details-marker {
+    display: none;
+  }
+  .toc.inline summary::after {
+    content: '+';
+    font-size: 15px;
+    color: var(--keyword);
+  }
+  .toc.inline[open] summary::after {
+    content: '–';
+  }
+  .toc.inline ol {
+    margin: 0 16px 14px;
+  }
+
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    max-width: 44rem;
+    margin-top: 56px;
+  }
+  .pager a {
+    display: block;
+    padding: 16px 18px;
+    border: 1px solid var(--border-variant);
+    border-radius: 14px;
+    background: var(--surface);
+    transition:
+      border-color 0.2s,
+      background 0.2s,
+      transform 0.2s;
+  }
+  .pager a:hover {
+    border-color: var(--keyword);
+    background: var(--editor-bg);
+    transform: translateY(-2px);
+  }
+  .pager small {
+    display: block;
+    margin-bottom: 9px;
+    font: 500 11.5px/1 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--fg-muted);
+  }
+  .pager b {
+    font: 520 19px/1.25 var(--display);
+    letter-spacing: -0.025em;
+    color: var(--fg);
+  }
+  .pager .next {
+    text-align: end;
+  }
+  /* the pager's labels are English, so it reads left to right under a right-to-left post too */
+  .pager {
+    direction: ltr;
+  }
+
+  @media (max-width: 559px) {
+    .pager {
+      grid-template-columns: 1fr;
+    }
+    .pager span {
+      display: none;
+    }
+  }
+  @media (min-width: 1000px) {
+    .grid {
+      grid-template-columns: minmax(0, 44rem) minmax(0, 1fr);
+    }
+    .toc.inline {
+      display: none;
+    }
+    .toc.side {
+      display: block;
+      position: sticky;
+      top: calc(var(--under-bar) + 8px);
+      align-self: start;
+      justify-self: end;
+      width: 100%;
+      max-width: 260px;
+      max-height: calc(100dvh - var(--under-bar) - 24px);
+      overflow-y: auto;
+      padding-top: 44px;
+    }
   }
 </style>

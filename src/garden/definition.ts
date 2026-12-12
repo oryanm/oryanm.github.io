@@ -240,7 +240,7 @@ export function compileScene(objs: readonly GardenObject[]): Scene {
 
 export const scene: Scene = compileScene(objects);
 
-// Shared by the garden sprite and the destination page's ObjectBadge so the browser morphs one into the other.
+// Shared by the garden sprite and the destination page's ObjectBadge or Hero so the browser morphs one into the other.
 export function transitionName(id: ObjectId): string {
   return `obj-${id}`;
 }

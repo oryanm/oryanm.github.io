@@ -40,7 +40,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - **Prerender:** Speculation Rules prerender destinations on hover or focus in Chrome and Edge. Other browsers ignore the rules.
    - **Transitions:** `@view-transition { navigation: auto }` plus matching sprite and badge names.
    - **Back:** the garden is kept bfcache-eligible, so Back usually restores it live; `pageshow` re-derives the environment.
-   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the garden's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a library loads it itself, as the timeline post does with Google Charts and `pres.html` with remark.
+   - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the garden's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a script brings it itself: the timeline post draws its chart with a script in its own Markdown, and `pres.html` loads remark.
 
 8. **Environment is one subscription.** `watchEnvironment(cb)` emits synchronously with the best value available *now*:
 

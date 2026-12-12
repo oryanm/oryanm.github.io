@@ -3,7 +3,7 @@ title: Java 11 Sales Pitch
 date: 2019-01-14
 ---
 
-# Motivation
+## Motivation
 
 The Joy of Java 11 is finally upon us. Here's why you should drop everything you're doing and upgrade. 
 
@@ -14,7 +14,7 @@ The Joy of Java 11 is finally upon us. Here's why you should drop everything you
 - This shift will take a while to fully implement, so it’s preferable to start early
 - Upgrading to Java 11 puts you on firm and stable ground while making sure you don’t stagnate
 
-# Features
+## Features
 
 - [Module System (Project Jigsaw, JPMS)][jigsaw]
 - [Java 9 REPL (jshell)][JEP222]
@@ -26,7 +26,7 @@ The Joy of Java 11 is finally upon us. Here's why you should drop everything you
 - [Single file source code programs][JEP330]
 - Improvements to the GC and the JIT compiler
 
-# Module System
+## Module System
 
 Modularizing existing projects is not required but recommended. 
 
