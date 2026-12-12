@@ -358,13 +358,13 @@ export const art: ArtSet = {
     "hull": "polygon(13px 12px, 13px 14px, 31px 16px, 31px 18px, 14px 18px, 14px 20px, 76px 20px, 76px 22px, 18px 22px, 18px 24px, 17px 24px, 17px 26px, 18px 26px, 18px 28px, 30px 28px, 30px 30px, 21px 30px, 21px 32px, 19px 32px, 19px 34px, 33px 34px, 33px 36px, 19px 36px, 19px 38px, 22px 38px, 22px 40px, 24px 40px, 24px 42px, 18px 42px, 18px 44px, 19px 44px, 19px 46px, 26px 46px, 26px 48px, 19px 48px, 19px 50px, 21px 50px, 21px 54px, 25px 54px, 25px 58px, 29px 58px, 29px 62px, 28px 62px, 28px 66px, 27px 66px, 27px 72px, 26px 72px, 26px 86px, 25px 86px, 25px 92px, 24px 92px, 24px 94px, 19px 94px, 19px 96px, 18px 96px, 18px 98px, 14px 98px, 14px 100px, 12px 100px, 12px 102px, 11px 102px, 11px 110px, 10px 110px, 10px 116px, 11px 116px, 11px 118px, 12px 118px, 12px 120px, 15px 120px, 15px 122px, 16px 122px, 16px 124px, 20px 124px, 20px 126px, 27px 126px, 27px 128px, 29px 128px, 29px 130px, 67px 130px, 67px 128px, 71px 128px, 71px 126px, 72px 126px, 72px 124px, 76px 124px, 76px 122px, 79px 122px, 79px 120px, 84px 120px, 84px 118px, 86px 118px, 86px 116px, 87px 116px, 87px 108px, 86px 108px, 86px 104px, 85px 104px, 85px 102px, 83px 102px, 83px 100px, 80px 100px, 80px 96px, 78px 96px, 78px 94px, 76px 94px, 76px 92px, 72px 92px, 72px 86px, 73px 86px, 73px 82px, 72px 82px, 72px 80px, 73px 80px, 73px 78px, 72px 78px, 72px 68px, 71px 68px, 71px 66px, 69px 66px, 69px 64px, 66px 64px, 66px 62px, 63px 62px, 63px 60px, 64px 60px, 64px 58px, 65px 58px, 65px 56px, 68px 56px, 68px 54px, 66px 54px, 66px 52px, 69px 52px, 69px 48px, 63px 48px, 63px 46px, 69px 46px, 69px 44px, 68px 44px, 68px 38px, 71px 38px, 71px 36px, 70px 36px, 70px 34px, 75px 34px, 75px 32px, 72px 32px, 72px 30px, 47px 30px, 47px 28px, 73px 28px, 73px 26px, 18px 26px, 18px 24px, 59px 24px, 59px 22px, 77px 22px, 77px 20px, 43px 20px, 43px 18px, 32px 18px, 32px 16px, 14px 14px, 14px 12px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/bonfire-idle.png?v=5b32c187",
+        "url": "/art/pixel/bonfire-idle.png?v=26d3ebdf",
         "frames": 24,
         "frameMs": 80,
         "loop": true
       },
       "flare": {
-        "url": "/art/pixel/bonfire-flare.png?v=fc83d6b2",
+        "url": "/art/pixel/bonfire-flare.png?v=3f17ce60",
         "frames": 20,
         "frameMs": 80,
         "loop": false

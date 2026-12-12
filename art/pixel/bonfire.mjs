@@ -8,6 +8,7 @@ const granite = ['#1c1a24', '#292734', '#3a3c4a', '#535562', '#716e72', '#8f8982
 const lit = ['#361d25', '#5a2c2a', '#87402e', '#b35a31', '#e17d38', '#ffab4b', '#ffcf71', '#ffe8a3'];
 const coal = ['#1d1520', '#331721', '#5c1a21', '#9c251c', '#dd3717', '#fd651b', '#ffaa29', '#ffdf65'];
 const bark = ['#20191b', '#302529', '#514044', '#796057'];
+const wood = ['#23151b', '#3d2420', '#63402c', '#935536', '#ba7540', '#d8924c', '#f6b65e', '#ffdd89'];
 const flame = ['#ac251c', '#db3015', '#f7460b', '#ff6b0e', '#ff9212', '#ffbb1e', '#ffda3d', '#ffed71', '#fff7aa', '#fffddd'];
 
 // Angular fieldstones in a single ring around a bed of coals. The low gap at
@@ -70,37 +71,87 @@ function hearth(img, phase, light) {
   for (const rock of back) stone(img, rock, light);
 }
 
-// Project the grain along each log. A hot fissure runs just under the
-// carbonised crust, broken by black patches and cross-grain cracks.
-function log(img, x, y, endX, endY, r, phase) {
-  const dx = endX - x, dy = endY - y;
-  const length = Math.hypot(dx, dy);
-  for (let j = Math.min(y, endY) - r; j <= Math.max(y, endY) + r; j++) {
-    for (let i = Math.min(x, endX) - r; i <= Math.max(x, endX) + r; i++) {
-      const along = ((i - x) * dx + (j - y) * dy) / length;
-      const t = along / length;
-      const across = ((j - y) * Math.abs(dx) - (i - x) * dy * Math.sign(dx)) / length;
-      const v = across / r;
-      if (t < 0 || t > 1 || Math.abs(v) > 1) continue;
-      const grain = noise(along / 5, across * 1.2, x);
-      const split = noise(along / 1.5, across / 4, y) < 0.22;
-      const glow = 0.65 * t + grain + Math.sin(phase * 2 + i / 6) * 0.12;
-      let color = bark[clamp(Math.round(1.2 + grain * 2 - v - t * 2.5), 0, 3)];
-      if (v > 0.45 || split) color = coal[0];
-      if (v < -0.5 || (glow > 1.04 && v < 0.45) || (split && t > 0.32)) {
-        color = coal[clamp(Math.round(glow * 5 - v * 1.5), 1, 7)];
+// Split faces, viewed from the cool end of each piece. The broken dark
+// edges are bark, the lighter notches are splinters catching the firelight.
+const cuts = {
+  left: [
+    '..##........',
+    '..#75#......',
+    '.#67654#....',
+    '.#566654#...',
+    '.#5546554#..',
+    '#453545544#.',
+    '#4455134443#',
+    '#344201333#.',
+    '#23310322#..',
+    '.#2111###...',
+    '..####......',
+  ],
+  right: [
+    '.......###',
+    '.....##76#',
+    '...##7555#',
+    '..#665435#',
+    '##5552144#',
+    '#44430443#',
+    '.#332033#.',
+    '..#3223#..',
+    '...#21#...',
+    '....##....',
+  ],
+  back: [
+    '..####..',
+    '##5443#.',
+    '#343324#',
+    '#232112#',
+    '.#111##.',
+    '..###...',
+  ],
+};
+
+function log(img, cut, x, y, dx, dy, phase) {
+  // Sweep each split towards the heart of the fire. Work back from
+  // the burnt tip so the sloping sides follow the profile of the cut.
+  const length = Math.abs(dx), dir = Math.sign(dx);
+  for (let i = length; i > 0; i--) {
+    const t = i / length;
+    const u = x + i * dir, v = y + Math.round(t * dy);
+    for (const [row, pixels] of cut.entries()) {
+      const grain = noise(i / 5, row * 0.9, x);
+      const fissure = noise(i / 2, row / 3, y) < 0.25;
+      const heat = t + grain * 0.5 + 0.1 * Math.sin(phase * 2 + i / 4);
+      let color = bark[clamp(Math.round(grain * 6 - 1.6 * t - 1), 0, 3)];
+      if (row === cut.length - 1 || fissure) color = coal[0];
+      if (row === 0) color = grain > 0.35 ? lit[5] : lit[4];
+      if (row === 1 || (row === 2 && grain > 0.65)) color = lit[clamp(Math.round(3 + grain * 3 - t * 3), 1, 6)];
+      if ((fissure || grain > 0.75) && heat > 0.61) {
+        color = coal[clamp(Math.floor(heat * 5.2), 3, 7)];
       }
-      img.set(i, j, color);
+      const start = pixels.indexOf('#'), end = pixels.lastIndexOf('#');
+      img.rect(u + start, v + row, end - start + 1, 1, color);
     }
   }
-  // The sawn ends face the viewer, still brown around their blackened rims.
-  img.ellipse(x, y, r + 1, r + 1, coal[0]);
-  img.ellipse(x, y, r, r, (i, j) => {
-    const d = Math.hypot((i - x) / r, (j - y) / (r - 1));
-    return lit[d > 0.93 ? 0 : d < 0.3 || (d > 0.49 && d < 0.76) ? 1 : j < y ? 4 : 3];
-  });
-  img.line(x, y, x + Math.sign(dx) * 2, y - r + 2, coal[0]);
-  img.rect(x - 2, y - r + 1, 3, 1, lit[5]);
+  // Long splinters and a glowing seam run with the grain of the wood.
+  const stroke = (i, j, n, color) => img.line(x + i, y + j, x + i + dir * n, y + j + dy * n / length, color);
+  if (cut === cuts.left) {
+    stroke(5, 2, 6, lit[5]);
+    stroke(9, 5, 7, bark[3]);
+    stroke(10, 6, 8, bark[0]);
+    stroke(14, 5, 6, coal[3]);
+    stroke(16, 4, 3, coal[4]);
+  } else if (cut === cuts.right) {
+    stroke(5, 1, 9, lit[4]);
+    stroke(3, 1, 5, lit[6]);
+    stroke(2, 3, 7, lit[1]);
+    stroke(0, 5, 4, bark[0]);
+    stroke(-6, 2, 6, coal[3]);
+    stroke(-8, 1, 3, coal[5]);
+  }
+  for (const [j, pixels] of cut.entries()) {
+    for (const [i, c] of [...pixels].entries()) {
+      if (c !== '.') img.set(x + i, y + j, c === '#' ? coal[0] : wood[Number(c)]);
+    }
+  }
 }
 
 // Each tongue has a separate root, bend and pulse. Its narrow parts travel
@@ -179,11 +230,10 @@ function draw(f, frames, flare) {
   const img = new Img(w, h);
   smoke(img, t);
   hearth(img, phase, light);
-  log(img, 27, 107, 60, 95, 4, phase);
-  log(img, 69, 108, 39, 96, 4, phase);
+  log(img, cuts.back, 22, 103, 39, -5, phase);
   flames(img, phase, burst);
-  log(img, 33, 113, 56, 98, 5, phase);
-  log(img, 64, 111, 42, 98, 4, phase);
+  log(img, cuts.left, 26, 107, 22, -8, phase);
+  log(img, cuts.right, 59, 107, -22, -9, phase);
   // Fire shows through the gaps under the crossing logs.
   for (const dx of [-4, 2, 5]) {
     const height = 7 + Math.round(3 * Math.sin(phase * 4 + dx) + 5 * burst);
