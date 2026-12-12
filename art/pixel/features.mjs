@@ -1,5 +1,6 @@
+import { bonfire } from './bonfire.mjs';
 import { treeHouse } from './tree-house.mjs';
-import { Img, P, fx, hash, iso, limb, noise, selout, softShadow, tone, wave } from './draw.mjs';
+import { Img, P, fx, hash, iso, noise, selout, softShadow, tone, wave } from './draw.mjs';
 import { pines } from './pines.mjs';
 import { POND, pond } from './pond.mjs';
 import { fromStrips } from './strips.mjs';
@@ -119,59 +120,6 @@ function hammock(source) {
   cloth.line(38, 164, 44, 164, P.wood[2]);
   const img = softShadow(new Img(HAMMOCK.w, HAMMOCK.h), ...SLING_SHADOW);
   return img.blit(far, 0, 0).blit(cloth, 0, 0).blit(near, 0, 0);
-}
-
-// ---------- bonfire: a ring of stones, teepee logs, flames that never settle ----------
-function bonfire(f, n, flare) {
-  const W = 88;
-  const H = 120;
-  const pv = { x: 44, y: 100 };
-  const img = new Img(W, H);
-  const stones = (front) => {
-    const l = new Img(W, H);
-    for (let k = 0; k < 14; k++) {
-      const a = (k / 14) * Math.PI * 2;
-      if (Math.sin(a) > 0 !== front) continue;
-      const x = pv.x + Math.cos(a) * 26;
-      const y = pv.y + Math.sin(a) * 13;
-      l.ellipse(x, y, 5.5, 4, (xx, yy) => tone(P.stone, 0.75 - (xx - x + 5) / 16 - (yy - y + 4) / 14 + hash(k, 0, 1) * 0.12, xx, yy));
-    }
-    return selout(l, { skipBottom: true });
-  };
-  img.blit(stones(false), 0, 0);
-  img.ellipse(pv.x, pv.y, 21, 10, (x, y) => (hash(x, y, 2) < 0.16 ? P.ember : tone(P.smoke, 0.1 + hash(x, y, 3) * 0.35, x, y)));
-  const logs = new Img(W, H);
-  const log = (x0, y0, x1, y1) => {
-    limb(logs, x0, y0, x1, y1, 5, 4, P.wood, 0.5);
-    logs.ellipse(x0, y0, 2.4, 2, P.wood[4]);
-    logs.set(x0, y0, P.wood[2]);
-  };
-  log(24, pv.y + 2, 42, pv.y - 24);
-  log(64, pv.y + 2, 46, pv.y - 24);
-  log(40, pv.y + 8, 44, pv.y - 26);
-  img.blit(selout(logs), 0, 0);
-  const H0 = flare ? 60 : 34;
-  const half = flare ? 24 : 18;
-  const base = pv.y - 2;
-  for (let x = pv.x - half; x <= pv.x + half; x++) {
-    const k = Math.abs(x + 0.5 - pv.x) / half;
-    const hgt = H0 * (1 - k * k) * (0.6 + 0.6 * noise(x * 0.22, f * 1.7 + (flare ? 9 : 0), 5));
-    for (let y = Math.round(base - hgt); y <= base; y++) {
-      const r = (base - y) / Math.max(1, hgt);
-      const lick = noise(x * 0.4, y * 0.15 + f * 1.3, 8) > 0.74 && r > 0.62;
-      if (lick) continue;
-      img.set(x, y, tone(P.fire, 1.02 - r * 0.9 - k * 0.5, x, y + f, 0.7));
-    }
-  }
-  const sparks = flare ? 16 : 7;
-  for (let s = 0; s < sparks; s++) {
-    const t = (s / sparks + f / n) % 1;
-    const x = pv.x + (hash(s, 1, 7) - 0.5) * (flare ? 44 : 24) + Math.sin(t * 6 + s) * 3;
-    const y = base - H0 * 0.7 - t * (flare ? 48 : 28);
-    img.set(x, y, fx(t < 0.5 ? P.fire[5] : P.ember));
-  }
-  img.blit(stones(true), 0, 0);
-  return img;
 }
 
 // ---------- well: a fieldstone well-head under a tiled gable roof, a windlass and a staved bucket ----------
@@ -477,11 +425,7 @@ export const features = {
     parts: [{ foot: HAMMOCK_FAR, region: FAR_TREE }, { foot: HAMMOCK_NEAR, region: NEAR_TREE }],
     clips: Object.fromEntries(Object.entries(sling.clips).map(([name, c]) => [name, { ...c, draw: (i) => hammock(c.draw(i)) }])),
   },
-  // the cut stone ring is centred 5 px above the pivot; the ground's fire pit is centred on it
-  bonfire: fromStrips('bonfire', {
-    w: 88, h: 120, pivot: [44, 100], flat: false,
-    clips: { idle: clip(6, 100, (i, n) => bonfire(i, n, false)), flare: clip(6, 90, (i, n) => bonfire(i, n, true), false) },
-  }, { idle: { shift: [0, 5] }, flare: { shift: [0, 5] } }),
+  bonfire,
   well: fromStrips('well', {
     ...WELL, flat: false,
     clips: { idle: clip(4, 300, (i, n) => well(i, n, false)), draw: clip(8, 140, (i, n) => well(i, n, true), false) },

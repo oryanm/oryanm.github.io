@@ -287,6 +287,15 @@ body {
   opacity: calc(var(--night, 0) * var(--k, 1) * var(--flicker) * 0.9);
 }
 
+/* Keep the flames bright and saturated inside the wider dithered pool of firelight. */
+.pixel-garden .lamp[data-feature-lamp="bonfire"] {
+  mask-image: radial-gradient(ellipse 26px 25px at 50% 55%, #000 40%, transparent), var(--pool);
+}
+
+.pixel-garden .desat .lamp[data-feature-lamp="bonfire"] {
+  background: radial-gradient(circle, var(--c) 8px, color-mix(in srgb, var(--c) 40%, #fff) 22px, var(--c) 42px);
+}
+
 .pixel-garden .lamp.flicker {
   animation: flicker 1.1s steps(1) infinite;
 }

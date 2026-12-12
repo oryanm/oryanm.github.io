@@ -348,25 +348,25 @@ export const art: ArtSet = {
   },
   "bonfire": {
     "frame": {
-      "w": 88,
-      "h": 120
+      "w": 96,
+      "h": 136
     },
     "pivot": {
-      "x": 44,
-      "y": 100
+      "x": 48,
+      "y": 112
     },
-    "hull": "polygon(55px 36px, 55px 38px, 45px 40px, 45px 42px, 39px 42px, 39px 46px, 45px 46px, 45px 48px, 38px 48px, 38px 50px, 32px 50px, 32px 52px, 43px 52px, 43px 54px, 33px 54px, 33px 58px, 38px 58px, 38px 60px, 37px 60px, 37px 62px, 31px 62px, 31px 64px, 34px 64px, 34px 66px, 30px 66px, 30px 68px, 25px 68px, 25px 70px, 28px 70px, 28px 72px, 27px 72px, 27px 76px, 26px 76px, 26px 78px, 23px 78px, 23px 80px, 28px 80px, 28px 86px, 25px 86px, 25px 88px, 23px 88px, 23px 90px, 18px 90px, 18px 92px, 16px 92px, 16px 94px, 15px 94px, 15px 98px, 13px 98px, 13px 100px, 12px 100px, 12px 106px, 14px 106px, 14px 108px, 18px 108px, 18px 110px, 20px 110px, 20px 112px, 27px 112px, 27px 114px, 30px 114px, 30px 116px, 54px 116px, 54px 114px, 59px 114px, 59px 112px, 67px 112px, 67px 110px, 71px 110px, 71px 108px, 73px 108px, 73px 106px, 75px 106px, 75px 104px, 76px 104px, 76px 98px, 75px 98px, 75px 96px, 73px 96px, 73px 94px, 72px 94px, 72px 92px, 70px 92px, 70px 90px, 66px 90px, 66px 88px, 65px 88px, 65px 86px, 62px 86px, 62px 84px, 61px 84px, 61px 82px, 64px 82px, 64px 80px, 62px 80px, 62px 76px, 67px 76px, 67px 74px, 61px 74px, 61px 68px, 65px 68px, 65px 66px, 59px 66px, 59px 60px, 58px 60px, 58px 58px, 59px 58px, 59px 56px, 62px 56px, 62px 54px, 55px 54px, 55px 50px, 54px 50px, 54px 48px, 52px 48px, 52px 46px, 50px 46px, 50px 44px, 54px 44px, 54px 42px, 49px 42px, 49px 40px, 56px 38px, 56px 36px)",
+    "hull": "polygon(13px 12px, 13px 14px, 31px 16px, 31px 18px, 14px 18px, 14px 20px, 76px 20px, 76px 22px, 18px 22px, 18px 24px, 17px 24px, 17px 26px, 18px 26px, 18px 28px, 30px 28px, 30px 30px, 21px 30px, 21px 32px, 19px 32px, 19px 34px, 33px 34px, 33px 36px, 19px 36px, 19px 38px, 22px 38px, 22px 40px, 24px 40px, 24px 42px, 18px 42px, 18px 44px, 19px 44px, 19px 46px, 26px 46px, 26px 48px, 19px 48px, 19px 50px, 21px 50px, 21px 54px, 25px 54px, 25px 58px, 29px 58px, 29px 62px, 28px 62px, 28px 66px, 27px 66px, 27px 72px, 26px 72px, 26px 86px, 25px 86px, 25px 92px, 24px 92px, 24px 94px, 19px 94px, 19px 96px, 18px 96px, 18px 98px, 14px 98px, 14px 100px, 12px 100px, 12px 102px, 11px 102px, 11px 110px, 10px 110px, 10px 116px, 11px 116px, 11px 118px, 12px 118px, 12px 120px, 15px 120px, 15px 122px, 16px 122px, 16px 124px, 20px 124px, 20px 126px, 27px 126px, 27px 128px, 29px 128px, 29px 130px, 67px 130px, 67px 128px, 71px 128px, 71px 126px, 72px 126px, 72px 124px, 76px 124px, 76px 122px, 79px 122px, 79px 120px, 84px 120px, 84px 118px, 86px 118px, 86px 116px, 87px 116px, 87px 108px, 86px 108px, 86px 104px, 85px 104px, 85px 102px, 83px 102px, 83px 100px, 80px 100px, 80px 96px, 78px 96px, 78px 94px, 76px 94px, 76px 92px, 72px 92px, 72px 86px, 73px 86px, 73px 82px, 72px 82px, 72px 80px, 73px 80px, 73px 78px, 72px 78px, 72px 68px, 71px 68px, 71px 66px, 69px 66px, 69px 64px, 66px 64px, 66px 62px, 63px 62px, 63px 60px, 64px 60px, 64px 58px, 65px 58px, 65px 56px, 68px 56px, 68px 54px, 66px 54px, 66px 52px, 69px 52px, 69px 48px, 63px 48px, 63px 46px, 69px 46px, 69px 44px, 68px 44px, 68px 38px, 71px 38px, 71px 36px, 70px 36px, 70px 34px, 75px 34px, 75px 32px, 72px 32px, 72px 30px, 47px 30px, 47px 28px, 73px 28px, 73px 26px, 18px 26px, 18px 24px, 59px 24px, 59px 22px, 77px 22px, 77px 20px, 43px 20px, 43px 18px, 32px 18px, 32px 16px, 14px 14px, 14px 12px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/bonfire-idle.png?v=ec839577",
-        "frames": 6,
-        "frameMs": 100,
+        "url": "/art/pixel/bonfire-idle.png?v=5b32c187",
+        "frames": 24,
+        "frameMs": 80,
         "loop": true
       },
       "flare": {
-        "url": "/art/pixel/bonfire-flare.png?v=6b3cbf53",
-        "frames": 6,
-        "frameMs": 90,
+        "url": "/art/pixel/bonfire-flare.png?v=fc83d6b2",
+        "frames": 20,
+        "frameMs": 80,
         "loop": false
       }
     }
