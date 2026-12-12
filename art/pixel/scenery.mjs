@@ -5,7 +5,7 @@ import { pines } from './pines.mjs';
 import { fromStrips } from './strips.mjs';
 import { statue, statueLyre, statueOwl } from './statues.mjs';
 import { tiles } from './tileset.mjs';
-import { walls } from './walls.mjs';
+import { walls } from './walls-arches.mjs';
 import { oaks, oakSpec } from './oaks.mjs';
 import { drawSpruce, spruces } from './blue-spruce.mjs';
 

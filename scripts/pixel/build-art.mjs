@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { Img, bayer, encodePNG, hullOf, quantize, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
+import { walls as solidWalls } from '../../art/pixel/walls.mjs';
 import { BLEED, FRONT_DEPTH, LIVE_FRONT, paintClouds, paintFog, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
 import { features } from '../../art/pixel/features.mjs';
 import { objects } from '../../art/pixel/objects.mjs';
@@ -49,8 +50,9 @@ function build(name, spec) {
 const art = Object.fromEntries(Object.entries({ ...objects, ...features, ...scenery }).map(([name, spec]) => [name, build(name, spec)]));
 const extra = Object.fromEntries(Object.entries(extras).map(([name, spec]) => [name, build(name, spec)]));
 
-// Keep the alternate strips and contact sheet current without adding a second garden object.
+// Keep alternate designs in the contact sheet and out of the live art set.
 build('antikythera-sun-and-moon', sunAndMoon);
+for (const [name, spec] of Object.entries(solidWalls)) build(`${name}-solid`, spec);
 
 // A light pool for the night light map: a white ellipse with a tight bright core and a wide dim skirt, its alpha
 // quantised to a few levels with ordered dithering so it reads as pixel art. One per radius (tiles); the renderer
