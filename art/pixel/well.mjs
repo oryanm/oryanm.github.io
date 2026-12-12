@@ -129,18 +129,60 @@ function roof(img) {
   }
 }
 
-// The rope unwinds and the crank turns with the bucket’s descent.
-function windlass(img, drop) {
-  img.ellipse(46, 61, 6, 8, iron[0]).ellipse(46, 61, 5, 7, iron[2]);
-  for (let i = -30; i < 32; i++) {
-    const y = 76 + Math.floor(i / 2);
-    for (let j = -5; j <= 5; j++) {
-      const coil = (i + Math.floor((j + drop * 12) / 5) + 20) % 4;
-      const k = [0, 6, 5, 4, 4, 3, 3, 2, 2, 1, 0][j + 5];
-      const rope = [0, 4, 7, 7, 6, 6, 5, 5, 4, 3, 1][j + 5] - (coil === 0 ? 3 : 0);
-      img.set(76 + i, y + j, wood[Math.max(0, Math.abs(i) <= 9 ? rope : k)]);
+// A round section along the 2:1 axis. Trace the visible surface back to
+// its position along the axle, then close the near end with a tilted disc.
+function axleSection(img, start, end, radius, surface, face) {
+  const height = radius * Math.sqrt(2.5);
+  for (let i = Math.floor(start - radius); i <= end + radius; i++) {
+    for (let j = -Math.floor(height); j <= height; j++) {
+      const v = j / height;
+      const u = i + radius * (Math.sqrt(0.4) * v + Math.sqrt(0.6 * (1 - v * v)));
+      if (u < start) continue;
+      const x = i - end, y = j + x;
+      const r = Math.hypot(x, y / Math.sqrt(1.5)) / radius;
+      if (u > end && r > 1) continue;
+      img.set(76 + i, 76 + Math.floor(i / 2) + j, r <= 1 ? face(x, y, r) : surface(u, v));
     }
   }
+}
+
+const hemp = ['#331f22', '#603424', '#8d4c28', '#b96e32', '#df9747', '#f7be60', '#ffdd87', '#fff3bd'];
+
+function spindle(img, drop) {
+  const steel = (_u, v) => iron[v < -0.85 || v > 0.73 ? 0 : v < -0.52 ? 4 : v < -0.1 ? 3 : v < 0.3 ? 2 : 1];
+  const cap = (x, y, r) => iron[r > 0.8 ? 0 : x + y < 0 ? 3 : 1];
+  const last = 5 + drop * 3; // Near edge of the winding, advancing one rope width per turn.
+  const timber = (u, v) => {
+    const angle = Math.asin(v) / turn + drop;
+    const grain = noise(u / 8, angle * 32, 17, 32);
+    let k = 2.9 - v * 2.4 + 1.9 * Math.exp(-((v + 0.54) ** 2) * 38);
+    k += (grain - 0.5) * 2.8;
+    if (u >= last && u < last + 3) k -= 2;
+    return wood[Math.abs(v) > 0.87 ? 0 : clamp(Math.round(k), 1, 7)];
+  };
+  const endGrain = (x, y, r) => wood[r > 0.86 ? 0 : r < 0.62 ? 2 : x + y < 0 ? 6 : 4];
+
+  axleSection(img, -31, -22, 4.9, steel, cap);
+  axleSection(img, -22, last - 15, 4.3, timber, endGrain);
+
+  // The raised turns curl over the barrel, catching light on each crest.
+  for (let i = 0; i < 5; i++) {
+    const start = last - 15 + i * 3;
+    axleSection(img, start, start + 3, 5.6, (u, v) => {
+      const crest = Math.sin((u - start) * Math.PI / 3);
+      const k = 0.85 - 2.4 * v + 3.6 * crest;
+      return hemp[Math.abs(v) > 0.92 ? 0 : clamp(Math.round(k), 0, 7)];
+    }, (_x, y, r) => hemp[r > 0.91 ? 0 : r > 0.74 ? (y < -2 ? 4 : 2) : 1]);
+  }
+  axleSection(img, last, 18, 4.3, timber, endGrain);
+  axleSection(img, 18, 21, 4.8, steel, cap);
+  axleSection(img, 21, 23, 4.3, timber, endGrain);
+  axleSection(img, 23, 29, 2.5, steel, cap);
+}
+
+// The rope unwinds and the crank turns with the bucket’s descent.
+function windlass(img, drop) {
+  spindle(img, drop);
   const angle = 1.13 + drop * turn;
   const x = 114 + Math.round(11 * Math.cos(angle));
   const y = 95 + Math.round(13 * Math.sin(angle) - 5 * Math.cos(angle));
@@ -180,8 +222,14 @@ function bucket(img, x, y, full, splash) {
       return wood[clamp(k - (seam ? 2 : 0), 1, 6)];
     });
   }
-  img.ellipse(x, y, 10, 5, wood[0]).ellipse(x, y, 9, 4, wood[6]).ellipse(x, y, 8, 3, full ? water[3] : wood[1]);
-  if (full) img.line(x - 5, y, x - 1, y, water[5]);
+  img.ellipse(x, y, 10, 5, wood[0]).ellipse(x, y, 9, 4, (u, v) => wood[u < x && v >= y ? 7 : u > x + 4 ? 4 : 6]);
+  img.ellipse(x, y, 8, 3.3, (u, v) => {
+    const dx = u - x + 0.5;
+    const depth = v - y + 0.5 + 3.3 * Math.sqrt(1 - (dx / 8) ** 2);
+    if (full && depth > 1) return water[depth < 2 ? 2 : 4];
+    return wood[clamp(Math.round(2.8 + dx / 6 - depth * 0.92) - (u % 4 === 0 ? 1 : 0), 0, 4)];
+  });
+  if (full) img.line(x - 5, y, x - 1, y, water[6]);
   if (splash > 0 && splash < 9) {
     for (const side of [-1, 1]) {
       const u = x + side * (8 + splash);
