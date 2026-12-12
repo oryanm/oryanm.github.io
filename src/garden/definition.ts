@@ -65,7 +65,7 @@ const objects = [
   },
   {
     id: 'stalker',
-    label: 'S.T.A.L.K.E.R.',
+    label: 'Stalker',
     sprite: 'radio',
     href: 'http://192.168.0.109:8080/',
     home: { u: 10.52, v: 10.23 },
