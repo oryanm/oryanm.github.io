@@ -1,4 +1,5 @@
-import { Img, P, box, compose, cylinder, fx, hash, iso, leaves, limb, selout, shear, softShadow, tone, wave } from './draw.mjs';
+import { Img, P, box, compose, cylinder, fx, hash, iso, leaves, selout, softShadow, tone } from './draw.mjs';
+import { sapling } from './olives.mjs';
 import { HAMMOCK_LOW } from './features.mjs';
 import { fromStrips } from './strips.mjs';
 
@@ -172,35 +173,6 @@ function door(f, n, mode) {
         }
     },
   });
-}
-
-// ---------- sapling: a young olive, staked and tied ----------
-function sapling(f, n, mode) {
-  const grow = mode === 'stretch' ? [0, 4, 8, 12, 8, 4][f] : 0;
-  const droop = mode === 'drink' ? [4, 4, 2, 0, -2, 0][f] : 0;
-  const base = compose(48, 80, {
-    shadow: [26, 71, 15, 5],
-    body(img) {
-      img.ellipse(24, 70, 12, 5, (x, y) => tone(P.soil, 0.62 - (y - 66) * 0.07 - (x - 12) / 60, x, y));
-      for (let k = 0; k < 5; k++) img.set(16 + k * 4, 68 + (k % 2), P.stone[3]);
-      img.rect(30, 50, 2, 20, (x, y) => tone(P.wood, x === 30 ? 0.75 : 0.4, x, y));
-      img.rect(30, 49, 2, 1, P.wood[4]);
-      limb(img, 24, 70, 24 + (grow > 0 ? 1 : 0), 44 - grow, 4, 2, P.bark, 0.6);
-      limb(img, 24, 54, 16, 46 - grow, 2, 1, P.bark, 0.6);
-      img.rect(24, 56, 7, 2, P.cloth[3]);
-      const bias = mode === 'drink' ? (f > 2 ? 0.16 : -0.14) : 0;
-      leaves(img, 15, 42 - grow + droop, 10, 7, P.laurel, 41, { blob: 3, bias });
-      leaves(img, 33, 39 - grow + droop, 10, 7, P.laurel, 42, { blob: 3, bias: bias - 0.06 });
-      leaves(img, 24, 29 - grow + Math.max(0, droop - 2), 12, 9, P.laurel, 43, { blob: 3, bias: bias + 0.06 });
-      if (mode === 'drink' && f > 1)
-        for (let k = 0; k < 6; k++) {
-          const t = (k / 6 + f / n) % 1;
-          img.rect(12 + k * 5, 40 - t * 24, 1, 2, fx(k % 2 ? P.water[6] : P.foam));
-        }
-    },
-  });
-  if (mode === 'drink') return base;
-  return shear(base, (y) => wave(f, n) * (mode === 'stretch' ? 1 : 2.2) * Math.max(0, (68 - y) / 52) ** 1.5);
 }
 
 // ---------- radio: a wooden cathedral set with a whip antenna ----------
@@ -605,18 +577,14 @@ export const objects = {
     idle: { shadow: [34, 84, 22, 7] },
     open: { shadow: [34, 84, 22, 7] },
   }),
-  sapling: fromStrips('sapling', {
-    w: 48, h: 80, pivot: [24, 70],
+  sapling: {
+    w: 56, h: 84, pivot: [27, 74],
     clips: {
-      idle: clip(6, 260, (i, n) => sapling(i, n, 'idle'), true),
+      idle: clip(12, 210, (i, n) => sapling(i, n, 'idle'), true),
       drink: clip(6, 180, (i, n) => sapling(i, n, 'drink'), false),
       stretch: clip(6, 180, (i, n) => sapling(i, n, 'stretch'), false),
     },
-  }, {
-    idle: { shadow: [26, 71, 15, 5] },
-    drink: { shadow: [26, 71, 15, 5] },
-    stretch: { shadow: [26, 71, 15, 5] },
-  }),
+  },
   radio: fromStrips('radio', {
     w: 96, h: 88, pivot: [48, 62],
     clips: {

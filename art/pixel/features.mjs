@@ -1,210 +1,23 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { decodePNG } from '../../scripts/pixel/lib.mjs';
-import { Img, P, box, fromIso, fx, hash, iso, leaves, limb, noise, selout, shear, softShadow, tone, wave } from './draw.mjs';
+import { treeHouse } from './tree-house.mjs';
+import { Img, P, fx, hash, iso, limb, noise, selout, softShadow, tone, wave } from './draw.mjs';
+import { pines } from './pines.mjs';
 import { POND, pond } from './pond.mjs';
 import { fromStrips } from './strips.mjs';
 
 const clip = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 const frac = (t) => t - Math.floor(t);
 
-// Roof shingles on one face of a pyramid roof: staggered rows, each shingle its own tone, dark seams between.
-function shingle(x, y, apexY, lit) {
-  const dy = y - apexY;
-  const row = Math.floor(dy / 4);
-  const col = Math.floor((x + (row % 2) * 3) / 6);
-  if (dy % 4 === 3) return lit ? P.roof[1] : P.roof[0];
-  if ((x + (row % 2) * 3) % 6 === 0) return lit ? P.roof[2] : P.roof[0];
-  return tone(P.roof, (lit ? 0.72 : 0.36) + (hash(col, row, 5) - 0.5) * 0.2 + (dy % 4 === 0 ? 0.1 : 0), x, y);
-}
-
-// ---------- tree house: a great plane tree with a plank hut, a shingled roof and a pennant ----------
-function treeHouse(f, n, big) {
-  const W = 176;
-  const H = 244;
-  const pv = { x: 88, y: 216 };
-  const img = new Img(W, H);
-  softShadow(img, pv.x + 14, pv.y - 2, 74, 26);
-  const amp = big ? 3 : 1.2;
-  const sway = (y) => wave(f, n) * amp * Math.max(0, Math.min(1, (130 - y) / 120)) ** 1.5;
-
-  const back = new Img(W, H);
-  limb(back, 86, 100, 72, 50, 8, 3, P.bark, 0.6);
-  limb(back, 90, 100, 110, 52, 7, 3, P.bark, 0.4);
-  leaves(back, 88, 50, 56, 38, P.leaf, 101, { blob: 6, bias: 0.06 });
-  leaves(back, 44, 86, 40, 30, P.leaf, 102, { blob: 6, bias: -0.02 });
-  leaves(back, 134, 82, 40, 30, P.leaf, 103, { blob: 6, bias: -0.06 });
-
-  const trunk = new Img(W, H);
-  limb(trunk, 82, 124, 38, 88, 10, 3, P.bark, 0.62);
-  limb(trunk, 94, 120, 138, 86, 10, 3, P.bark, 0.38);
-  limb(trunk, 88, 222, 87, 84, 26, 15, P.bark, 0.52);
-  limb(trunk, 80, 216, 60, 224, 9, 2, P.bark, 0.6);
-  limb(trunk, 96, 216, 118, 223, 9, 2, P.bark, 0.3);
-  limb(trunk, 88, 218, 92, 229, 7, 2, P.bark, 0.45);
-  // plane-tree bark sheds in pale patches
-  for (let i = 0; i < 18; i++) {
-    const x = 78 + hash(i, 1, 6) * 20;
-    const y = 96 + hash(i, 2, 6) * 116;
-    const c = hash(i, 3, 6) < 0.5 ? P.sand[2] : P.bark[5];
-    trunk.fill(x - 3, y - 4, x + 3, y + 4, (xx, yy) => trunk.alpha(xx, yy) && ((xx + 0.5 - x) / 2.6) ** 2 + ((yy + 0.5 - y) / 4) ** 2 <= 1, (xx) => (xx > 92 ? P.bark[3] : c));
-  }
-  selout(trunk, { skipBottom: true });
-
-  const hut = new Img(W, H);
-  const deck = { x: 88, y: 146 };
-  limb(hut, 70, 172, 58, 152, 4, 3, P.wood, 0.55);
-  limb(hut, 106, 172, 120, 152, 4, 3, P.wood, 0.3);
-  box(hut, deck.x, deck.y, 0.85, 0.8, 7, {
-    top: (x, y) => {
-      const { u } = fromIso(x + 0.5 - deck.x, y + 0.5 - deck.y + 7);
-      const band = (u + 0.85) / 0.16;
-      return frac(band) < 0.16 ? P.wood[1] : tone(P.wood, 0.62 + hash(Math.floor(band), 0, 7) * 0.2, x, y);
-    },
-    left: (x, y) => tone(P.wood, (y - x / 2) % 4 < 1 ? 0.25 : 0.48, x, y),
-    right: (x, y) => tone(P.wood, (y + x / 2) % 4 < 1 ? 0.1 : 0.24, x, y),
-  });
-  const room = { x: deck.x + 2, y: deck.y - 8 };
-  box(hut, room.x, room.y, 0.5, 0.45, 32, {
-    top: P.wood[3],
-    left: (x, y) => ((x - room.x) % 5 === 0 ? P.wood[2] : tone(P.wood, 0.72 + hash(Math.floor((x - room.x) / 5), 0, 8) * 0.12 - (y > room.y - 4 ? 0.2 : 0), x, y)),
-    right: (x, y) => ((x - room.x) % 5 === 0 ? P.wood[0] : tone(P.wood, 0.36 + hash(Math.floor((x - room.x) / 5), 1, 8) * 0.1, x, y)),
-  });
-  // window on the lit face, warm inside; door on the shaded face
-  const wx = room.x - 20;
-  const wy = room.y - 21 + Math.round((wx - room.x) / 2) + 8;
-  hut.poly([[wx - 2, wy - 1], [wx + 12, wy + 6], [wx + 12, wy + 21], [wx - 2, wy + 14]], P.wood[1]);
-  hut.poly([[wx, wy + 1], [wx + 10, wy + 6], [wx + 10, wy + 18], [wx, wy + 13]], (x, y) => (y - (wy + (x - wx) / 2) < 5 ? P.glow : P.lamp[1]));
-  hut.line(wx + 5, wy + 3, wx + 5, wy + 16, P.wood[1]);
-  hut.line(wx, wy + 7, wx + 10, wy + 12, P.wood[1]);
-  hut.line(wx - 2, wy + 15, wx + 12, wy + 22, P.wood[4]);
-  const dx0 = room.x + 9;
-  const dy0 = room.y + 9 - Math.round((dx0 - room.x) / 2);
-  hut.poly([[dx0, dy0 - 22], [dx0 + 11, dy0 - 27], [dx0 + 11, dy0 - 5], [dx0, dy0]], (x, y) => ((x - dx0) % 4 === 0 ? P.wood[0] : tone(P.wood, 0.18, x, y)));
-  hut.set(dx0 + 8, dy0 - 14, P.bronze[5]);
-  // roof
-  const roofBase = room.y - 32;
-  const corner = (du, dv) => {
-    const p = iso(du, dv);
-    return [room.x + p.x, roofBase + p.y];
-  };
-  const apex = [room.x, roofBase - 34];
-  const Wc = corner(-0.66, 0.6);
-  const Sc = corner(0.66, 0.6);
-  const Ec = corner(0.66, -0.6);
-  const Nc = corner(-0.66, -0.6);
-  hut.poly([Nc, Ec, apex], (x, y) => shingle(x, y, apex[1], false));
-  hut.poly([Wc, Nc, apex], (x, y) => shingle(x, y, apex[1], true));
-  hut.poly([Wc, Sc, apex], (x, y) => shingle(x, y, apex[1], true));
-  hut.poly([Sc, Ec, apex], (x, y) => shingle(x, y, apex[1], false));
-  hut.line(Wc[0], Wc[1] + 1, Sc[0], Sc[1] + 1, P.roof[0]);
-  hut.line(Sc[0], Sc[1] + 1, Ec[0], Ec[1] + 1, P.roof[0]);
-  hut.line(apex[0], apex[1], Sc[0], Sc[1], P.roof[4]);
-  // railing along the deck's front edges
-  const dW = iso(-0.85, 0.8);
-  const dS = iso(0.85, 0.8);
-  const dE = iso(0.85, -0.8);
-  const rail = (a, b) => {
-    for (let t = 0; t <= 1.001; t += 0.125) {
-      const x = a[0] + (b[0] - a[0]) * t;
-      const y = a[1] + (b[1] - a[1]) * t;
-      hut.line(x, y - 8, x, y - 17, P.wood[2]);
-      hut.set(x - 1, y - 17, P.wood[4]);
-    }
-    hut.line(a[0], a[1] - 18, b[0], b[1] - 18, P.wood[4]);
-    hut.line(a[0], a[1] - 17, b[0], b[1] - 17, P.wood[1]);
-  };
-  rail([deck.x + dW.x, deck.y + dW.y], [deck.x + dS.x - 12, deck.y + dS.y - 6]);
-  rail([deck.x + dS.x + 4, deck.y + dS.y - 2], [deck.x + dE.x, deck.y + dE.y]);
-  // pennant
-  const pole = [apex[0], apex[1] - 14];
-  hut.line(apex[0], apex[1], pole[0], pole[1], P.wood[1]);
-  for (let k = 0; k < 13; k++) {
-    const yy = pole[1] + Math.round(Math.sin((k / 5 + (f / n) * 2) * Math.PI) * (big ? 2.5 : 1.5));
-    const len = 6 - Math.floor(k / 2.4);
-    for (let j = 0; j < len; j++) hut.set(pole[0] + 1 + k, yy + j, j === 0 ? P.cloth[4] : k % 4 < 2 ? P.cloth[3] : P.cloth[2]);
-  }
-  selout(hut);
-  // rope ladder to the ground
-  const ladder = new Img(W, H);
-  const lx = deck.x + dS.x - 8;
-  const ly = deck.y + dS.y - 2;
-  ladder.line(lx - 4, ly, lx - 6, pv.y - 3, P.bark[3]);
-  ladder.line(lx + 4, ly, lx + 6, pv.y - 2, P.bark[3]);
-  for (let y = ly + 5; y < pv.y - 4; y += 7) {
-    ladder.line(lx - 4, y, lx + 4, y + 1, P.wood[4]);
-    ladder.line(lx - 4, y + 1, lx + 4, y + 2, P.wood[1]);
-  }
-
-  const front = new Img(W, H);
-  leaves(front, 34, 118, 28, 18, P.leaf, 104, { blob: 5, bias: -0.06 });
-  leaves(front, 144, 114, 28, 18, P.leaf, 105, { blob: 5, bias: -0.1 });
-
-  img.blit(selout(shear(back, sway), { skipBottom: true }), 0, 0);
-  img.blit(trunk, 0, 0);
-  img.blit(hut, 0, 0);
-  img.blit(ladder, 0, 0);
-  img.blit(selout(shear(front, sway)), 0, 0);
-  if (big)
-    for (let k = 0; k < 12; k++) {
-      const t = (k / 12 + f / n) % 1;
-      const x = 24 + hash(k, 1, 4) * 128 + Math.sin(t * 9 + k) * 4;
-      const y = 80 + t * 120;
-      img.set(x, y, fx(k % 2 ? P.leaf[5] : P.leaf[4]));
-      img.set(x + 1, y, fx(P.leaf[3]));
-    }
-  return img;
-}
-
-// The tree house cut from a picture (scripts/pixel/cut-treehouse.mjs), when art/sprites has one: the same clips as
-// the painted tree. Only the leaves sway, over a still copy of themselves so no gap opens; the trunk and hut stand.
-const CUT = join(dirname(fileURLToPath(import.meta.url)), '../sprites/treeHouse');
-function cutTreeHouse() {
-  if (!existsSync(`${CUT}.png`)) return null;
-  const tree = decodePNG(readFileSync(`${CUT}.png`));
-  const { pivot } = JSON.parse(readFileSync(`${CUT}.json`, 'utf8'));
-  const PAD = 4;
-  const SHADE = { rx: 80, ry: 28 };
-  const W = tree.w + 2 * PAD;
-  const H = Math.max(tree.h, pivot[1] + SHADE.ry);
-  const pv = { x: pivot[0] + PAD, y: pivot[1] };
-  const leafy = (c) => c[1] > c[0] * 1.25 && c[1] > c[2] * 1.1;
-  const whole = new Img(W, H).blit(tree, PAD, 0);
-  const crown = whole.clone().map((c) => (leafy(c) ? c : null));
-  const wood = whole.clone().map((c) => (leafy(c) ? null : c));
-  const greens = [...new Set(crown.d.length ? Array.from({ length: W * H }, (_, k) => crown.get(k % W, Math.floor(k / W))?.join()) : [])].filter(Boolean).map((k) => k.split(',').map(Number)).sort((a, b) => b[1] - a[1]);
-  const frame = (f, n, big) => {
-    const amp = big ? 3 : 1.2;
-    const sway = (y) => wave(f, n) * amp * Math.max(0, Math.min(1, (pv.y - 80 - y) / 120)) ** 1.5;
-    const img = new Img(W, H);
-    softShadow(img, pv.x + 10, pv.y - 2, SHADE.rx, SHADE.ry - 2);
-    img.blit(whole, 0, 0).blit(shear(crown, sway), 0, 0).blit(wood, 0, 0);
-    if (big)
-      for (let k = 0; k < 12; k++) {
-        const t = (k / 12 + f / n) % 1;
-        const x = 30 + hash(k, 1, 4) * (W - 60) + Math.sin(t * 9 + k) * 4;
-        const y = pv.y - 130 + t * 120;
-        img.set(x, y, fx(greens[k % 2]));
-        img.set(x + 1, y, fx(greens[2] ?? greens[0]));
-      }
-    return img;
-  };
-  return { w: W, h: H, pivot: [pv.x, pv.y], flat: false, clips: { idle: clip(6, 320, (i, n) => frame(i, n, false)), sway: clip(6, 140, (i, n) => frame(i, n, true), false) } };
-}
-
 // ---------- hammock: a striped cloth slung between two forest pines, lying along v ----------
 // The pines stand 3.5 tiles apart along v, one either side of the pivot, which is the dock: the far one up and to the
-// right, the near one down and to the left. Each is frame 0 of a forest tree's strip, planted on its foot. The cloth is
+// right, the near one down and to the left. Each is frame 0 of a forest pine, planted on its foot. The cloth is
 // tied round each trunk 34 px up and sags to 18 px above the ground under its middle, deep enough to hold the man at
 // his full size. The trees and the knots never move; only the cloth swings.
-const HAMMOCK = { w: 184, h: 204, pivot: [92, 170] };
+const HAMMOCK = { w: 184, h: 208, pivot: [92, 170] };
 const [HX, HY] = HAMMOCK.pivot;
 const HAMMOCK_FAR = [HX + iso(0, -1.75).x, HY + iso(0, -1.75).y];
 const HAMMOCK_NEAR = [HX + iso(0, 1.75).x, HY + iso(0, 1.75).y];
-// A forest pine's frame is 65×141 with its foot at (32, 135); its trunk's middle is 2 px left of the foot.
-const PINE = { w: 65, h: 141, foot: [32, 135], trunk: -2 };
-const knot = ([x, y]) => [x + PINE.trunk, y - 34];
+// Both trunks pass 2 px left of the foot at knot height.
+const knot = ([x, y]) => [x - 2, y - 34];
 // The cloth's ends, a short rope in from each knot, and its lowest point, 18 px above the ground under its middle.
 const along = (t) => {
   const [a, b] = [knot(HAMMOCK_FAR), knot(HAMMOCK_NEAR)];
@@ -214,23 +27,12 @@ const [CLOTH_FAR, CLOTH_NEAR] = [along(0.1), along(0.9)];
 const CLOTH_LOW = HY - 18;
 // Where the cloth is lowest, from the dock. The man lying in it is drawn over this point.
 export const HAMMOCK_LOW = { x: (CLOTH_FAR[0] + CLOTH_NEAR[0]) / 2 - HX, y: CLOTH_LOW - HY };
-// one shadow under the sling and one at each trunk's foot, as the forest's pines lay
-const HAMMOCK_SHADOWS = [[HX + 4, HY + 2, 36, 12], [HAMMOCK_FAR[0] + 3, HAMMOCK_FAR[1], 16, 5], [HAMMOCK_NEAR[0] + 3, HAMMOCK_NEAR[1], 16, 5]];
+const SLING_SHADOW = [HX + 4, HY + 2, 36, 12];
 // The page draws each tree as a part of its own that sorts at its foot, and the rest at the dock (`parts` in
 // scripts/pixel/build-art.mjs). These are the regions of the frame each tree owns: its crown above the cloth, its
 // trunk, its foot. The cloth never enters them; a rope may, where it meets the trunk.
-const FAR_TREE = [[112, 0], [184, 0], [184, 204], [134, 204], [134, 134], [138, 134], [138, 100], [112, 100]];
-const NEAR_TREE = [[0, 0], [72, 0], [72, 125], [48, 125], [48, 150], [44, 150], [44, 190], [58, 190], [58, 204], [0, 204]];
-
-const SPRITES = join(dirname(fileURLToPath(import.meta.url)), '../sprites');
-function pine(name) {
-  const src = decodePNG(readFileSync(join(SPRITES, `${name}-idle.png`)));
-  if (src.h !== PINE.h || src.w % PINE.w) throw new Error(`${name}-idle.png: expected frames of ${PINE.w}×${PINE.h}, got a ${src.w}×${src.h} strip`);
-  const img = new Img(PINE.w, PINE.h);
-  for (let y = 0; y < PINE.h; y++) for (let x = 0; x < PINE.w; x++) img.set(x, y, src.get(x, y));
-  return img;
-}
-const PINES = { far: pine('forestTree'), near: pine('forestTree2') };
+const FAR_TREE = [[112, 0], [184, 0], [184, HAMMOCK.h], [134, HAMMOCK.h], [134, 134], [138, 134], [138, 100], [112, 100]];
+const NEAR_TREE = [[0, 0], [72, 0], [72, 137], [50, 137], [50, 150], [44, 150], [44, 190], [58, 190], [58, HAMMOCK.h], [0, HAMMOCK.h]];
 
 // Pixels of `img` on the wrong side of `poly`: outside it when `inside`, in it otherwise.
 function strays(img, poly, inside) {
@@ -250,22 +52,8 @@ function strays(img, poly, inside) {
 
 // How far the middle of the cloth swings along u in each frame of the sway one-shot: hard, then settling to rest.
 const HAMMOCK_SWING = [0, 6, -5, 3, -1, 0];
-function hammock(f, n, big) {
+function slingFrame(f, n, big) {
   const { w: W, h: H } = HAMMOCK;
-  const img = new Img(W, H);
-  for (const s of HAMMOCK_SHADOWS) softShadow(img, ...s);
-  const tree = (pic, foot) => {
-    const l = new Img(W, H).blit(pic, foot[0] - PINE.foot[0], foot[1] - PINE.foot[1]);
-    const ky = knot(foot)[1];
-    for (let x = foot[0] - 5; x <= foot[0] + 1; x++) {
-      l.set(x, ky - 1, P.sand[2]);
-      l.set(x, ky, P.sand[1]);
-    }
-    return l;
-  };
-  const far = tree(PINES.far, HAMMOCK_FAR);
-  const near = tree(PINES.near, HAMMOCK_NEAR);
-
   const sw = big ? HAMMOCK_SWING[f] : Math.round(wave(f, n) * 2);
   const rope = new Img(W, H);
   for (const [foot, end] of [[HAMMOCK_FAR, CLOTH_FAR], [HAMMOCK_NEAR, CLOTH_NEAR]]) {
@@ -293,12 +81,44 @@ function hammock(f, n, big) {
     }
   }
   selout(cloth);
-  const sling = softShadow(new Img(W, H), ...HAMMOCK_SHADOWS[0]).blit(cloth, 0, 0);
-  for (const [name, layer, poly, inside] of [['far tree', far, FAR_TREE, true], ['near tree', near, NEAR_TREE, true], ['cloth', sling, FAR_TREE, false], ['cloth', sling, NEAR_TREE, false]]) {
-    const k = strays(layer, poly, inside);
-    if (k) throw new Error(`hammock frame ${f}: ${k} px of the ${name} ${inside ? 'outside' : 'inside'} a tree's part`);
+  if (strays(cloth, FAR_TREE, false) || strays(cloth, NEAR_TREE, false)) throw new Error('Hammock cloth extends into a tree');
+  return rope.blit(cloth, 0, 0);
+}
+
+// Keep the woven sling and its animation. The old strips include their own trees,
+// so retain only the cloth and ropes between the bindings.
+const sling = fromStrips('hammock', {
+  ...HAMMOCK, h: 204,
+  clips: {
+    idle: clip(6, 260, (i, n) => slingFrame(i, n, false)),
+    sway: clip(6, 140, (i, n) => slingFrame(i, n, true), false),
+  },
+});
+
+function tiedPine(spec, foot, region) {
+  const img = new Img(HAMMOCK.w, HAMMOCK.h);
+  img.blit(spec.clips.idle.draw(0), foot[0] - spec.pivot[0], foot[1] - spec.pivot[1]);
+  const [x, y] = knot(foot);
+  for (const dy of [-3, 0]) {
+    img.rect(x - 4, y + dy, 9, 3, P.wood[0]);
+    img.rect(x - 4, y + dy, 8, 2, P.sand[2]);
+    img.rect(x - 3, y + dy, 4, 1, P.sand[4]);
   }
-  return img.blit(far, 0, 0).blit(rope, 0, 0).blit(cloth, 0, 0).blit(near, 0, 0);
+  if (strays(img, region, true)) throw new Error('Hammock pine extends outside its part');
+  return img;
+}
+
+const far = tiedPine(pines.forestTree, HAMMOCK_FAR, FAR_TREE);
+const near = tiedPine(pines.forestTree2, HAMMOCK_NEAR, NEAR_TREE);
+function hammock(source) {
+  const cloth = source.clone().poly(FAR_TREE, null).poly(NEAR_TREE, null);
+  // Bridge the last few pixels of rope, inside each tree's sorting region.
+  cloth.line(137, 116, 143, 110, P.wood[2]);
+  cloth.line(137, 115, 143, 109, P.sand[3]);
+  cloth.line(38, 163, 44, 163, P.sand[3]);
+  cloth.line(38, 164, 44, 164, P.wood[2]);
+  const img = softShadow(new Img(HAMMOCK.w, HAMMOCK.h), ...SLING_SHADOW);
+  return img.blit(far, 0, 0).blit(cloth, 0, 0).blit(near, 0, 0);
 }
 
 // ---------- bonfire: a ring of stones, teepee logs, flames that never settle ----------
@@ -652,11 +472,11 @@ export const features = {
     clips: { idle: clip(16, 180, (i, n) => pond(i, n, false)), ripple: clip(16, 100, (i, n) => pond(i, n, true), false) },
   },
   // the man lies in the cloth at full size; its trees are parts that sort at their own feet
-  hammock: fromStrips('hammock', {
+  hammock: {
     ...HAMMOCK, flat: false,
     parts: [{ foot: HAMMOCK_FAR, region: FAR_TREE }, { foot: HAMMOCK_NEAR, region: NEAR_TREE }],
-    clips: { idle: clip(6, 260, (i, n) => hammock(i, n, false)), sway: clip(6, 140, (i, n) => hammock(i, n, true), false) },
-  }, { idle: { shadow: HAMMOCK_SHADOWS }, sway: { shadow: HAMMOCK_SHADOWS } }),
+    clips: Object.fromEntries(Object.entries(sling.clips).map(([name, c]) => [name, { ...c, draw: (i) => hammock(c.draw(i)) }])),
+  },
   // the cut stone ring is centred 5 px above the pivot; the ground's fire pit is centred on it
   bonfire: fromStrips('bonfire', {
     w: 88, h: 120, pivot: [44, 100], flat: false,
@@ -670,8 +490,5 @@ export const features = {
     ...TENT, flat: false,
     clips: { idle: clip(4, 420, (i, n) => tent(i, n, false)), sway: clip(6, 110, (i, n) => tent(i, n, true), false) },
   }, { idle: { shadow: TENT_SHADOW }, sway: { shadow: TENT_SHADOW } }),
-  treeHouse: cutTreeHouse() ?? {
-    w: 176, h: 244, pivot: [88, 216], flat: false,
-    clips: { idle: clip(6, 320, (i, n) => treeHouse(i, n, false)), sway: clip(6, 140, (i, n) => treeHouse(i, n, true), false) },
-  },
+  treeHouse,
 };

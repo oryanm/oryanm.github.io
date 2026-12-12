@@ -1,6 +1,8 @@
 import { Img, P, amphora, box, clamp, column, compose, hash, iso, leaves, limb, selout, shear, softShadow, swayRow, tone, wave } from './draw.mjs';
 import { darker } from '../../scripts/pixel/lib.mjs';
-import { fromStrips, hasStrip } from './strips.mjs';
+import { oliveTree } from './olives.mjs';
+import { pines } from './pines.mjs';
+import { fromStrips } from './strips.mjs';
 import { tiles } from './tileset.mjs';
 import { oaks, oakSpec } from './oaks.mjs';
 import { drawSpruce, spruces } from './blue-spruce.mjs';
@@ -455,28 +457,6 @@ function tilePlant({ img, pivot }, ms, sway = img.h / 150) {
 // A piece off the tileset that only ever gets painted into the ground: no sway, no shade.
 const tileStill = ({ img, pivot }) => ({ w: img.w, h: img.h, pivot, clips: still(() => img) });
 
-function oliveFrame(f, n) {
-  const W = 80;
-  const H = 80;
-  const out = new Img(W, H);
-  softShadow(out, 46, 74, 30, 8);
-  const body = new Img(W, H);
-  limb(body, 37, 76, 31, 50, 8, 4, P.bark, 0.5);
-  limb(body, 42, 76, 47, 52, 6, 4, P.bark, 0.35);
-  limb(body, 32, 54, 18, 36, 4, 2, P.bark, 0.6);
-  limb(body, 46, 54, 62, 34, 4, 2, P.bark, 0.4);
-  limb(body, 40, 56, 40, 26, 3, 2, P.bark, 0.5);
-  body.set(38, 64, P.bark[0]);
-  body.set(38, 65, P.bark[0]);
-  const crown = new Img(W, H);
-  leaves(crown, 40, 26, 22, 13, P.oliveLeaf, 30, { blob: 3, bias: 0.1, density: 0.85 });
-  leaves(crown, 20, 36, 16, 11, P.oliveLeaf, 31, { blob: 3, density: 0.8, mass: false });
-  leaves(crown, 60, 34, 17, 11, P.oliveLeaf, 32, { blob: 3, density: 0.8, mass: false, bias: -0.05 });
-  leaves(crown, 40, 42, 14, 6, P.oliveLeaf, 33, { blob: 3, density: 0.6, mass: false, bias: -0.15 });
-  body.blit(shear(crown, swayRow(1.2 * wave(f, n), 50, 40, 1.4)), 0, 0);
-  return out.blit(selout(body, { skipBottom: true }), 0, 0);
-}
-
 function laurelFrame(f, n) {
   return shear(
     compose(48, 38, {
@@ -578,28 +558,14 @@ function basketFrame() {
 const frames = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 const still = (draw) => ({ idle: frames(1, 1000, draw) });
 
-// Oaks have individual frames. Spruces use the tileset frames. For the other trees
-// the extra pictures `<name>2` and `<name>3` join the forest when their strips are in art/sprites.
-const TREES = tiles && {
-  forestTree: [tiles.pine[0], 340, [35, 135, 16, 5]],
-  pineSmall: [tiles.pine[1], 300, [29, 104, 12, 3.9]],
-  spruce: [tiles.spruce[0], spruces.spruce.ms, [29, 93, 12, 3.9]],
-  spruceSmall: [tiles.spruce[1], spruces.spruceSmall.ms, [27, 69, 11, 3.6]],
-  snag: [tiles.snag[0], 360, [30, 129, 15, 4.8], 0.5],
-};
-const pictures = (name) => name === 'oak' ? Object.keys(oaks)
-  : [name, ...[2, 3].map((i) => `${name}${i}`).filter((n) => spruces[n] || hasStrip(n))];
-const trees = Object.entries(TREES ?? {}).flatMap(([name, [tile, ms, shadow, sway]]) =>
-  pictures(name).map((n) => {
-    const spec = tilePlant(tile, ms, sway);
-    const tree = spruces[n];
-    if (tree) {
-      const idle = frames(12, tree.ms, (i, count) => drawSpruce(tree, spec, shadow, (i / count) * 2 * Math.PI));
-      return [n, { ...spec, clips: { idle } }];
-    }
-    return [n, fromStrips(n, spec, { idle: { shadow } })];
-  }),
-);
+// Spruces take their frame from the tileset. Every other tree has its own footprint.
+const spruceTrees = tiles && Object.entries(spruces).map(([name, design]) => {
+  const small = name.startsWith('spruceSmall');
+  const spec = tilePlant(tiles.spruce[small ? 1 : 0], design.ms);
+  const shadow = small ? [27, 69, 11, 3.6] : [29, 93, 12, 3.9];
+  const idle = frames(12, design.ms, (i, count) => drawSpruce(design, spec, shadow, (i / count) * 2 * Math.PI));
+  return [name, { ...spec, clips: { idle } }];
+});
 // The clearing's shrubs, finished strips on their tileset piece's frame, each with its shadow under the foot.
 const SHRUBS = tiles && {
   bush: [tiles.bush[2], 320, [30.5, 44, 24, 5], 0.8],
@@ -613,11 +579,12 @@ const shrubs = Object.entries(SHRUBS ?? {}).map(([name, [tile, ms, shadow, sway]
 // 23 is a dead snag and one in 57 an oak.
 const WOOD = [['oak', 2], ['forestTree', 33], ['snag', 5], ['pineSmall', 21], ['spruce', 33], ['spruceSmall', 21]];
 
-// What grows round the camp: the tileset's plants when its sheets are there, painted spruces, laurels and olives
+// What grows round the camp: the forest and tileset shrubs when the sheets are there, painted spruces, laurels and olives
 // when they are not. `forestTree` is the contract's tree; the rest join `extras`.
 const wilds = tiles
   ? {
-      ...Object.fromEntries(trees),
+      ...pines,
+      ...Object.fromEntries(spruceTrees),
       ...Object.fromEntries(Object.entries(oaks).map(([name, design]) => [name, oakSpec(design)])),
       ...Object.fromEntries(shrubs),
     }
@@ -636,7 +603,7 @@ const { forestTree, ...wildExtras } = wilds;
 // forest, shortest tree last; `sapling` the tree at the front corners, `low` and `tall` the shrubs of the clearing.
 export const flora = tiles
   ? {
-      wood: WOOD.flatMap(([name, times]) => pictures(name).flatMap((n) => Array(times).fill(n))),
+      wood: WOOD.flatMap(([name, times]) => [name, name + '2', name + '3'].flatMap((n) => Array(times).fill(n))),
       sapling: 'spruceSmall',
       low: ['bush', 'bushLow', 'bushSmall', 'flowerBush', 'fern'],
       tall: ['spruceSmall'],
@@ -660,7 +627,7 @@ export const scenery = {
 // Not in the contract: extra scenery this style plants for variety.
 export const extras = {
   ...wildExtras,
-  olive: fromStrips('olive', { w: 80, h: 80, pivot: [39, 75], clips: { idle: frames(4, 320, oliveFrame) } }, { idle: { shadow: [46, 74, 30, 8] } }),
+  olive: oliveTree,
   laurel: { w: 48, h: 38, pivot: [24, 33], clips: { idle: frames(4, 320, laurelFrame) } },
   statue: fromStrips('statue', { w: 40, h: 100, pivot: [20, 94], clips: { idle: frames(2, 1200, statueFrame) } }, { idle: { shadow: [21, 94, 14, 5] } }),
   amphora: fromStrips('amphora', { w: 26, h: 46, pivot: [13, 42], clips: still(amphoraFrame) }, { idle: { shadow: [15, 42, 10, 3] } }),

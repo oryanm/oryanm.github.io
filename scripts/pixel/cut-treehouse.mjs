@@ -1,5 +1,4 @@
-// Cuts the tree house out of its source picture and writes it to art/sprites, with its pivot beside it, for the art
-// build to pick up (art/pixel/features.mjs). Rerun it after changing the outlines below.
+// Recreates the earlier tree-house cutout in art/sprites. The garden now draws the tree in art/pixel/tree-house.mjs.
 // Usage: node scripts/pixel/cut-treehouse.mjs [source.png]   (default art/midjourney/in/treehouse.png)
 // art/sprites/treeHouse.png now holds an image-generated tree (README.md, "What is not in this repo"). Running this
 // overwrites it.
