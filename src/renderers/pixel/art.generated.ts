@@ -448,17 +448,17 @@ export const art: ArtSet = {
   },
   "wall": {
     "frame": {
-      "w": 84,
-      "h": 128
+      "w": 96,
+      "h": 140
     },
     "pivot": {
-      "x": 42,
-      "y": 108
+      "x": 48,
+      "y": 110
     },
-    "hull": "polygon(6px 24px, 6px 26px, 5px 26px, 5px 28px, 4px 28px, 4px 32px, 5px 32px, 5px 34px, 6px 34px, 6px 36px, 7px 36px, 7px 84px, 6px 84px, 6px 86px, 5px 86px, 5px 88px, 4px 88px, 4px 94px, 6px 94px, 6px 96px, 21px 96px, 21px 98px, 25px 98px, 25px 100px, 29px 100px, 29px 102px, 32px 102px, 32px 104px, 36px 104px, 36px 106px, 40px 106px, 40px 108px, 44px 108px, 44px 110px, 48px 110px, 48px 112px, 52px 112px, 52px 114px, 55px 114px, 55px 116px, 59px 116px, 59px 118px, 63px 118px, 63px 120px, 67px 120px, 67px 122px, 71px 122px, 71px 124px, 77px 124px, 77px 122px, 78px 122px, 78px 70px, 80px 70px, 80px 66px, 76px 66px, 76px 64px, 72px 64px, 72px 62px, 70px 62px, 70px 60px, 66px 60px, 66px 58px, 61px 58px, 61px 56px, 59px 56px, 59px 54px, 55px 54px, 55px 52px, 51px 52px, 51px 50px, 48px 50px, 48px 48px, 44px 48px, 44px 46px, 40px 46px, 40px 44px, 35px 44px, 35px 42px, 32px 42px, 32px 40px, 29px 40px, 29px 38px, 24px 38px, 24px 36px, 22px 36px, 22px 34px, 21px 34px, 21px 32px, 22px 32px, 22px 26px, 20px 26px, 20px 24px)",
+    "hull": "polygon(15px 22px, 15px 24px, 14px 24px, 14px 26px, 13px 26px, 13px 28px, 12px 28px, 12px 30px, 11px 30px, 11px 32px, 10px 32px, 10px 34px, 11px 34px, 11px 36px, 6px 36px, 6px 42px, 7px 42px, 7px 44px, 9px 44px, 9px 46px, 12px 46px, 12px 58px, 9px 58px, 9px 60px, 5px 60px, 5px 62px, 2px 62px, 2px 68px, 5px 68px, 5px 70px, 6px 70px, 6px 86px, 4px 86px, 4px 90px, 3px 90px, 3px 96px, 7px 96px, 7px 98px, 11px 98px, 11px 100px, 15px 100px, 15px 102px, 26px 102px, 26px 104px, 30px 104px, 30px 106px, 34px 106px, 34px 108px, 38px 108px, 38px 110px, 42px 110px, 42px 112px, 46px 112px, 46px 114px, 50px 114px, 50px 116px, 54px 116px, 54px 118px, 58px 118px, 58px 120px, 62px 120px, 62px 122px, 66px 122px, 66px 124px, 70px 124px, 70px 126px, 74px 126px, 74px 128px, 79px 128px, 79px 126px, 83px 126px, 83px 124px, 84px 124px, 84px 104px, 81px 104px, 81px 102px, 77px 102px, 77px 100px, 73px 100px, 73px 98px, 79px 98px, 79px 96px, 83px 96px, 83px 60px, 82px 60px, 82px 58px, 78px 58px, 78px 56px, 79px 56px, 79px 54px, 76px 54px, 76px 52px, 72px 52px, 72px 50px, 68px 50px, 68px 48px, 64px 48px, 64px 46px, 60px 46px, 60px 44px, 56px 44px, 56px 42px, 52px 42px, 52px 40px, 48px 40px, 48px 38px, 44px 38px, 44px 36px, 40px 36px, 40px 34px, 36px 34px, 36px 32px, 32px 32px, 32px 30px, 28px 30px, 28px 28px, 24px 28px, 24px 26px, 20px 26px, 20px 24px, 16px 24px, 16px 22px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/wall-idle.png?v=1cc6737b",
+        "url": "/art/pixel/wall-idle.png?v=c86099a0",
         "frames": 2,
         "frameMs": 900,
         "loop": true
@@ -467,17 +467,17 @@ export const art: ArtSet = {
   },
   "wallWorn": {
     "frame": {
-      "w": 84,
-      "h": 128
+      "w": 96,
+      "h": 140
     },
     "pivot": {
-      "x": 42,
-      "y": 108
+      "x": 48,
+      "y": 110
     },
-    "hull": "polygon(6px 24px, 6px 26px, 5px 26px, 5px 28px, 4px 28px, 4px 32px, 5px 32px, 5px 34px, 6px 34px, 6px 36px, 7px 36px, 7px 84px, 6px 84px, 6px 86px, 5px 86px, 5px 88px, 4px 88px, 4px 94px, 6px 94px, 6px 96px, 21px 96px, 21px 98px, 25px 98px, 25px 100px, 29px 100px, 29px 102px, 32px 102px, 32px 104px, 36px 104px, 36px 106px, 40px 106px, 40px 108px, 44px 108px, 44px 110px, 48px 110px, 48px 112px, 52px 112px, 52px 114px, 55px 114px, 55px 116px, 59px 116px, 59px 118px, 63px 118px, 63px 120px, 67px 120px, 67px 122px, 71px 122px, 71px 124px, 77px 124px, 77px 122px, 78px 122px, 78px 70px, 80px 70px, 80px 66px, 76px 66px, 76px 64px, 72px 64px, 72px 62px, 70px 62px, 70px 60px, 66px 60px, 66px 58px, 56px 58px, 56px 56px, 55px 56px, 55px 54px, 52px 54px, 52px 52px, 50px 52px, 50px 50px, 40px 50px, 40px 48px, 39px 48px, 39px 46px, 35px 46px, 35px 44px, 33px 44px, 33px 42px, 29px 42px, 29px 40px, 26px 40px, 26px 38px, 24px 38px, 24px 36px, 22px 36px, 22px 34px, 21px 34px, 21px 32px, 22px 32px, 22px 26px, 20px 26px, 20px 24px)",
+    "hull": "polygon(15px 22px, 15px 24px, 14px 24px, 14px 26px, 12px 26px, 12px 28px, 10px 28px, 10px 30px, 9px 30px, 9px 36px, 11px 36px, 11px 38px, 12px 38px, 12px 40px, 11px 40px, 11px 46px, 12px 46px, 12px 58px, 9px 58px, 9px 60px, 5px 60px, 5px 62px, 2px 62px, 2px 68px, 5px 68px, 5px 70px, 6px 70px, 6px 86px, 4px 86px, 4px 90px, 3px 90px, 3px 96px, 7px 96px, 7px 98px, 11px 98px, 11px 100px, 15px 100px, 15px 102px, 26px 102px, 26px 104px, 30px 104px, 30px 106px, 34px 106px, 34px 108px, 38px 108px, 38px 110px, 42px 110px, 42px 112px, 46px 112px, 46px 114px, 50px 114px, 50px 116px, 54px 116px, 54px 118px, 58px 118px, 58px 120px, 62px 120px, 62px 122px, 66px 122px, 66px 124px, 70px 124px, 70px 126px, 74px 126px, 74px 128px, 79px 128px, 79px 126px, 83px 126px, 83px 124px, 84px 124px, 84px 104px, 81px 104px, 81px 102px, 77px 102px, 77px 100px, 73px 100px, 73px 98px, 79px 98px, 79px 96px, 83px 96px, 83px 60px, 82px 60px, 82px 58px, 78px 58px, 78px 56px, 79px 56px, 79px 54px, 76px 54px, 76px 52px, 72px 52px, 72px 50px, 62px 50px, 62px 48px, 63px 48px, 63px 46px, 60px 46px, 60px 44px, 56px 44px, 56px 42px, 52px 42px, 52px 40px, 48px 40px, 48px 38px, 44px 38px, 44px 36px, 40px 36px, 40px 34px, 30px 34px, 30px 32px, 26px 32px, 26px 30px, 22px 30px, 22px 28px, 23px 28px, 23px 26px, 20px 26px, 20px 24px, 16px 24px, 16px 22px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/wallWorn-idle.png?v=3687a84a",
+        "url": "/art/pixel/wallWorn-idle.png?v=2b99270c",
         "frames": 2,
         "frameMs": 900,
         "loop": true
@@ -486,17 +486,17 @@ export const art: ArtSet = {
   },
   "wallBroken": {
     "frame": {
-      "w": 84,
-      "h": 128
+      "w": 96,
+      "h": 140
     },
     "pivot": {
-      "x": 42,
-      "y": 108
+      "x": 48,
+      "y": 110
     },
-    "hull": "polygon(6px 24px, 6px 26px, 5px 26px, 5px 28px, 4px 28px, 4px 32px, 5px 32px, 5px 34px, 6px 34px, 6px 36px, 7px 36px, 7px 84px, 6px 84px, 6px 86px, 5px 86px, 5px 88px, 4px 88px, 4px 94px, 6px 94px, 6px 96px, 21px 96px, 21px 98px, 25px 98px, 25px 100px, 29px 100px, 29px 102px, 32px 102px, 32px 104px, 36px 104px, 36px 106px, 39px 106px, 39px 108px, 36px 108px, 36px 110px, 34px 110px, 34px 112px, 33px 112px, 33px 114px, 29px 114px, 29px 116px, 28px 116px, 28px 120px, 32px 120px, 32px 122px, 42px 122px, 42px 124px, 77px 124px, 77px 122px, 78px 122px, 78px 116px, 77px 116px, 77px 104px, 75px 104px, 75px 102px, 71px 102px, 71px 100px, 67px 100px, 67px 96px, 66px 96px, 66px 94px, 60px 94px, 60px 92px, 57px 92px, 57px 86px, 55px 86px, 55px 84px, 51px 84px, 51px 82px, 48px 82px, 48px 80px, 47px 80px, 47px 74px, 43px 74px, 43px 72px, 39px 72px, 39px 68px, 37px 68px, 37px 66px, 36px 66px, 36px 62px, 35px 62px, 35px 60px, 32px 60px, 32px 58px, 30px 58px, 30px 56px, 29px 56px, 29px 54px, 28px 54px, 28px 52px, 29px 52px, 29px 48px, 27px 48px, 27px 38px, 24px 38px, 24px 36px, 22px 36px, 22px 34px, 21px 34px, 21px 32px, 22px 32px, 22px 26px, 20px 26px, 20px 24px)",
+    "hull": "polygon(7px 36px, 7px 42px, 8px 42px, 8px 44px, 11px 44px, 11px 46px, 12px 46px, 12px 58px, 9px 58px, 9px 60px, 4px 60px, 4px 62px, 2px 62px, 2px 68px, 5px 68px, 5px 70px, 6px 70px, 6px 86px, 4px 86px, 4px 90px, 3px 90px, 3px 96px, 7px 96px, 7px 98px, 11px 98px, 11px 100px, 15px 100px, 15px 102px, 25px 102px, 25px 112px, 29px 112px, 29px 114px, 33px 114px, 33px 116px, 35px 116px, 35px 118px, 34px 118px, 34px 120px, 40px 120px, 40px 122px, 44px 122px, 44px 124px, 50px 124px, 50px 126px, 58px 126px, 58px 128px, 62px 128px, 62px 130px, 65px 130px, 65px 128px, 79px 128px, 79px 126px, 83px 126px, 83px 124px, 84px 124px, 84px 116px, 82px 116px, 82px 114px, 78px 114px, 78px 112px, 74px 112px, 74px 110px, 70px 110px, 70px 108px, 66px 108px, 66px 106px, 63px 106px, 63px 100px, 62px 100px, 62px 98px, 60px 98px, 60px 96px, 56px 96px, 56px 94px, 53px 94px, 53px 92px, 48px 92px, 48px 84px, 44px 84px, 44px 82px, 37px 82px, 37px 80px, 33px 80px, 33px 78px, 29px 78px, 29px 76px, 25px 76px, 25px 74px, 24px 74px, 24px 72px, 27px 72px, 27px 70px, 31px 70px, 31px 68px, 32px 68px, 32px 58px, 30px 58px, 30px 56px, 29px 56px, 29px 48px, 26px 48px, 26px 46px, 25px 46px, 25px 40px, 24px 40px, 24px 38px, 17px 38px, 17px 36px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/wallBroken-idle.png?v=275a12a7",
+        "url": "/art/pixel/wallBroken-idle.png?v=0a8fd875",
         "frames": 2,
         "frameMs": 900,
         "loop": true
@@ -505,19 +505,19 @@ export const art: ArtSet = {
   },
   "wallRubble": {
     "frame": {
-      "w": 84,
-      "h": 128
+      "w": 96,
+      "h": 140
     },
     "pivot": {
-      "x": 42,
-      "y": 108
+      "x": 48,
+      "y": 110
     },
-    "hull": "polygon(6px 80px, 6px 84px, 7px 84px, 7px 86px, 5px 86px, 5px 88px, 4px 88px, 4px 94px, 5px 94px, 5px 96px, 7px 96px, 7px 98px, 22px 98px, 22px 100px, 14px 100px, 14px 102px, 11px 102px, 11px 104px, 10px 104px, 10px 106px, 9px 106px, 9px 108px, 10px 108px, 10px 110px, 11px 110px, 11px 112px, 24px 112px, 24px 114px, 28px 114px, 28px 116px, 32px 116px, 32px 120px, 35px 120px, 35px 122px, 46px 122px, 46px 124px, 76px 124px, 76px 122px, 77px 122px, 77px 120px, 76px 120px, 76px 118px, 73px 118px, 73px 116px, 69px 116px, 69px 114px, 67px 114px, 67px 112px, 64px 112px, 64px 110px, 59px 110px, 59px 108px, 57px 108px, 57px 104px, 55px 104px, 55px 102px, 48px 102px, 48px 100px, 45px 100px, 45px 98px, 41px 98px, 41px 96px, 40px 96px, 40px 94px, 37px 94px, 37px 92px, 32px 92px, 32px 90px, 28px 90px, 28px 86px, 25px 86px, 25px 84px, 23px 84px, 23px 80px)",
+    "hull": "polygon(15px 76px, 15px 78px, 11px 78px, 11px 80px, 7px 80px, 7px 82px, 6px 82px, 6px 86px, 4px 86px, 4px 90px, 3px 90px, 3px 96px, 7px 96px, 7px 98px, 11px 98px, 11px 100px, 15px 100px, 15px 102px, 17px 102px, 17px 104px, 18px 104px, 18px 108px, 19px 108px, 19px 110px, 20px 110px, 20px 112px, 21px 112px, 21px 114px, 22px 114px, 22px 116px, 27px 116px, 27px 118px, 38px 118px, 38px 120px, 47px 120px, 47px 122px, 50px 122px, 50px 124px, 52px 124px, 52px 126px, 62px 126px, 62px 128px, 66px 128px, 66px 130px, 84px 130px, 84px 132px, 85px 132px, 85px 130px, 87px 130px, 87px 126px, 86px 126px, 86px 124px, 82px 124px, 82px 120px, 79px 120px, 79px 116px, 76px 116px, 76px 114px, 73px 114px, 73px 112px, 72px 112px, 72px 110px, 68px 110px, 68px 108px, 64px 108px, 64px 102px, 63px 102px, 63px 100px, 59px 100px, 59px 98px, 56px 98px, 56px 96px, 52px 96px, 52px 94px, 48px 94px, 48px 92px, 37px 92px, 37px 86px, 36px 86px, 36px 84px, 32px 84px, 32px 82px, 28px 82px, 28px 80px, 24px 80px, 24px 78px, 16px 78px, 16px 76px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/wallRubble-idle.png?v=79159f94",
+        "url": "/art/pixel/wallRubble-idle.png?v=af63c7d0",
         "frames": 1,
-        "frameMs": 1000,
+        "frameMs": 900,
         "loop": true
       }
     }
@@ -1022,17 +1022,55 @@ export const extras = {
   },
   "statue": {
     "frame": {
-      "w": 40,
-      "h": 100
+      "w": 66,
+      "h": 110
     },
     "pivot": {
-      "x": 20,
-      "y": 94
+      "x": 33,
+      "y": 96
     },
-    "hull": "polygon(29px 14px, 29px 16px, 28px 16px, 28px 18px, 27px 18px, 27px 20px, 26px 20px, 26px 22px, 27px 22px, 27px 24px, 12px 24px, 12px 26px, 10px 26px, 10px 32px, 13px 32px, 13px 34px, 10px 34px, 10px 36px, 9px 36px, 9px 38px, 8px 38px, 8px 44px, 7px 44px, 7px 48px, 6px 48px, 6px 54px, 5px 54px, 5px 62px, 10px 62px, 10px 64px, 11px 64px, 11px 66px, 10px 66px, 10px 68px, 9px 68px, 9px 70px, 7px 70px, 7px 72px, 6px 72px, 6px 74px, 7px 74px, 7px 76px, 8px 76px, 8px 88px, 7px 88px, 7px 90px, 6px 90px, 6px 94px, 28px 94px, 28px 90px, 27px 90px, 27px 88px, 26px 88px, 26px 76px, 28px 76px, 28px 72px, 27px 72px, 27px 70px, 25px 70px, 25px 68px, 24px 68px, 24px 56px, 25px 56px, 25px 54px, 26px 54px, 26px 46px, 25px 46px, 25px 44px, 23px 44px, 23px 40px, 24px 40px, 24px 36px, 26px 36px, 26px 34px, 28px 34px, 28px 32px, 29px 32px, 29px 28px, 31px 28px, 31px 26px, 32px 26px, 32px 24px, 31px 24px, 31px 22px, 34px 22px, 34px 20px, 35px 20px, 35px 16px, 34px 16px, 34px 14px)",
+    "hull": "polygon(58px 2px, 58px 4px, 12px 4px, 12px 6px, 7px 6px, 7px 8px, 5px 8px, 5px 10px, 4px 10px, 4px 14px, 3px 14px, 3px 16px, 4px 16px, 4px 18px, 3px 18px, 3px 20px, 4px 20px, 4px 22px, 5px 22px, 5px 24px, 10px 24px, 10px 26px, 11px 26px, 11px 28px, 12px 28px, 12px 30px, 13px 30px, 13px 32px, 14px 32px, 14px 34px, 15px 34px, 15px 36px, 18px 36px, 18px 38px, 23px 38px, 23px 40px, 24px 40px, 24px 44px, 25px 44px, 25px 46px, 24px 46px, 24px 54px, 23px 54px, 23px 62px, 22px 62px, 22px 72px, 19px 72px, 19px 74px, 18px 74px, 18px 76px, 17px 76px, 17px 84px, 18px 84px, 18px 86px, 20px 86px, 20px 92px, 19px 92px, 19px 94px, 17px 94px, 17px 98px, 18px 98px, 18px 100px, 19px 100px, 19px 102px, 22px 102px, 22px 104px, 28px 104px, 28px 106px, 38px 106px, 38px 104px, 44px 104px, 44px 102px, 47px 102px, 47px 100px, 48px 100px, 48px 98px, 49px 98px, 49px 94px, 47px 94px, 47px 92px, 45px 92px, 45px 88px, 46px 88px, 46px 86px, 48px 86px, 48px 84px, 49px 84px, 49px 76px, 48px 76px, 48px 70px, 49px 70px, 49px 68px, 51px 68px, 51px 66px, 52px 66px, 52px 64px, 54px 64px, 54px 62px, 53px 62px, 53px 60px, 51px 60px, 51px 58px, 49px 58px, 49px 56px, 48px 56px, 48px 54px, 47px 54px, 47px 50px, 46px 50px, 46px 48px, 56px 48px, 56px 46px, 58px 46px, 58px 44px, 60px 44px, 60px 40px, 57px 40px, 57px 38px, 58px 38px, 58px 36px, 59px 36px, 59px 34px, 60px 34px, 60px 30px, 61px 30px, 61px 28px, 62px 28px, 62px 24px, 63px 24px, 63px 18px, 64px 18px, 64px 16px, 63px 16px, 63px 14px, 62px 14px, 62px 12px, 63px 12px, 63px 10px, 62px 10px, 62px 8px, 60px 8px, 60px 6px, 61px 6px, 61px 4px, 60px 4px, 60px 2px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/statue-idle.png?v=69e94c57",
+        "url": "/art/pixel/statue-idle.png?v=d38bc600",
+        "frames": 2,
+        "frameMs": 1200,
+        "loop": true
+      }
+    }
+  },
+  "statueLyre": {
+    "frame": {
+      "w": 66,
+      "h": 110
+    },
+    "pivot": {
+      "x": 33,
+      "y": 96
+    },
+    "hull": "polygon(30px 10px, 30px 12px, 27px 12px, 27px 14px, 26px 14px, 26px 16px, 25px 16px, 25px 18px, 26px 18px, 26px 20px, 25px 20px, 25px 22px, 26px 22px, 26px 24px, 5px 24px, 5px 28px, 6px 28px, 6px 34px, 5px 34px, 5px 38px, 7px 38px, 7px 44px, 9px 44px, 9px 46px, 12px 46px, 12px 48px, 15px 48px, 15px 50px, 24px 50px, 24px 54px, 23px 54px, 23px 62px, 22px 62px, 22px 66px, 21px 66px, 21px 72px, 19px 72px, 19px 74px, 18px 74px, 18px 76px, 17px 76px, 17px 84px, 18px 84px, 18px 86px, 20px 86px, 20px 88px, 21px 88px, 21px 92px, 19px 92px, 19px 94px, 17px 94px, 17px 98px, 18px 98px, 18px 102px, 22px 102px, 22px 104px, 28px 104px, 28px 106px, 38px 106px, 38px 104px, 44px 104px, 44px 102px, 47px 102px, 47px 100px, 48px 100px, 48px 98px, 49px 98px, 49px 94px, 48px 94px, 48px 90px, 49px 90px, 49px 88px, 51px 88px, 51px 86px, 52px 86px, 52px 82px, 49px 82px, 49px 76px, 48px 76px, 48px 74px, 47px 74px, 47px 72px, 44px 72px, 44px 70px, 43px 70px, 43px 62px, 44px 62px, 44px 46px, 43px 46px, 43px 44px, 44px 44px, 44px 42px, 45px 42px, 45px 34px, 44px 34px, 44px 28px, 43px 28px, 43px 26px, 41px 26px, 41px 22px, 42px 22px, 42px 18px, 43px 18px, 43px 12px, 41px 12px, 41px 10px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/statueLyre-idle.png?v=7ab03bb8",
+        "frames": 2,
+        "frameMs": 1200,
+        "loop": true
+      }
+    }
+  },
+  "statueOwl": {
+    "frame": {
+      "w": 66,
+      "h": 110
+    },
+    "pivot": {
+      "x": 33,
+      "y": 96
+    },
+    "hull": "polygon(26px 8px, 26px 10px, 23px 10px, 23px 14px, 24px 14px, 24px 16px, 25px 16px, 25px 18px, 27px 18px, 27px 20px, 28px 20px, 28px 24px, 27px 24px, 27px 26px, 24px 26px, 24px 28px, 22px 28px, 22px 32px, 21px 32px, 21px 36px, 20px 36px, 20px 42px, 19px 42px, 19px 46px, 21px 46px, 21px 48px, 22px 48px, 22px 50px, 23px 50px, 23px 52px, 22px 52px, 22px 56px, 23px 56px, 23px 64px, 24px 64px, 24px 70px, 22px 70px, 22px 72px, 19px 72px, 19px 74px, 18px 74px, 18px 76px, 17px 76px, 17px 84px, 18px 84px, 18px 86px, 19px 86px, 19px 88px, 18px 88px, 18px 92px, 19px 92px, 19px 94px, 17px 94px, 17px 98px, 18px 98px, 18px 100px, 19px 100px, 19px 102px, 22px 102px, 22px 104px, 28px 104px, 28px 106px, 38px 106px, 38px 104px, 44px 104px, 44px 102px, 48px 102px, 48px 98px, 49px 98px, 49px 94px, 47px 94px, 47px 92px, 45px 92px, 45px 88px, 46px 88px, 46px 86px, 48px 86px, 48px 84px, 49px 84px, 49px 76px, 48px 76px, 48px 74px, 47px 74px, 47px 72px, 45px 72px, 45px 62px, 44px 62px, 44px 54px, 43px 54px, 43px 52px, 41px 52px, 41px 48px, 43px 48px, 43px 46px, 46px 46px, 46px 44px, 48px 44px, 48px 42px, 51px 42px, 51px 40px, 54px 40px, 54px 38px, 56px 38px, 56px 36px, 57px 36px, 57px 34px, 58px 34px, 58px 32px, 59px 32px, 59px 22px, 60px 22px, 60px 14px, 39px 14px, 39px 12px, 37px 12px, 37px 10px, 31px 10px, 31px 8px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/statueOwl-idle.png?v=dc788573",
         "frames": 2,
         "frameMs": 1200,
         "loop": true

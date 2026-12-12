@@ -1,12 +1,11 @@
-import { Img, clamp, hash, noise, softShadow } from './draw.mjs';
+import { Img, P, clamp, hash, noise, softShadow } from './draw.mjs';
 import { ivy, leaf, moss } from './branches.mjs';
 
 const w = 152, h = 173;
 const pivot = [76, 134];
 const turn = 2 * Math.PI;
-const stone = ['#1c1a24', '#292734', '#3a3c4a', '#535562', '#716e72', '#8f8982', '#b0a798', '#d9cbb1', '#f9e4c1'];
+const { limestone: stone, roofTile: tile } = P;
 const wood = ['#211b24', '#37232a', '#55312b', '#75402c', '#985337', '#bc7242', '#df9550', '#f5bd72'];
-const tile = ['#2e1a25', '#50222b', '#772f30', '#a14432', '#c15b34', '#e47a3f', '#fa9f51', '#ffd07b'];
 const iron = ['#151926', '#292937', '#3f4353', '#656f7e', '#9ca4a1', '#e4dbbe'];
 const water = ['#0c1a28', '#123244', '#195066', '#287683', '#56afb0', '#99e1cf', '#edfaca'];
 
