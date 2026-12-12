@@ -1,0 +1,41 @@
+---
+import type { SpriteName } from '../garden';
+import { art } from '../renderers/pixel/art.generated';
+
+// One of the garden's sprites playing its idle strip, cropped to the pixels it draws. `--z` sets the whole-pixel scale,
+// and `--zmax` is the largest scale that keeps the sprite within `fit` px of height.
+interface Props {
+  sprite: SpriteName;
+  fit?: number;
+  style?: string;
+  label?: string;
+}
+const { sprite, fit = 300, style = '', label } = Astro.props;
+const a = art[sprite];
+const clip = a.clips.idle!;
+
+// The hull is the outline of every opaque pixel in every clip, so its bounds are the tightest box that never clips one.
+const points = [...a.hull.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+const xs = points.map((p) => p[0]);
+const ys = points.map((p) => p[1]);
+const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+const vars = `--img:url("${clip.url}");--n:${clip.frames};--ms:${clip.frameMs};--fw:${a.frame.w};--bx:${box.x};--by:${box.y};--bw:${box.w};--bh:${box.h};--zmax:${Math.max(1, Math.floor(fit / box.h))}`;
+---
+<span class="sprite" style={`${vars};${style}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}></span>
+
+<style>
+  .sprite {
+    --z: 1;
+    display: block;
+    width: calc(var(--bw) * var(--z) * 1px);
+    height: calc(var(--bh) * var(--z) * 1px);
+    image-rendering: pixelated;
+    background: var(--img) calc(var(--bx) * var(--z) * -1px) calc(var(--by) * var(--z) * -1px) / calc(var(--fw) * var(--n) * var(--z) * 1px) auto no-repeat;
+    animation: sprite-strip calc(var(--ms) * var(--n) * 1ms) steps(var(--n)) infinite;
+  }
+  @keyframes sprite-strip {
+    to {
+      background-position-x: calc((var(--bx) + var(--fw) * var(--n)) * var(--z) * -1px);
+    }
+  }
+</style>

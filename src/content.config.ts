@@ -9,6 +9,10 @@ export const collections = {
       title: z.string(),
       date: z.coerce.date(),
       dir: z.literal('rtl').optional(),
+      // The post's language as a BCP 47 tag, such as "he", when it is not English.
+      lang: z.string().optional(),
+      // The title the post's own page shows, when it differs from the one in the list.
+      heading: z.string().optional(),
     }),
   }),
 };
