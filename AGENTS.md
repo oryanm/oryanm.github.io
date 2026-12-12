@@ -1,0 +1,40 @@
+# AGENTS.md
+
+This repo is the source of <https://oryanm.github.io>, an Astro site. The home page is the garden, an isometric pixel-art scene whose objects link to the site's other pages. `README.md` describes the garden's core and how a renderer draws it.
+
+A merge to `master` deploys the live site.
+
+## Check a change
+
+Run `pnpm check` before you push. It runs the type check, `vitest`, the build and the browser checks in `verify/`. CI runs the same command on every PR.
+
+`pnpm verify` runs the build and the browser checks alone. To drive the garden in a browser, add a test in `verify/` or use `pnpm shot`. Don't write a one-off browser script, and don't start a server or pick a port for a check.
+
+## Look at a change
+
+- `pnpm dev` serves the site and prints its URL. The port is 4321 unless another server holds it. Add `?time=night&weather=snow` to `/` to force a look.
+- `pnpm shot --time night --weather snow --size 390x844` builds the site and saves one screenshot of the garden in `screenshots/`. `pnpm shot --help` lists the flags. `--place` puts an object on a feature or a tile.
+
+To show a change to the person who asked for it, send the screenshots or the PR's link. Don't hand them a command to run.
+
+## Rules
+
+A row marked "judgment" has no full check behind it. Where its cell names a partial check, that check catches only what the cell says.
+
+| Rule | Enforced by |
+|---|---|
+| Import the garden's core only through `src/garden` (its `index.ts`) and `src/garden/projection.css`. | `src/garden/boundary.test.ts`, for relative imports in `.ts`, `.tsx`, `.js`, `.mjs` and `.astro` files under `src` and `integrations` |
+| The art set has every sprite and every clip entry the scene needs, each with a `url`. | The `ArtSet` type, and `src/renderers/pixel/art.test.ts`. Neither checks that the picture file exists. |
+| Every object in the registry links to a page that the build makes. | `integrations/garden.ts` fails the build |
+| A doc or comment names only paths that exist. | `src/docs.test.ts`, for paths under `src`, `scripts`, `art`, `public`, `integrations` and `.github` in tracked Markdown files and in the comments of tracked `.ts`, `.mjs`, `.astro`, `.css` and `.yml` files. It skips `src/content/` and `.generated.ts` files, and a path in `.gitignore` counts as existing. |
+| Dragged onto the hammock, the tent at night or either bench, the man docks there and stays after a reload. He draws over each bench he sits on, between the hammock's trees and in front of the bonfire. The stump sorts against the hammock's trees, and the stump or the automaton set in front of a bench draws over him. Other draw order is in the shots row. | The browser checks in `verify/`, which `pnpm check` and `pnpm verify` run |
+| In rain the man wears his sweater, except asleep in the tent, and rain that arrives on an open page dresses him. The radio's lamp follows the radio. A click on the radio opens its page. The stage shows uncovered after load. Reduced motion stills the sprites, the lamps and the particles. | The browser checks in `verify/` |
+| A window that grows starts no transition or one-shot animation. On a cold load at night, the first frame that shows the stage is the settled scene, with every picture in. | The browser checks in `verify/`. The resize check doesn't count an endless loop that a resize starts. The first-frame check poses its reference on the running endless loops, so a loop that is wrong only in its first cycle passes. |
+| The stage's size and pixel scale live in `src/renderers/pixel/pixel.css`. Fix layout there. Don't measure the page or set `--scale` in JS. | judgment. `verify/resize.spec.ts` fails only when a growing window leaves the scene's width unchanged, or when a resize starts a transition or one-shot animation, adds to the stage, or rewrites the `class` of `<html>` or the `class` or `style` of `.stage`. |
+| After a change to anything `/` draws, such as the scene, the stage or the footer, run `pnpm shot` with `--time day`, `--time night` and `--weather snow`, each at `--size 1920x1080` and `--size 390x844`. Run the shots one at a time, because each one rebuilds `dist/` and serves from it. Open all six and look for gaps, seams, stray marks and pieces drawn in the wrong order. A defect you can see means the change is not done. | judgment |
+| A browser check takes its positions from `scene`. A spot that no feature names goes in `spots` in `verify/garden.ts`. | judgment. `astro check` fails when a name the check reads is gone, and `verify/garden.ts` throws when the `open`, `meadow` or `byFire` spot is no longer open ground. Nothing stops a retyped tile number. |
+| A new check asserts what a visitor sees, not how the code makes it. In the PR body, name the past commit or the seeded break that turns it red. | judgment |
+| When your diff changes a name, a count or a path, search `README.md`, `design.md`, `AGENTS.md` and the comments for it, and fix what is now false in the same commit. | judgment |
+| When the next step can be undone, take it and report what you did. Ask first before anything that cannot be undone, such as a push to `master`. | judgment |
+| When a PR moves or renames a file and also changes it, move it in a commit of its own, and say in the PR body that it needs a merge commit, not a squash. A squash folds the move into the edit, and once the edit rewrites about half the file, `git log --follow` stops there. | judgment |
+| Merge only after CI is green and the person who asked says to. | judgment. No check is required to merge. |
