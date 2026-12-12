@@ -1,6 +1,6 @@
 # oryanm.github.io
 
-The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere.
 
 A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
 
@@ -25,7 +25,7 @@ Without mise, use Node 24+ and `corepack enable`, which picks up the pnpm versio
 ```sh
 pnpm check        # everything CI runs on every PR: types, vitest, build, then the browser checks
 pnpm test         # vitest
-pnpm build        # astro build; fails if a registry href has no page
+pnpm build        # astro build; fails if a registry href to this site has no page
 pnpm preview      # serve the build
 pnpm astro check  # types
 pnpm verify       # build, then drive the garden in Chrome; the checks are in verify/
