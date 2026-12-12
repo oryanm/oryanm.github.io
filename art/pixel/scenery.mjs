@@ -1,5 +1,6 @@
-import { Img, P, amphora, box, clamp, column, compose, hash, iso, leaves, limb, selout, shear, softShadow, swayRow, tone, wave } from './draw.mjs';
+import { Img, P, amphora, box, clamp, column, compose, hash, leaves, limb, selout, shear, softShadow, swayRow, tone, wave } from './draw.mjs';
 import { darker } from '../../scripts/pixel/lib.mjs';
+import { bench } from './bench.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
 import { fromStrips } from './strips.mjs';
@@ -194,108 +195,6 @@ function rubbleFrame() {
   const out = new Img(WALL.w, WALL.h);
   for (const s of RUBBLE_SHADOW) softShadow(out, ...s);
   return fallen(out.blit(cutWall(wallAt(0), stepped(RUBBLE_STEPS, 47), 0), 0, 0), RUBBLE_BLOCKS);
-}
-
-// ---------- the camp ----------
-
-// A log bench lying along u for a seat by the fire: a long log split lengthwise, flat face up and round side down,
-// resting in notches on two short round logs that lie across it, set in from its ends and standing out a little on
-// both sides. End grain shows at the seat's near end and at the supports' front ends. One copy is mirrored for a bench
-// lying along v, so the pivot is centred across the frame.
-const LOG = { w: 84, h: 56, pivot: [42, 36] };
-// Across the ground in 64ths of a tile, up in px. The seat: half its length, half its width, the round's depth below
-// its axis, the axis's height, and how far above the axis it was split. A support: its distance from the middle along
-// the seat, half its width across, half its height, half its length.
-const SEAT = { L: 60, R: 11, D: 6, Z: 12, cut: 2 };
-const LEG = { A: 44, R: 7, D: 4, L: 16 };
-// A dark gap under the seat between the supports, and a patch under each support.
-const LOG_SHADOW = [
-  ...[-0.48, -0.24, 0, 0.24, 0.48].map((t) => [LOG.pivot[0] + iso(t, 0.06).x, LOG.pivot[1] + iso(t, 0.06).y, 9, 3, 1.9]),
-  ...[-1, 1].map((s) => [LOG.pivot[0] + iso((s * LEG.A) / 64, 0).x + 1, LOG.pivot[1] + iso((s * LEG.A) / 64, 0).y + 1, 9, 5]),
-];
-function logFrame() {
-  const out = new Img(LOG.w, LOG.h);
-  for (const s of LOG_SHADOW) softShadow(out, ...s);
-  const body = new Img(LOG.w, LOG.h);
-  const [cx, cy] = LOG.pivot;
-  // Every surface point is projected and the nearest to the eye wins its pixel. `part` tells the seat from each
-  // support, so where one stands in front of another the farther one gets a dark edge.
-  const near = new Map();
-  const light = [-0.15, 0.5, 1].map((n, _, l) => n / Math.hypot(...l));
-  const lit = (n) => Math.max(0, n[0] * light[0] + n[1] * light[1] + n[2] * light[2]);
-  const put = (a, b, z, part, color) => {
-    const [x, y] = [Math.round(cx + (a - b) / 2), Math.round(cy + (a + b) / 4 - z)];
-    const depth = a + b + 2 * z;
-    const key = y * LOG.w + x;
-    if ((near.get(key)?.depth ?? -Infinity) < depth) near.set(key, { x, y, depth, part, color: color(x, y) });
-  };
-  // End grain, at r from the pith (1 at the rim): growth rings, a pale core, a check running out from the pith.
-  const grain = (r, angle) => (r > 0.84 ? P.wood[3] : r < 0.15 ? P.wood[4] : (r * 3.4) % 1 < 0.3 || (Math.abs(angle - 2.2) < 0.22 && r < 0.75) ? P.wood[4] : P.wood[5]);
-  const side = (n, streak) => (x, y) => (streak ? P.wood[2] : tone(P.wood, 0.42 + lit(n) * 0.5, x, y, 0));
-  const step = 0.25;
-
-  const { L, R, D, Z, cut } = SEAT;
-  const top = Z + cut;
-  const halfTop = R * Math.sqrt(1 - (cut / D) ** 2);
-  const knots = [[-34, 4], [6, -5], [38, 3]];
-  for (let a = -L; a <= L; a += step) {
-    // The flat top: weathered grey, long grain lines wandering along it, a few knots. Coloured by the point at the
-    // pixel's centre, so the grain runs in clean pixel lines.
-    for (let b = -halfTop; b <= halfTop; b += step)
-      put(a, b, top, 0, (x, y) => {
-        const [a, b] = [x - cx + 2 * (y - cy + top), 2 * (y - cy + top) - (x - cx)];
-        const knot = Math.min(...knots.map(([ka, kb]) => Math.hypot((a - ka) / 3, b - kb)));
-        if (knot < 1.2) return P.wood[2];
-        if (knot < 2.2) return P.sand[1];
-        if (b > halfTop - 1.5) return P.sand[3];
-        // A pixel row along u is two b's wide; each grain line steps across a row now and then.
-        const row = Math.floor(b / 2) + Math.round(Math.sin(a / 23 + b / 7));
-        if (row % 3 === 0 && hash(row, a >> 4, 6) < 0.85) return P.sand[1];
-        return hash(row, a >> 5, 7) < 0.25 ? P.sand[3] : P.sand[2];
-      });
-    // The round underside, warmer, with a few long checks.
-    for (let phi = -Math.PI; phi <= Math.PI; phi += step / R) {
-      const z = Z + D * Math.sin(phi);
-      if (z > top) continue;
-      const n = [0, Math.cos(phi), Math.sin(phi)];
-      put(a, R * Math.cos(phi), z, 0, side(n, hash(Math.round(phi * 4), a >> 4, 8) < 0.15));
-    }
-  }
-  // The near end: a half-round of end grain, coloured by the point at the pixel's centre.
-  for (let b = -R; b <= R; b += step)
-    for (let z = Z - D; z <= top; z += step / 2)
-      if (Math.hypot(b / R, (z - Z) / D) <= 1)
-        put(L, b, z, 0, (x, y) => {
-          const b = L - 2 * (x - cx);
-          const z = (L + b) / 4 - (y - cy);
-          return grain(Math.hypot(b / R, (z - Z) / D), Math.atan2(z - Z, b));
-        });
-
-  // The supports: short round logs across the seat, end grain at their front ends.
-  for (const [part, a0] of [[1, -LEG.A], [2, LEG.A]]) {
-    for (let b = -LEG.L; b <= LEG.L; b += step)
-      for (let phi = -Math.PI; phi <= Math.PI; phi += step / LEG.R) {
-        const n = [Math.cos(phi), 0, Math.sin(phi)];
-        put(a0 + LEG.R * Math.cos(phi), b, LEG.D * (1 + Math.sin(phi)), part, side(n, hash(Math.round(phi * 3), b >> 3, 9) < 0.15));
-      }
-    for (let da = -LEG.R; da <= LEG.R; da += step)
-      for (let z = 0; z <= 2 * LEG.D; z += step / 2)
-        if (Math.hypot(da / LEG.R, (z - LEG.D) / LEG.D) <= 1)
-          put(a0 + da, LEG.L, z, part, (x, y) => {
-            const a = 2 * (x - cx) + LEG.L;
-            const z = (a + LEG.L) / 4 - (y - cy);
-            return grain(Math.hypot((a - a0) / LEG.R, (z - LEG.D) / LEG.D), Math.atan2(z - LEG.D, a0 - a));
-          });
-  }
-
-  for (const p of near.values()) {
-    const behind = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => {
-      const q = near.get((p.y + dy) * LOG.w + p.x + dx);
-      return q && q.part !== p.part && q.depth > p.depth + 4;
-    });
-    body.set(p.x, p.y, behind ? P.wood[1] : p.color);
-  }
-  return out.blit(selout(body, { skipBottom: true }), 0, 0);
 }
 
 // ---------- trees ----------
@@ -621,7 +520,7 @@ export const scenery = {
   wallBroken: fromStrips('wallBroken', { ...WALL, clips: { idle: frames(2, 900, brokenFrame) } }, { idle: { shadow: BROKEN_SHADOW } }),
   wallRubble: fromStrips('wallRubble', { ...WALL, clips: still(rubbleFrame) }, { idle: { shadow: RUBBLE_SHADOW } }),
   forestTree,
-  log: fromStrips('log', { ...LOG, clips: still(logFrame) }, { idle: { shadow: LOG_SHADOW } }),
+  log: bench,
 };
 
 // Not in the contract: extra scenery this style plants for variety.
