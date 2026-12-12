@@ -2,6 +2,7 @@ import { Img, P, amphora, box, clamp, column, compose, hash, iso, leaves, limb, 
 import { darker } from '../../scripts/pixel/lib.mjs';
 import { fromStrips, hasStrip } from './strips.mjs';
 import { tiles } from './tileset.mjs';
+import { oaks, oakSpec } from './oaks.mjs';
 import { drawSpruce, spruces } from './blue-spruce.mjs';
 
 // ---------- walls ----------
@@ -577,17 +578,17 @@ function basketFrame() {
 const frames = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 const still = (draw) => ({ idle: frames(1, 1000, draw) });
 
-// Each tree uses its tileset piece's frame. The spruces are drawn from boughs. For other trees
+// Oaks have individual frames. Spruces use the tileset frames. For the other trees
 // the extra pictures `<name>2` and `<name>3` join the forest when their strips are in art/sprites.
 const TREES = tiles && {
   forestTree: [tiles.pine[0], 340, [35, 135, 16, 5]],
   pineSmall: [tiles.pine[1], 300, [29, 104, 12, 3.9]],
   spruce: [tiles.spruce[0], spruces.spruce.ms, [29, 93, 12, 3.9]],
   spruceSmall: [tiles.spruce[1], spruces.spruceSmall.ms, [27, 69, 11, 3.6]],
-  oak: [tiles.oak[0], 400, [90, 136, 46, 5], 0.6],
   snag: [tiles.snag[0], 360, [30, 129, 15, 4.8], 0.5],
 };
-const pictures = (name) => [name, ...[2, 3].map((i) => `${name}${i}`).filter((n) => spruces[n] || hasStrip(n))];
+const pictures = (name) => name === 'oak' ? Object.keys(oaks)
+  : [name, ...[2, 3].map((i) => `${name}${i}`).filter((n) => spruces[n] || hasStrip(n))];
 const trees = Object.entries(TREES ?? {}).flatMap(([name, [tile, ms, shadow, sway]]) =>
   pictures(name).map((n) => {
     const spec = tilePlant(tile, ms, sway);
@@ -617,6 +618,7 @@ const WOOD = [['oak', 2], ['forestTree', 33], ['snag', 5], ['pineSmall', 21], ['
 const wilds = tiles
   ? {
       ...Object.fromEntries(trees),
+      ...Object.fromEntries(Object.entries(oaks).map(([name, design]) => [name, oakSpec(design)])),
       ...Object.fromEntries(shrubs),
     }
   : {

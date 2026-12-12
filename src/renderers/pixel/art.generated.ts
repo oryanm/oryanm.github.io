@@ -773,63 +773,6 @@ export const extras = {
       }
     }
   },
-  "oak": {
-    "frame": {
-      "w": 176,
-      "h": 145
-    },
-    "pivot": {
-      "x": 83,
-      "y": 136
-    },
-    "hull": "polygon(82px 0px, 82px 2px, 80px 2px, 80px 4px, 64px 4px, 64px 6px, 63px 6px, 63px 8px, 61px 8px, 61px 10px, 59px 10px, 59px 14px, 49px 14px, 49px 16px, 45px 16px, 45px 18px, 43px 18px, 43px 20px, 42px 20px, 42px 22px, 40px 22px, 40px 24px, 38px 24px, 38px 26px, 37px 26px, 37px 28px, 31px 28px, 31px 30px, 26px 30px, 26px 32px, 25px 32px, 25px 34px, 23px 34px, 23px 38px, 20px 38px, 20px 40px, 17px 40px, 17px 42px, 16px 42px, 16px 44px, 13px 44px, 13px 46px, 11px 46px, 11px 54px, 6px 54px, 6px 58px, 5px 58px, 5px 60px, 4px 60px, 4px 66px, 5px 66px, 5px 68px, 7px 68px, 7px 70px, 4px 70px, 4px 72px, 3px 72px, 3px 74px, 2px 74px, 2px 78px, 3px 78px, 3px 80px, 4px 80px, 4px 88px, 6px 88px, 6px 90px, 13px 90px, 13px 94px, 14px 94px, 14px 96px, 15px 96px, 15px 98px, 18px 98px, 18px 100px, 23px 100px, 23px 102px, 26px 102px, 26px 104px, 64px 104px, 64px 106px, 67px 106px, 67px 110px, 68px 110px, 68px 116px, 67px 116px, 67px 118px, 65px 118px, 65px 120px, 62px 120px, 62px 122px, 60px 122px, 60px 124px, 59px 124px, 59px 126px, 58px 126px, 58px 128px, 56px 128px, 56px 130px, 54px 130px, 54px 132px, 62px 132px, 62px 134px, 61px 134px, 61px 136px, 65px 136px, 65px 138px, 77px 138px, 77px 140px, 80px 140px, 80px 142px, 81px 142px, 81px 144px, 82px 144px, 82px 145px, 84px 145px, 84px 144px, 86px 144px, 86px 140px, 88px 140px, 88px 138px, 92px 138px, 92px 136px, 103px 136px, 103px 134px, 102px 134px, 102px 132px, 111px 132px, 111px 130px, 110px 130px, 110px 128px, 108px 128px, 108px 126px, 107px 126px, 107px 122px, 104px 122px, 104px 120px, 101px 120px, 101px 118px, 100px 118px, 100px 112px, 101px 112px, 101px 110px, 104px 110px, 104px 108px, 105px 108px, 105px 106px, 142px 106px, 142px 104px, 144px 104px, 144px 102px, 151px 102px, 151px 100px, 158px 100px, 158px 98px, 161px 98px, 161px 92px, 167px 92px, 167px 90px, 168px 90px, 168px 88px, 170px 88px, 170px 86px, 169px 86px, 169px 82px, 168px 82px, 168px 80px, 173px 80px, 173px 78px, 174px 78px, 174px 74px, 172px 74px, 172px 72px, 171px 72px, 171px 70px, 172px 70px, 172px 68px, 170px 68px, 170px 66px, 168px 66px, 168px 62px, 171px 62px, 171px 60px, 173px 60px, 173px 56px, 171px 56px, 171px 54px, 169px 54px, 169px 52px, 167px 52px, 167px 46px, 166px 46px, 166px 44px, 164px 44px, 164px 42px, 161px 42px, 161px 40px, 160px 40px, 160px 38px, 151px 38px, 151px 36px, 152px 36px, 152px 34px, 153px 34px, 153px 30px, 152px 30px, 152px 28px, 151px 28px, 151px 26px, 149px 26px, 149px 24px, 144px 24px, 144px 22px, 143px 22px, 143px 20px, 136px 20px, 136px 18px, 134px 18px, 134px 16px, 128px 16px, 128px 14px, 127px 14px, 127px 12px, 119px 12px, 119px 10px, 116px 10px, 116px 8px, 115px 8px, 115px 6px, 113px 6px, 113px 4px, 104px 4px, 104px 2px, 101px 2px, 101px 0px)",
-    "clips": {
-      "idle": {
-        "url": "/art/pixel/oak-idle.png?v=6838c3e6",
-        "frames": 4,
-        "frameMs": 400,
-        "loop": true
-      }
-    }
-  },
-  "oak2": {
-    "frame": {
-      "w": 176,
-      "h": 145
-    },
-    "pivot": {
-      "x": 83,
-      "y": 136
-    },
-    "hull": "polygon(51px 0px, 51px 2px, 47px 2px, 47px 4px, 45px 4px, 45px 6px, 44px 6px, 44px 8px, 36px 8px, 36px 10px, 32px 10px, 32px 14px, 31px 14px, 31px 18px, 24px 18px, 24px 20px, 23px 20px, 23px 22px, 22px 22px, 22px 26px, 20px 26px, 20px 28px, 18px 28px, 18px 30px, 17px 30px, 17px 32px, 14px 32px, 14px 34px, 13px 34px, 13px 36px, 12px 36px, 12px 38px, 11px 38px, 11px 40px, 10px 40px, 10px 42px, 11px 42px, 11px 44px, 15px 44px, 15px 46px, 9px 46px, 9px 48px, 7px 48px, 7px 50px, 6px 50px, 6px 54px, 3px 54px, 3px 60px, 2px 60px, 2px 64px, 3px 64px, 3px 66px, 4px 66px, 4px 68px, 9px 68px, 9px 70px, 6px 70px, 6px 72px, 5px 72px, 5px 74px, 4px 74px, 4px 76px, 5px 76px, 5px 78px, 7px 78px, 7px 82px, 5px 82px, 5px 84px, 3px 84px, 3px 86px, 2px 86px, 2px 90px, 4px 90px, 4px 92px, 7px 92px, 7px 94px, 12px 94px, 12px 96px, 13px 96px, 13px 98px, 16px 98px, 16px 100px, 18px 100px, 18px 102px, 20px 102px, 20px 104px, 46px 104px, 46px 106px, 52px 106px, 52px 108px, 54px 108px, 54px 110px, 55px 110px, 55px 114px, 56px 114px, 56px 116px, 58px 116px, 58px 118px, 59px 118px, 59px 120px, 56px 120px, 56px 122px, 53px 122px, 53px 124px, 48px 124px, 48px 126px, 47px 126px, 47px 128px, 44px 128px, 44px 130px, 43px 130px, 43px 132px, 47px 132px, 47px 134px, 51px 134px, 51px 136px, 50px 136px, 50px 138px, 62px 138px, 62px 140px, 81px 140px, 81px 144px, 82px 144px, 82px 145px, 84px 145px, 84px 142px, 85px 142px, 85px 138px, 106px 138px, 106px 136px, 111px 136px, 111px 134px, 110px 134px, 110px 132px, 118px 132px, 118px 130px, 117px 130px, 117px 128px, 113px 128px, 113px 126px, 111px 126px, 111px 124px, 107px 124px, 107px 122px, 101px 122px, 101px 120px, 99px 120px, 99px 118px, 98px 118px, 98px 114px, 101px 114px, 101px 112px, 158px 112px, 158px 110px, 159px 110px, 159px 106px, 164px 106px, 164px 104px, 168px 104px, 168px 102px, 171px 102px, 171px 100px, 173px 100px, 173px 94px, 170px 94px, 170px 92px, 169px 92px, 169px 90px, 167px 90px, 167px 86px, 168px 86px, 168px 84px, 172px 84px, 172px 80px, 173px 80px, 173px 78px, 174px 78px, 174px 74px, 173px 74px, 173px 72px, 172px 72px, 172px 70px, 170px 70px, 170px 68px, 169px 68px, 169px 66px, 162px 66px, 162px 64px, 164px 64px, 164px 62px, 165px 62px, 165px 60px, 164px 60px, 164px 58px, 162px 58px, 162px 56px, 159px 56px, 159px 54px, 156px 54px, 156px 52px, 150px 52px, 150px 50px, 149px 50px, 149px 48px, 146px 48px, 146px 46px, 144px 46px, 144px 44px, 103px 44px, 103px 40px, 100px 40px, 100px 38px, 101px 38px, 101px 34px, 100px 34px, 100px 32px, 97px 32px, 97px 30px, 96px 30px, 96px 28px, 95px 28px, 95px 26px, 91px 26px, 91px 24px, 92px 24px, 92px 20px, 90px 20px, 90px 18px, 86px 18px, 86px 16px, 85px 16px, 85px 12px, 84px 12px, 84px 10px, 82px 10px, 82px 8px, 74px 8px, 74px 6px, 70px 6px, 70px 4px, 69px 4px, 69px 2px, 63px 2px, 63px 0px)",
-    "clips": {
-      "idle": {
-        "url": "/art/pixel/oak2-idle.png?v=cd9c3bc4",
-        "frames": 4,
-        "frameMs": 400,
-        "loop": true
-      }
-    }
-  },
-  "oak3": {
-    "frame": {
-      "w": 176,
-      "h": 145
-    },
-    "pivot": {
-      "x": 83,
-      "y": 136
-    },
-    "hull": "polygon(116px 0px, 116px 2px, 111px 2px, 111px 4px, 101px 4px, 101px 6px, 97px 6px, 97px 8px, 94px 8px, 94px 10px, 89px 10px, 89px 12px, 87px 12px, 87px 14px, 86px 14px, 86px 18px, 76px 18px, 76px 20px, 73px 20px, 73px 22px, 71px 22px, 71px 26px, 70px 26px, 70px 28px, 65px 28px, 65px 30px, 63px 30px, 63px 32px, 62px 32px, 62px 36px, 61px 36px, 61px 38px, 62px 38px, 62px 42px, 58px 42px, 58px 44px, 57px 44px, 57px 46px, 54px 46px, 54px 50px, 53px 50px, 53px 52px, 52px 52px, 52px 54px, 51px 54px, 51px 58px, 54px 58px, 54px 60px, 38px 60px, 38px 62px, 34px 62px, 34px 64px, 33px 64px, 33px 66px, 31px 66px, 31px 68px, 30px 68px, 30px 70px, 28px 70px, 28px 72px, 22px 72px, 22px 74px, 20px 74px, 20px 78px, 21px 78px, 21px 80px, 19px 80px, 19px 82px, 16px 82px, 16px 84px, 13px 84px, 13px 86px, 12px 86px, 12px 88px, 11px 88px, 11px 90px, 10px 90px, 10px 92px, 9px 92px, 9px 96px, 5px 96px, 5px 98px, 3px 98px, 3px 100px, 2px 100px, 2px 118px, 4px 118px, 4px 124px, 6px 124px, 6px 126px, 7px 126px, 7px 128px, 8px 128px, 8px 130px, 53px 130px, 53px 132px, 51px 132px, 51px 134px, 50px 134px, 50px 136px, 56px 136px, 56px 138px, 60px 138px, 60px 140px, 64px 140px, 64px 142px, 81px 142px, 81px 144px, 82px 144px, 82px 145px, 84px 145px, 84px 144px, 85px 144px, 85px 142px, 86px 142px, 86px 140px, 105px 140px, 105px 138px, 111px 138px, 111px 136px, 117px 136px, 117px 134px, 116px 134px, 116px 132px, 113px 132px, 113px 130px, 112px 130px, 112px 128px, 107px 128px, 107px 126px, 106px 126px, 106px 124px, 107px 124px, 107px 122px, 108px 122px, 108px 120px, 110px 120px, 110px 118px, 115px 118px, 115px 116px, 144px 116px, 144px 114px, 146px 114px, 146px 112px, 148px 112px, 148px 108px, 157px 108px, 157px 106px, 159px 106px, 159px 102px, 157px 102px, 157px 100px, 163px 100px, 163px 98px, 165px 98px, 165px 94px, 169px 94px, 169px 92px, 170px 92px, 170px 88px, 168px 88px, 168px 86px, 170px 86px, 170px 84px, 173px 84px, 173px 78px, 174px 78px, 174px 74px, 172px 74px, 172px 72px, 171px 72px, 171px 70px, 172px 70px, 172px 68px, 173px 68px, 173px 64px, 172px 64px, 172px 62px, 173px 62px, 173px 56px, 172px 56px, 172px 54px, 170px 54px, 170px 52px, 172px 52px, 172px 46px, 171px 46px, 171px 42px, 170px 42px, 170px 40px, 168px 40px, 168px 38px, 164px 38px, 164px 36px, 162px 36px, 162px 34px, 164px 34px, 164px 30px, 163px 30px, 163px 28px, 162px 28px, 162px 26px, 159px 26px, 159px 24px, 154px 24px, 154px 22px, 150px 22px, 150px 16px, 147px 16px, 147px 12px, 142px 12px, 142px 10px, 140px 10px, 140px 8px, 138px 8px, 138px 6px, 136px 6px, 136px 4px, 133px 4px, 133px 2px, 124px 2px, 124px 0px)",
-    "clips": {
-      "idle": {
-        "url": "/art/pixel/oak3-idle.png?v=7c37a3f9",
-        "frames": 4,
-        "frameMs": 400,
-        "loop": true
-      }
-    }
-  },
   "snag": {
     "frame": {
       "w": 61,
@@ -883,6 +826,63 @@ export const extras = {
         "url": "/art/pixel/snag3-idle.png?v=519afad7",
         "frames": 4,
         "frameMs": 360,
+        "loop": true
+      }
+    }
+  },
+  "oak": {
+    "frame": {
+      "w": 212,
+      "h": 152
+    },
+    "pivot": {
+      "x": 106,
+      "y": 136
+    },
+    "hull": "polygon(83px 4px, 83px 6px, 73px 6px, 73px 8px, 61px 8px, 61px 10px, 59px 10px, 59px 12px, 58px 12px, 58px 14px, 57px 14px, 57px 16px, 53px 16px, 53px 18px, 51px 18px, 51px 22px, 50px 22px, 50px 24px, 49px 24px, 49px 32px, 48px 32px, 48px 34px, 47px 34px, 47px 36px, 40px 36px, 40px 42px, 33px 42px, 33px 44px, 30px 44px, 30px 46px, 27px 46px, 27px 48px, 26px 48px, 26px 50px, 23px 50px, 23px 52px, 20px 52px, 20px 54px, 18px 54px, 18px 56px, 11px 56px, 11px 58px, 9px 58px, 9px 60px, 8px 60px, 8px 62px, 9px 62px, 9px 64px, 10px 64px, 10px 66px, 8px 66px, 8px 68px, 9px 68px, 9px 70px, 8px 70px, 8px 72px, 9px 72px, 9px 74px, 11px 74px, 11px 82px, 10px 82px, 10px 84px, 12px 84px, 12px 86px, 13px 86px, 13px 88px, 14px 88px, 14px 90px, 13px 90px, 13px 96px, 14px 96px, 14px 98px, 17px 98px, 17px 100px, 19px 100px, 19px 102px, 33px 102px, 33px 104px, 34px 104px, 34px 106px, 38px 106px, 38px 108px, 88px 108px, 88px 110px, 89px 110px, 89px 112px, 90px 112px, 90px 114px, 86px 114px, 86px 118px, 87px 118px, 87px 120px, 90px 120px, 90px 122px, 87px 122px, 87px 124px, 83px 124px, 83px 126px, 81px 126px, 81px 128px, 79px 128px, 79px 130px, 77px 130px, 77px 132px, 71px 132px, 71px 134px, 65px 134px, 65px 136px, 64px 136px, 64px 138px, 69px 138px, 69px 140px, 78px 140px, 78px 142px, 77px 142px, 77px 144px, 91px 144px, 91px 146px, 104px 146px, 104px 148px, 105px 148px, 105px 150px, 106px 150px, 106px 148px, 108px 148px, 108px 146px, 133px 146px, 133px 144px, 134px 144px, 134px 142px, 132px 142px, 132px 140px, 130px 140px, 130px 138px, 147px 138px, 147px 136px, 148px 136px, 148px 134px, 146px 134px, 146px 132px, 144px 132px, 144px 130px, 141px 130px, 141px 128px, 137px 128px, 137px 126px, 130px 126px, 130px 124px, 126px 124px, 126px 122px, 124px 122px, 124px 120px, 123px 120px, 123px 118px, 121px 118px, 121px 116px, 120px 116px, 120px 114px, 138px 114px, 138px 108px, 140px 108px, 140px 106px, 155px 106px, 155px 104px, 173px 104px, 173px 102px, 174px 102px, 174px 100px, 182px 100px, 182px 98px, 185px 98px, 185px 96px, 199px 96px, 199px 94px, 204px 94px, 204px 92px, 207px 92px, 207px 86px, 205px 86px, 205px 82px, 208px 82px, 208px 78px, 207px 78px, 207px 76px, 203px 76px, 203px 74px, 201px 74px, 201px 70px, 203px 70px, 203px 68px, 202px 68px, 202px 64px, 198px 64px, 198px 62px, 194px 62px, 194px 60px, 190px 60px, 190px 58px, 186px 58px, 186px 56px, 184px 56px, 184px 54px, 183px 54px, 183px 52px, 182px 52px, 182px 50px, 170px 50px, 170px 48px, 168px 48px, 168px 46px, 165px 46px, 165px 44px, 162px 44px, 162px 42px, 158px 42px, 158px 40px, 155px 40px, 155px 38px, 150px 38px, 150px 34px, 149px 34px, 149px 32px, 148px 32px, 148px 30px, 149px 30px, 149px 28px, 146px 28px, 146px 26px, 142px 26px, 142px 24px, 138px 24px, 138px 22px, 139px 22px, 139px 20px, 138px 20px, 138px 18px, 135px 18px, 135px 16px, 134px 16px, 134px 14px, 123px 14px, 123px 12px, 105px 12px, 105px 10px, 104px 10px, 104px 8px, 101px 8px, 101px 6px, 89px 6px, 89px 4px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/oak-idle.png?v=2914c2c3",
+        "frames": 12,
+        "frameMs": 245,
+        "loop": true
+      }
+    }
+  },
+  "oak2": {
+    "frame": {
+      "w": 164,
+      "h": 174
+    },
+    "pivot": {
+      "x": 82,
+      "y": 158
+    },
+    "hull": "polygon(70px 4px, 70px 6px, 63px 6px, 63px 8px, 61px 8px, 61px 14px, 53px 14px, 53px 16px, 49px 16px, 49px 18px, 48px 18px, 48px 20px, 47px 20px, 47px 22px, 49px 22px, 49px 24px, 48px 24px, 48px 26px, 39px 26px, 39px 28px, 37px 28px, 37px 30px, 34px 30px, 34px 32px, 33px 32px, 33px 34px, 32px 34px, 32px 38px, 30px 38px, 30px 40px, 26px 40px, 26px 42px, 25px 42px, 25px 44px, 26px 44px, 26px 46px, 18px 46px, 18px 48px, 16px 48px, 16px 50px, 13px 50px, 13px 52px, 12px 52px, 12px 56px, 11px 56px, 11px 60px, 12px 60px, 12px 62px, 13px 62px, 13px 66px, 14px 66px, 14px 68px, 17px 68px, 17px 70px, 19px 70px, 19px 72px, 25px 72px, 25px 74px, 22px 74px, 22px 76px, 18px 76px, 18px 78px, 10px 78px, 10px 80px, 7px 80px, 7px 82px, 5px 82px, 5px 86px, 6px 86px, 6px 94px, 5px 94px, 5px 100px, 10px 100px, 10px 104px, 13px 104px, 13px 106px, 40px 106px, 40px 108px, 43px 108px, 43px 110px, 44px 110px, 44px 114px, 45px 114px, 45px 116px, 70px 116px, 70px 118px, 71px 118px, 71px 124px, 70px 124px, 70px 134px, 69px 134px, 69px 136px, 70px 136px, 70px 144px, 69px 144px, 69px 146px, 68px 146px, 68px 148px, 61px 148px, 61px 150px, 60px 150px, 60px 152px, 55px 152px, 55px 154px, 51px 154px, 51px 156px, 52px 156px, 52px 158px, 61px 158px, 61px 160px, 60px 160px, 60px 162px, 61px 162px, 61px 164px, 66px 164px, 66px 166px, 79px 166px, 79px 168px, 80px 168px, 80px 170px, 81px 170px, 81px 168px, 104px 168px, 104px 166px, 103px 166px, 103px 164px, 95px 164px, 95px 162px, 94px 162px, 94px 160px, 114px 160px, 114px 158px, 113px 158px, 113px 156px, 110px 156px, 110px 154px, 107px 154px, 107px 152px, 101px 152px, 101px 150px, 96px 150px, 96px 148px, 94px 148px, 94px 146px, 92px 146px, 92px 144px, 90px 144px, 90px 142px, 89px 142px, 89px 138px, 88px 138px, 88px 134px, 87px 134px, 87px 130px, 88px 130px, 88px 126px, 91px 126px, 91px 124px, 93px 124px, 93px 122px, 99px 122px, 99px 120px, 116px 120px, 116px 118px, 120px 118px, 120px 116px, 121px 116px, 121px 112px, 122px 112px, 122px 108px, 144px 108px, 144px 106px, 147px 106px, 147px 104px, 148px 104px, 148px 102px, 158px 102px, 158px 100px, 159px 100px, 159px 94px, 157px 94px, 157px 88px, 158px 88px, 158px 84px, 156px 84px, 156px 80px, 154px 80px, 154px 78px, 152px 78px, 152px 76px, 149px 76px, 149px 74px, 145px 74px, 145px 72px, 136px 72px, 136px 70px, 138px 70px, 138px 68px, 150px 68px, 150px 64px, 151px 64px, 151px 62px, 152px 62px, 152px 60px, 151px 60px, 151px 58px, 148px 58px, 148px 56px, 147px 56px, 147px 54px, 146px 54px, 146px 50px, 145px 50px, 145px 46px, 144px 46px, 144px 44px, 145px 44px, 145px 42px, 144px 42px, 144px 40px, 143px 40px, 143px 38px, 140px 38px, 140px 36px, 139px 36px, 139px 34px, 137px 34px, 137px 32px, 133px 32px, 133px 30px, 129px 30px, 129px 28px, 128px 28px, 128px 26px, 126px 26px, 126px 24px, 118px 24px, 118px 22px, 117px 22px, 117px 20px, 115px 20px, 115px 18px, 111px 18px, 111px 16px, 108px 16px, 108px 14px, 107px 14px, 107px 12px, 101px 12px, 101px 10px, 100px 10px, 100px 8px, 94px 8px, 94px 6px, 91px 6px, 91px 4px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/oak2-idle.png?v=c268ff1b",
+        "frames": 12,
+        "frameMs": 210,
+        "loop": true
+      }
+    }
+  },
+  "oak3": {
+    "frame": {
+      "w": 208,
+      "h": 155
+    },
+    "pivot": {
+      "x": 104,
+      "y": 136
+    },
+    "hull": "polygon(105px 8px, 105px 10px, 103px 10px, 103px 12px, 91px 12px, 91px 14px, 82px 14px, 82px 16px, 79px 16px, 79px 18px, 78px 18px, 78px 20px, 77px 20px, 77px 22px, 73px 22px, 73px 24px, 70px 24px, 70px 28px, 71px 28px, 71px 30px, 70px 30px, 70px 32px, 66px 32px, 66px 34px, 65px 34px, 65px 36px, 64px 36px, 64px 38px, 61px 38px, 61px 40px, 60px 40px, 60px 42px, 58px 42px, 58px 44px, 57px 44px, 57px 46px, 49px 46px, 49px 48px, 37px 48px, 37px 50px, 36px 50px, 36px 52px, 34px 52px, 34px 54px, 16px 54px, 16px 56px, 15px 56px, 15px 58px, 16px 58px, 16px 60px, 15px 60px, 15px 62px, 14px 62px, 14px 64px, 13px 64px, 13px 70px, 7px 70px, 7px 72px, 5px 72px, 5px 74px, 6px 74px, 6px 78px, 5px 78px, 5px 80px, 6px 80px, 6px 84px, 9px 84px, 9px 86px, 10px 86px, 10px 88px, 12px 88px, 12px 90px, 20px 90px, 20px 92px, 25px 92px, 25px 94px, 58px 94px, 58px 98px, 57px 98px, 57px 102px, 59px 102px, 59px 104px, 87px 104px, 87px 106px, 88px 106px, 88px 108px, 90px 108px, 90px 110px, 92px 110px, 92px 112px, 94px 112px, 94px 114px, 96px 114px, 96px 116px, 95px 116px, 95px 118px, 92px 118px, 92px 120px, 89px 120px, 89px 122px, 79px 122px, 79px 124px, 78px 124px, 78px 126px, 72px 126px, 72px 128px, 68px 128px, 68px 130px, 65px 130px, 65px 132px, 62px 132px, 62px 134px, 61px 134px, 61px 136px, 82px 136px, 82px 138px, 78px 138px, 78px 140px, 76px 140px, 76px 142px, 73px 142px, 73px 144px, 71px 144px, 71px 146px, 72px 146px, 72px 148px, 102px 148px, 102px 150px, 103px 150px, 103px 148px, 123px 148px, 123px 144px, 124px 144px, 124px 142px, 123px 142px, 123px 140px, 121px 140px, 121px 138px, 142px 138px, 142px 136px, 141px 136px, 141px 134px, 138px 134px, 138px 132px, 135px 132px, 135px 130px, 131px 130px, 131px 128px, 125px 128px, 125px 126px, 121px 126px, 121px 124px, 122px 124px, 122px 122px, 123px 122px, 123px 120px, 124px 120px, 124px 116px, 125px 116px, 125px 112px, 126px 112px, 126px 110px, 128px 110px, 128px 108px, 130px 108px, 130px 106px, 131px 106px, 131px 104px, 133px 104px, 133px 102px, 135px 102px, 135px 100px, 136px 100px, 136px 96px, 153px 96px, 153px 94px, 157px 94px, 157px 92px, 164px 92px, 164px 90px, 167px 90px, 167px 88px, 186px 88px, 186px 86px, 197px 86px, 197px 84px, 199px 84px, 199px 82px, 200px 82px, 200px 80px, 198px 80px, 198px 78px, 199px 78px, 199px 76px, 200px 76px, 200px 74px, 199px 74px, 199px 72px, 201px 72px, 201px 66px, 200px 66px, 200px 64px, 195px 64px, 195px 58px, 191px 58px, 191px 56px, 187px 56px, 187px 48px, 188px 48px, 188px 46px, 190px 46px, 190px 42px, 188px 42px, 188px 40px, 189px 40px, 189px 38px, 186px 38px, 186px 36px, 184px 36px, 184px 34px, 183px 34px, 183px 32px, 180px 32px, 180px 30px, 176px 30px, 176px 28px, 174px 28px, 174px 24px, 168px 24px, 168px 22px, 167px 22px, 167px 20px, 161px 20px, 161px 18px, 160px 18px, 160px 16px, 154px 16px, 154px 14px, 149px 14px, 149px 12px, 150px 12px, 150px 10px, 148px 10px, 148px 8px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/oak3-idle.png?v=ad6a6c0c",
+        "frames": 12,
+        "frameMs": 275,
         "loop": true
       }
     }
@@ -1553,11 +1553,11 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 export const backdrop = {
   "ground": "/art/pixel/ground.png?v=abda242e",
   "groundSnow": "/art/pixel/ground-snow.png?v=96e825f6",
-  "backWood": "/art/pixel/back-wood.png?v=a8f9a341",
-  "frontWood": "/art/pixel/front-wood.png?v=adb4be2b",
+  "backWood": "/art/pixel/back-wood.png?v=94318fb9",
+  "frontWood": "/art/pixel/front-wood.png?v=97cc7a6c",
   "woodFloor": "/art/pixel/wood-floor.png?v=e5bce88a",
   "woodFloorSnow": "/art/pixel/wood-floor-snow.png?v=b1ee8c4b",
-  "woodTrees": "/art/pixel/wood-trees.png?v=74ee759a",
+  "woodTrees": "/art/pixel/wood-trees.png?v=d4b755d3",
   "clouds": "/art/pixel/clouds.png?v=987b6d57",
   "fog": "/art/pixel/fog.png?v=b08c1a2d"
 } as const;
