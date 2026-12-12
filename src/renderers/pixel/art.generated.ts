@@ -213,16 +213,16 @@ export const art: ArtSet = {
       "x": 30,
       "y": 56
     },
-    "hull": "polygon(23px 10px, 23px 12px, 22px 12px, 22px 14px, 18px 14px, 18px 16px, 14px 16px, 14px 18px, 12px 18px, 12px 20px, 11px 20px, 11px 22px, 10px 22px, 10px 24px, 9px 24px, 9px 26px, 8px 26px, 8px 42px, 5px 42px, 5px 44px, 4px 44px, 4px 46px, 8px 46px, 8px 48px, 4px 48px, 4px 52px, 7px 52px, 7px 56px, 3px 56px, 3px 60px, 28px 60px, 28px 62px, 38px 62px, 38px 64px, 41px 64px, 41px 62px, 45px 62px, 45px 60px, 57px 60px, 57px 56px, 55px 56px, 55px 54px, 56px 54px, 56px 52px, 57px 52px, 57px 32px, 56px 32px, 56px 30px, 50px 30px, 50px 28px, 49px 28px, 49px 26px, 50px 26px, 50px 24px, 49px 24px, 49px 22px, 48px 22px, 48px 20px, 46px 20px, 46px 18px, 43px 18px, 43px 16px, 42px 16px, 42px 14px, 38px 14px, 38px 12px, 37px 12px, 37px 10px)",
+    "hull": "polygon(20px 14px, 20px 16px, 17px 16px, 17px 18px, 13px 18px, 13px 20px, 11px 20px, 11px 22px, 10px 22px, 10px 40px, 9px 40px, 9px 42px, 5px 42px, 5px 44px, 4px 44px, 4px 46px, 8px 46px, 8px 48px, 4px 48px, 4px 52px, 8px 52px, 8px 56px, 3px 56px, 3px 60px, 33px 60px, 33px 62px, 41px 62px, 41px 60px, 57px 60px, 57px 56px, 51px 56px, 51px 54px, 52px 54px, 52px 52px, 57px 52px, 57px 48px, 56px 48px, 56px 44px, 55px 44px, 55px 42px, 54px 42px, 54px 40px, 53px 40px, 53px 38px, 51px 38px, 51px 28px, 50px 28px, 50px 26px, 51px 26px, 51px 24px, 50px 24px, 50px 22px, 47px 22px, 47px 20px, 39px 20px, 39px 18px, 31px 18px, 31px 16px, 24px 16px, 24px 14px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/antikythera-idle.png?v=85b1064d",
+        "url": "/art/pixel/antikythera-idle.png?v=92428910",
         "frames": 32,
         "frameMs": 180,
         "loop": true
       },
       "sink": {
-        "url": "/art/pixel/antikythera-sink.png?v=94a5b683",
+        "url": "/art/pixel/antikythera-sink.png?v=c7664663",
         "frames": 16,
         "frameMs": 100,
         "loop": false

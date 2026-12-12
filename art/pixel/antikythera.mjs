@@ -1,127 +1,108 @@
-import { Img, P, softShadow, tone } from './draw.mjs';
+import { Img, clamp, noise, softShadow } from './draw.mjs';
 
-const w = 60;
-const h = 68;
+const w = 60, h = 68;
 const pivot = [30, 56];
 const turn = Math.PI * 2;
 const cycle = 32;
-const brass = ['#211820', '#472527', '#78402c', '#a55d30', '#cd843c', '#f3b854', '#ffdc83', '#fff1b3'];
-const patina = ['#121a29', '#18313a', '#205054', '#35756a', '#66a789', '#b0d9ac'];
-const ink = brass[0];
+const walnut = ['#21191e', '#392327', '#51312a', '#6c402e', '#895535', '#a76e43', '#c38c56', '#e7b876'];
+const bronze = ['#211b21', '#493329', '#70482c', '#966837', '#b98848', '#dab367', '#f5d994'];
+const patina = ['#152024', '#213130', '#304640', '#466351', '#62856a', '#95a47a'];
 
-function stand(img) {
-  // The case has fallen away, leaving the train mounted on a walnut foot.
-  img.poly([[10, 49], [20, 44], [50, 50], [40, 55]], P.wood[4]);
-  img.poly([[10, 49], [40, 55], [40, 62], [10, 56]], (x, y) => {
-    const row = y - Math.floor((x - 8) / 5);
-    return [brass[5], brass[2], P.wood[1], P.wood[3], P.wood[2], brass[3], brass[1]][row - 49];
+// An open walnut case with a recessed bronze face.
+function housing() {
+  const img = new Img(w, h);
+  const top = [[11, 23], [21, 16], [49, 23], [39, 30]];
+  img.poly(top, (x, y) => {
+    const row = y - Math.floor((x - 11) / 4) - 14;
+    const grain = noise(x / 10, row * 0.8, 7);
+    if (row === 7) return walnut[3];
+    return walnut[clamp(Math.round(5.3 + 3 * (grain - 0.5) - (x - 22) / 24), 3, 6)];
   });
-  img.poly([[40, 55], [50, 50], [50, 57], [40, 62]], (x, y) => {
-    const row = y - 55 + Math.ceil((x - 40) / 2);
-    return [brass[3], brass[1], P.wood[0], P.wood[1], P.wood[1], brass[2], ink][row];
+  img.poly([[39, 30], [49, 23], [49, 54], [39, 61]], (x, y) => {
+    const k = noise(x, y / 8, 42);
+    return walnut[x === 41 || x === 48 ? 1 : k > 0.7 ? 4 : k < 0.28 ? 2 : 3];
   });
-  for (const x of [12, 36]) {
-    const y = x === 12 ? 50 : 55;
-    img.rect(x, y, 3, 5, brass[2]).rect(x, y, 2, 4, brass[4]);
-    img.set(x, y, brass[6]);
-    img.set(x + 1, y + 2, ink);
+  for (const y of [30, 56]) {
+    img.line(39, y, 48, y - 6, walnut[1]);
+    img.line(39, y + 1, 48, y - 5, walnut[4]);
   }
-  img.poly([[12, 49], [19, 38], [42, 30], [47, 51], [39, 54]], patina[0]);
-  img.poly([[13, 49], [19, 38], [40, 38], [43, 49], [39, 53]], patina[2]);
-  img.line(14, 49, 38, 53, patina[4]);
-  img.line(38, 53, 43, 50, patina[1]);
-  img.poly([[31, 47], [37, 40], [42, 51], [39, 53]], patina[1]);
-  img.line(34, 48, 38, 51, patina[3]);
-  img.line(32, 48, 35, 51, patina[4]);
-  img.line(36, 47, 40, 50, patina[2]);
+  for (let u = 0; u < 28; u++) {
+    const x = 11 + u, y = 23 + Math.floor(u / 4);
+    for (let v = 0; v < 31; v++) {
+      const edge = Math.min(u, 27 - u, v, 30 - v);
+      const grain = noise(u / 5, v, 19);
+      let c = walnut[grain > 0.6 ? 5 : 4];
+      if (edge === 0) c = walnut[u === 0 || v === 0 ? 6 : 1];
+      if (edge === 2) c = walnut[u === 25 || v === 28 ? 5 : 1];
+      if (edge > 2) c = patina[v < 5 || u < 5 ? 0 : grain > 0.66 ? 2 : 1];
+      img.set(x, y + v, c);
+    }
+  }
+  // The corner strips wrap over the lid.
+  for (const [x, y] of [[13, 22], [36, 28]]) {
+    img.line(x, y, x + 8, y - 5, bronze[3]);
+    img.line(x, y - 1, x + 8, y - 6, bronze[5]);
+    img.set(x + 5, y - 4, bronze[2]);
+  }
+  for (const u of [0, 23]) {
+    for (const v of [0, 27]) {
+      for (let j = 0; j < 5; j++) {
+        const x = 11 + u + j, y = 23 + Math.floor((u + j) / 4) + v;
+        img.rect(x, y, 1, 2, bronze[4]);
+        img.set(x, y, bronze[v === 0 ? 6 : 5]);
+        if (u === 0 ? j < 2 : j > 2) img.rect(x, y + 2, 1, 2, bronze[3]);
+      }
+      img.set(u === 0 ? 12 : 37, (u === 0 ? 24 : 30) + v, bronze[1]);
+    }
+  }
+  // The little winding key comes out through the side plate.
+  img.ellipse(44, 42, 3, 4, bronze[0]).ellipse(44, 42, 2, 3, bronze[3]);
+  img.line(44, 42, 51, 45, bronze[1]).line(44, 41, 51, 44, bronze[5]);
+  for (const y of [42, 46]) {
+    img.ellipse(51, y, 2.2, 2.6, bronze[3]).ellipse(51, y, 1.1, 1.2, bronze[0]);
+    img.line(49, y - 2, 51, y - 2, bronze[5]);
+  }
+  img.rect(50, 43, 2, 2, bronze[4]);
+  return img;
 }
 
-// Both wheels advance four teeth per cycle. Matching the spoke spacing
-// to that step makes the train repeat with the moon, despite their different speeds.
-function wheel(img, cx, cy, r, teeth, phase) {
-  for (let y = -r; y <= r; y++) {
-    for (let x = -r; x <= r; x++) {
-      const u = x / 0.9;
-      const v = y - x * 0.18;
+// The wheel sits a pixel proud of the backing plate. Cut the gaps between
+// the spokes and the teeth before laying a shadow underneath it.
+function wheel(img, phase) {
+  for (let y = -11; y <= 11; y++) {
+    for (let x = -10; x <= 10; x++) {
+      const u = x / 0.91;
+      const v = y - x / 4;
       const d = Math.hypot(u, v);
       const a = Math.atan2(v, u) - phase;
-      if (d > r || (d > r - 1.5 && Math.cos(a * teeth) < 0)) continue;
-      const gap = d > 2 && d < r - 3 && Math.cos(a * (teeth === 8 ? 4 : 3)) < 0.58;
-      img.set(cx + x, cy + y, gap ? ink : tone(brass, 0.62 - (u + v) * 0.21 / r, x, y, 0));
+      if (d > 10.6 || (d > 9.2 && Math.cos(a * 16) < 0)) continue;
+      if (d > 2.3 && d < 7 && d * Math.abs(Math.sin(2 * a)) > 2.2) continue;
+      const k = 4 - (u + v) * 0.12 + (d < 7.8 && d >= 7 ? 0.8 : 0) - (d > 8.5 && d < 9.1 ? 1 : 0);
+      img.set(24 + x, 40 + y, bronze[0]);
+      img.set(24 + x, 39 + y, bronze[clamp(Math.round(k), 1, 6)]);
     }
   }
-  img.rect(cx - 1, cy - 1, 3, 3, brass[1]);
-  img.set(cx, cy, brass[6]);
+  img.ellipse(24.5, 39.5, 3, 3, bronze[1]);
+  img.ellipse(24, 39, 2, 2, bronze[4]).set(23, 38, bronze[6]);
+  img.set(24, 39, bronze[1]);
 }
 
-function dial(img, phase) {
-  const cx = 24;
-  const cy = 32;
-  // Turn the disc a little to show the spacing between the plates.
-  const point = (a, r) => [cx + 0.91 * r * Math.cos(a), cy + r * (Math.sin(a) + 0.18 * Math.cos(a))];
-  for (let y = -17; y <= 17; y++) {
-    for (let x = -15; x <= 15; x++) {
-      const u = x / 0.91;
-      const v = y - 0.18 * x;
-      const d = Math.hypot(u, v);
-      if (d > 16) continue;
-      const light = -(u + v) / 24;
-      const metal = (k) => tone(brass, k + 0.26 * light, x, y, 0);
-      let color;
-      if (d > 14.6) color = metal(0.76);
-      else if (d > 13.8) color = brass[2];
-      else if (d > 11.7) color = metal(0.59);
-      else if (d > 10.8) color = metal(0.76 - 0.45 * light);
-      else color = d > 9.4 ? patina[0] : tone(patina, 0.29 - light * 0.2, x, y, 0);
-      img.set(cx + x, cy + y, color);
-    }
-  }
-  for (let i = 0; i < 24; i++) {
-    const a = i * turn / 24;
-    if (i % 2) img.set(...point(a, 12.5), brass[2]);
-    else img.line(...point(a, 11.7), ...point(a, 13.5), brass[0]);
-  }
-  for (let i = 0; i < 12; i++) img.set(...point(i * turn / 12, 9.4), patina[4]);
-
-  // A silver moon on the long arm circles a gilt sun.
-  const a = phase - 0.84;
-  img.line(...point(a, -7), ...point(a, 8), brass[5]);
-  const [mx, my] = point(a, 8).map(Math.round);
-  img.ellipse(mx + 0.5, my + 0.5, 2.4, 2.4, patina[0]);
-  img.ellipse(mx + 0.5, my + 0.5, 2.1, 2.1, '#94bac9');
-  img.ellipse(mx, my, 1.5, 1.5, '#fffbe3');
-  for (let i = 0; i < 8; i++) img.line(cx, cy, ...point(i * turn / 8, i % 2 ? 5.3 : 6), brass[6]);
-  img.ball(cx + 0.5, cy + 0.5, 3.3, 3.3, brass, 0.15);
-}
-
+const casework = housing();
 function mechanism(phase) {
-  const img = new Img(w, h);
-  stand(img);
-  img.ellipse(31, 30, 15, 17, patina[1]);
-  img.ellipse(30, 30, 15, 17, patina[3]);
-  for (let i = 0; i < 20; i++) {
-    const a = i * turn / 20;
-    const x = 29 + 15.4 * Math.cos(a);
-    const y = 30 + 17.8 * Math.sin(a);
-    img.rect(x - 1, y - 1, 3, 3, patina[1]).rect(x - 1, y - 1, 2, 1, patina[4]);
-  }
-  img.ellipse(28, 31, 15, 17, ink);
-  img.ellipse(27.5, 31, 15, 16.8, (x, y) => tone(brass, 0.82 - (x - 28 + y - 14) / 42, x, y, 0));
-  img.ellipse(41, 26, 7, 8, ink);
-  img.ellipse(45, 40, 8, 9, ink);
-  wheel(img, 41, 26, 7, 8, -phase / 2);
-  wheel(img, 45, 40, 8, 12, phase / 3);
-  img.line(46, 40, 51, 36, brass[1]);
-  img.line(46, 39, 51, 35, brass[6]);
-  img.rect(50, 32, 6, 4, brass[2]).rect(51, 32, 4, 2, brass[4]);
-  img.line(51, 32, 53, 32, brass[6]);
-  img.ellipse(24.5, 32.5, 15.5, 17.5, ink);
-  dial(img, phase);
-  return img.outline(ink);
+  const img = casework.clone();
+  wheel(img, phase / 4 + 0.5);
+  // A smaller calendar dial in the lower corner turns once per quarter
+  // revolution of the four-spoked wheel.
+  img.ellipse(31, 51, 5, 5.5, bronze[0]);
+  img.ellipse(31, 51, 4.5, 5, (x, y) => patina[clamp(Math.round(4 - (x + y - 82) / 4), 2, 5)]);
+  img.ellipse(31, 51, 3, 3.5, patina[1]);
+  img.line(31, 51, 31 + Math.sin(phase - 0.7) * 3, 51 - Math.cos(phase - 0.7) * 3, bronze[6]);
+  img.set(31, 51, bronze[4]);
+  return img.outline(walnut[0]);
 }
 
 function idle(i) {
-  return softShadow(new Img(w, h), 32, 56, 23, 8).blit(mechanism(i * turn / cycle), 0, 0);
+  return softShadow(new Img(w, h), 32, 56, 22, 8).blit(mechanism(i * turn / cycle), 0, 0);
 }
 
 // The pond supplies the long ripples. Here only the foam touching the
