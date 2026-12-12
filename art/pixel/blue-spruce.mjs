@@ -226,8 +226,6 @@ const youngTrunk = [
   '12.310110',
   '...1.....',
 ];
-const cone = ['.110', '2430', '3510', '2320', '140.', '.2..'];
-const smallCone = ['.20', '341', '220', '.1.'];
 
 function stamp(img, rows, x, y, palette, light = 0, dir = 1) {
   rows.forEach((row, j) => {
@@ -309,44 +307,37 @@ const compact = [
   [tuft, 25, 9, 0], [shoot, 26, 7, -1, -1],
 ];
 
-// The dark interior sits behind the boughs. The leader and cones are stamped over them.
-// A cone can also name its branch's starting row and whether it lifts in the breeze.
+// The dark interior sits behind the boughs. The leader goes on last.
 export const spruces = {
   spruce: {
     needles: blue, ms: 240, boughs: full, leader: [crown, 24, 2],
     inside: [[27, 8], [34, 50], [38, 74], [26, 83], [13, 75], [19, 43]],
-    cones: [[cone, 12, 58, 0, 51, true], [smallCone, 16, 58, 0, 51, true], [cone, 37, 51, -1], [smallCone, 32, 29, 0, 26]],
   },
   spruce2: {
     needles: green, ms: 255, boughs: windswept, leader: [bent, 20, 3],
     inside: [[28, 7], [32, 39], [34, 69], [26, 84], [16, 72], [21, 63], [16, 53], [24, 35]],
-    cones: [[smallCone, 8, 60, 0, 53, true], [cone, 33, 75, -1]],
   },
   spruce3: {
     needles: blue, ms: 220, boughs: slender, leader: [spire, 30, 2],
     inside: [[33, 8], [37, 36], [32, 47], [28, 54], [36, 72], [24, 84], [14, 75], [25, 60], [28, 34]],
-    cones: [[cone, 22, 32, -1, 22, true], [smallCone, 19, 32, 0, 22, true], [smallCone, 37, 51, -1]],
   },
   spruceSmall: {
     needles: green, ms: 210, boughs: young, trunk: youngTrunk, leader: [crown, 20, 2],
     inside: [[24, 7], [35, 42], [37, 54], [24, 62], [12, 54], [16, 31]],
-    cones: [[smallCone, 12, 43, 0, 35, true], [smallCone, 31, 34, -1]],
   },
   spruceSmall2: {
     needles: olive, ms: 230, boughs: leaning, trunk: youngTrunk, leader: [crown, 20, 3],
     inside: [[25, 8], [29, 36], [26, 41], [34, 55], [23, 60], [16, 55], [23, 45], [14, 38], [21, 28]],
-    cones: [],
   },
   spruceSmall3: {
     needles: blue, ms: 195, boughs: compact, trunk: youngTrunk, leader: [spire, 22, 2],
     inside: [[25, 9], [35, 36], [38, 54], [24, 63], [9, 54], [17, 32]],
-    cones: [[smallCone, 31, 47, -1], [smallCone, 35, 46, -1]],
   },
 };
 
 const loose = new Set([fringe, sweep, spray, drape]);
 
-export function drawSpruce({ needles, boughs, trunk = matureTrunk, leader, inside, cones }, { w, h, pivot }, shadow, phase) {
+export function drawSpruce({ needles, boughs, trunk = matureTrunk, leader, inside }, { w, h, pivot }, shadow, phase) {
   const tree = new Img(w, h);
   const [x, y] = pivot;
   // The last two rows are roots spreading either side of the foot.
@@ -362,8 +353,5 @@ export function drawSpruce({ needles, boughs, trunk = matureTrunk, leader, insid
   }
   const [tip, tx, ty] = leader;
   stamp(tree, tip, tx + wind(ty), ty, needles);
-  for (const [shape, cx, cy, light = 0, branch = cy, lifts] of cones) {
-    stamp(tree, shape, cx + wind(branch), cy + (lifts ? lift(branch, 1) : 0), bark, light);
-  }
   return softShadow(new Img(w, h), ...shadow).blit(tree.outline(needles[0]), 0, 0);
 }

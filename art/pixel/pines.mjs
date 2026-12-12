@@ -51,7 +51,6 @@ const mature = {
       [-17, 94, 13, 0, 2], [-6, 98, 11, -1],
       [17, 104, 13, -1, -2], [7, 109, 11, 0], [-11, 114, 13, 0, 2], [0, 122, 14, 1, -2],
     ],
-    cones: [[-25, 70], [18, 73], [21, 72], [9, 74]],
   },
   forestTree2: {
     height: 131, width: 70, colors: teal, ms: 260,
@@ -72,7 +71,6 @@ const mature = {
       [-17, 95, 12, 0, 3], [-4, 97, 13, -1], [18, 101, 12, -1, -2],
       [-10, 108, 10, 0, 2], [6, 112, 13, 0, 1], [12, 119, 12, 1, -1],
     ],
-    cones: [[-23, 70], [-20, 71], [22, 96], [-12, 90]],
   },
   forestTree3: {
     height: 147, width: 94, colors: sage, ms: 275,
@@ -93,7 +91,6 @@ const mature = {
       [13, 106, 15, 0, -2], [4, 109, 9, -1], [-28, 119, 13, 0, 1],
       [18, 121, 12, -1, -3], [2, 126, 17, 0, -2], [-12, 134, 18, 1, -2],
     ],
-    cones: [[-32, 86], [29, 96], [32, 95], [8, 101], [-23, 114]],
   },
 };
 
@@ -113,7 +110,6 @@ const young = {
       [-6, 64, 11, -1], [15, 70, 12, -1, -1], [3, 76, 11, 0],
       [-11, 80, 11, 0, 2], [2, 91, 10, 1, -2],
     ],
-    cones: [[18, 44], [-20, 54]],
   },
   pineSmall2: {
     height: 93, width: 74, colors: sage, ms: 255,
@@ -129,7 +125,6 @@ const young = {
       [-23, 45, 10, -1, 2], [-13, 53, 12, 0], [20, 57, 12, -2, -2], [9, 63, 10, -1],
       [-10, 69, 13, 0, 1], [1, 76, 10, 0, 2], [14, 81, 13, 1, -2],
     ],
-    cones: [[-23, 40], [22, 52], [25, 51]],
   },
   pineSmall3: {
     height: 111, width: 58, colors: jade, ms: 210,
@@ -145,7 +140,6 @@ const young = {
       [-13, 44, 10, -1], [11, 56, 12, -2, -2], [1, 58, 9, -1], [-12, 66, 12, 0, 2],
       [-2, 72, 10, -1], [12, 76, 11, -1], [-9, 85, 11, 0], [4, 90, 11, -1, -2], [-4, 100, 9, 1],
     ],
-    cones: [[-14, 39], [12, 51]],
   },
 };
 
@@ -275,7 +269,7 @@ function needles([cx, z, r, sun, tilt = 0], seed, colors) {
 }
 
 function pineSpec(design) {
-  const { width: w, height: y, colors, ms, pads, cones, cords } = design;
+  const { width: w, height: y, colors, ms, pads, cords } = design;
   const x = w / 2, h = y + 9;
   const wood = timber(design);
   const sprays = pads?.map((p, i) => needles(p, i + y, colors));
@@ -285,15 +279,6 @@ function pineSpec(design) {
     const phase = 2 * Math.PI * f / frames;
     const wind = (a, b) => Math.round(1.8 * (b / y) ** 2 * Math.sin(phase - a / 45 + b / 23));
     for (const { pad, x: a, z } of sprays ?? []) tree.blit(pad, x + a + wind(a, z), y - z);
-    for (const [a, b] of cones ?? []) {
-      const cx = x + a + wind(a, b);
-      tree.ellipse(cx, y - b + 1, 2, 3, bark[2]);
-      tree.rect(cx - 1, y - b, 2, 2, bark[5]);
-      tree.set(cx - 1, y - b, bark[7]);
-      tree.set(cx, y - b + 2, bark[5]);
-      tree.set(cx + 1, y - b, bark[4]);
-      tree.set(cx - 1, y - b + 3, bark[3]);
-    }
     for (const [a, b, len] of cords ?? []) {
       for (let j = 0; j < len; j++) {
         const u = x + a + Math.round(Math.sin(phase + a / 10) * 1.7 * (j / len) ** 2);
