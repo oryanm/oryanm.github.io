@@ -1,4 +1,4 @@
-import { Img, P, clamp, hash, noise, selout, softShadow } from './draw.mjs';
+import { Img, clamp, hash, noise, selout, softShadow } from './draw.mjs';
 
 const w = 84, h = 56;
 const pivot = [42, 36];
@@ -7,33 +7,25 @@ const top = cy - 14;
 const timber = ['#201820', '#352124', '#563329', '#794531', '#9d603f', '#b97a4c', '#d39860', '#e7b679', '#ffda93', '#ffedb5'];
 const shade = (k) => timber[clamp(Math.round(k), 0, timber.length - 1)];
 
-// Two short sections of trunk. The ridges in the bark spread out where
-// the feet meet the ground and disappear into the shade beneath the slab.
+// Each cross log runs up to the right, under the slab. Paint towards
+// the viewer so the sawn face hides the near edge of the bark.
 function support(img, x, y) {
-  for (let j = -11; j <= 5; j++) {
-    const radius = 7 + Math.max(0, j + 2) * 0.42;
-    for (let i = -10; i <= 10; i++) {
-      const u = i / radius;
-      const ridge = noise(u * 7, j / 12, x);
-      if (u * u + (Math.max(0, j) / 5) ** 2 > 0.9 + ridge * 0.28) continue;
-      const shadeLine = j - i / 2;
-      const light = 2.6 - u * 1.7 + (ridge - 0.5) * 5 - Math.max(0, -shadeLine - 1) * 0.7;
-      img.set(x + i, y + j, shade(j >= 4 ? 1 : light));
+  for (let i = 10; i >= -12; i--) {
+    const axis = y - 5 - i / 2;
+    for (let j = -5; j <= 5; j++) {
+      const ridge = noise(i / 5, j, x);
+      const light = 4.5 - 0.43 * j - (i + 12) * 0.19;
+      img.set(x + i, axis + j, shade(light + (ridge - 0.5) * 3.2));
     }
   }
-  for (const i of [-6, 0, 5]) {
-    const foot = x + i, base = y + (i ? 3 : 5);
-    const s = i < 0 ? -1 : 1;
-    img.line(foot + s, base, foot + s * 3, base, timber[0]);
-    img.line(foot, base - 4, foot + s * 2, base - 1, timber[2]);
-    img.line(foot - 1, base - 4, foot + s * 2 - 1, base - 1, timber[i < 0 ? 5 : 3]);
-  }
-  // A little moss in the crevices where the bark meets the soil.
-  for (const i of x < cx ? [-5, -3, 4] : [-5, -4, 5]) {
-    const base = y + (Math.abs(i) > 5 ? 2 : 3);
-    img.rect(x + i - 1, base, 3, 1, P.forestFloor[1]);
-    img.rect(x + i - 1, base - 1, 2, 1, P.leaf[i < 0 ? 5 : 3]);
-    img.set(x + i, base - 2, P.leaf[i < 0 ? 6 : 4]);
+  for (let j = -5; j <= 5; j++) {
+    for (let i = -4; i <= 4; i++) {
+      const r = Math.hypot(i / 3.8, (j - i * 0.3) / 4.6);
+      if (r > 1.08) continue;
+      const light = 5.8 - (i + j) * 0.19;
+      const ring = Math.sin(r * 10 + x) * 0.64;
+      img.set(x - 12 + i, y + 1 + j, shade(r > 0.89 ? light - 2 : light + ring));
+    }
   }
 }
 
@@ -92,9 +84,9 @@ function draw() {
   const out = new Img(w, h);
   const body = new Img(w, h);
   for (let i = -16; i <= 16; i += 8) softShadow(out, cx + i, cy + i / 2, 10, 4, 0.85);
-  for (const i of [-21, 21]) {
+  for (const i of [-18, 18]) {
     const x = cx + i, y = Math.round(cy + i / 2);
-    softShadow(out, x, y + 1, 12, 6, 1.4);
+    for (const d of [-10, -4, 2, 7]) softShadow(out, x + d, y - d / 2, 7, 4, 1.3);
     support(body, x, y);
   }
   slab(body);

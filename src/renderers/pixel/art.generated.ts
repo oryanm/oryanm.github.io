@@ -550,10 +550,10 @@ export const art: ArtSet = {
       "x": 42,
       "y": 36
     },
-    "hull": "polygon(18px 2px, 18px 4px, 14px 4px, 14px 6px, 10px 6px, 10px 8px, 6px 8px, 6px 10px, 5px 10px, 5px 16px, 6px 16px, 6px 18px, 10px 18px, 10px 20px, 13px 20px, 13px 26px, 12px 26px, 12px 28px, 11px 28px, 11px 30px, 12px 30px, 12px 32px, 20px 32px, 20px 34px, 41px 34px, 41px 36px, 45px 36px, 45px 38px, 51px 38px, 51px 40px, 55px 40px, 55px 44px, 56px 44px, 56px 46px, 54px 46px, 54px 48px, 53px 48px, 53px 52px, 57px 52px, 57px 54px, 69px 54px, 69px 52px, 73px 52px, 73px 48px, 72px 48px, 72px 46px, 74px 46px, 74px 44px, 77px 44px, 77px 42px, 79px 42px, 79px 34px, 78px 34px, 78px 32px, 75px 32px, 75px 30px, 73px 30px, 73px 28px, 66px 28px, 66px 26px, 63px 26px, 63px 24px, 59px 24px, 59px 22px, 54px 22px, 54px 20px, 50px 20px, 50px 18px, 47px 18px, 47px 16px, 44px 16px, 44px 14px, 38px 14px, 38px 12px, 35px 12px, 35px 10px, 31px 10px, 31px 8px, 28px 8px, 28px 6px, 22px 6px, 22px 4px, 20px 4px, 20px 2px)",
+    "hull": "polygon(18px 2px, 18px 4px, 14px 4px, 14px 6px, 10px 6px, 10px 8px, 6px 8px, 6px 10px, 5px 10px, 5px 16px, 6px 16px, 6px 18px, 10px 18px, 10px 20px, 14px 20px, 14px 22px, 9px 22px, 9px 24px, 8px 24px, 8px 26px, 7px 26px, 7px 28px, 8px 28px, 8px 32px, 10px 32px, 10px 34px, 12px 34px, 12px 36px, 45px 36px, 45px 38px, 50px 38px, 50px 40px, 45px 40px, 45px 42px, 44px 42px, 44px 44px, 43px 44px, 43px 46px, 44px 46px, 44px 50px, 46px 50px, 46px 52px, 48px 52px, 48px 54px, 50px 54px, 50px 52px, 54px 52px, 54px 50px, 58px 50px, 58px 48px, 70px 48px, 70px 46px, 74px 46px, 74px 44px, 77px 44px, 77px 42px, 79px 42px, 79px 34px, 78px 34px, 78px 32px, 75px 32px, 75px 30px, 73px 30px, 73px 28px, 66px 28px, 66px 26px, 63px 26px, 63px 24px, 59px 24px, 59px 22px, 54px 22px, 54px 20px, 50px 20px, 50px 18px, 47px 18px, 47px 16px, 44px 16px, 44px 14px, 38px 14px, 38px 12px, 35px 12px, 35px 10px, 31px 10px, 31px 8px, 28px 8px, 28px 6px, 22px 6px, 22px 4px, 20px 4px, 20px 2px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/log-idle.png?v=e1fc24c8",
+        "url": "/art/pixel/log-idle.png?v=dcf94a36",
         "frames": 1,
         "frameMs": 1000,
         "loop": true
