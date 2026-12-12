@@ -668,12 +668,12 @@ export const extras = {
       "x": 27,
       "y": 93
     },
-    "hull": "polygon(27px 0px, 27px 4px, 25px 4px, 25px 6px, 26px 6px, 26px 8px, 25px 8px, 25px 12px, 23px 12px, 23px 14px, 22px 14px, 22px 16px, 23px 16px, 23px 20px, 19px 20px, 19px 22px, 17px 22px, 17px 24px, 16px 24px, 16px 28px, 17px 28px, 17px 30px, 20px 30px, 20px 32px, 18px 32px, 18px 34px, 15px 34px, 15px 36px, 13px 36px, 13px 38px, 14px 38px, 14px 40px, 12px 40px, 12px 42px, 11px 42px, 11px 46px, 14px 46px, 14px 48px, 13px 48px, 13px 50px, 9px 50px, 9px 52px, 7px 52px, 7px 54px, 5px 54px, 5px 60px, 8px 60px, 8px 62px, 11px 62px, 11px 64px, 8px 64px, 8px 66px, 6px 66px, 6px 68px, 4px 68px, 4px 70px, 3px 70px, 3px 74px, 2px 74px, 2px 78px, 3px 78px, 3px 80px, 5px 80px, 5px 82px, 6px 82px, 6px 86px, 7px 86px, 7px 88px, 11px 88px, 11px 90px, 14px 90px, 14px 92px, 25px 92px, 25px 96px, 29px 96px, 29px 92px, 36px 92px, 36px 90px, 41px 90px, 41px 88px, 43px 88px, 43px 86px, 44px 86px, 44px 84px, 47px 84px, 47px 80px, 48px 80px, 48px 74px, 45px 74px, 45px 70px, 44px 70px, 44px 68px, 43px 68px, 43px 66px, 45px 66px, 45px 64px, 46px 64px, 46px 58px, 45px 58px, 45px 56px, 42px 56px, 42px 54px, 41px 54px, 41px 52px, 43px 52px, 43px 50px, 45px 50px, 45px 44px, 44px 44px, 44px 42px, 43px 42px, 43px 40px, 41px 40px, 41px 36px, 42px 36px, 42px 32px, 43px 32px, 43px 28px, 40px 28px, 40px 26px, 37px 26px, 37px 24px, 38px 24px, 38px 22px, 37px 22px, 37px 20px, 38px 20px, 38px 18px, 39px 18px, 39px 16px, 38px 16px, 38px 14px, 35px 14px, 35px 10px, 34px 10px, 34px 6px, 33px 6px, 33px 4px, 34px 4px, 34px 2px, 33px 2px, 33px 0px)",
+    "hull": "polygon(27px 0px, 27px 2px, 25px 2px, 25px 4px, 24px 4px, 24px 6px, 23px 6px, 23px 8px, 22px 8px, 22px 10px, 21px 10px, 21px 12px, 19px 12px, 19px 18px, 18px 18px, 18px 20px, 17px 20px, 17px 26px, 15px 26px, 15px 28px, 14px 28px, 14px 30px, 13px 30px, 13px 36px, 15px 36px, 15px 38px, 12px 38px, 12px 40px, 11px 40px, 11px 44px, 12px 44px, 12px 46px, 10px 46px, 10px 50px, 11px 50px, 11px 52px, 9px 52px, 9px 54px, 8px 54px, 8px 56px, 7px 56px, 7px 62px, 6px 62px, 6px 64px, 5px 64px, 5px 70px, 3px 70px, 3px 72px, 2px 72px, 2px 76px, 3px 76px, 3px 80px, 4px 80px, 4px 82px, 5px 82px, 5px 86px, 6px 86px, 6px 88px, 23px 88px, 23px 90px, 21px 90px, 21px 92px, 19px 92px, 19px 94px, 20px 94px, 20px 96px, 33px 96px, 33px 94px, 34px 94px, 34px 92px, 32px 92px, 32px 90px, 30px 90px, 30px 86px, 40px 86px, 40px 84px, 42px 84px, 42px 78px, 45px 78px, 45px 76px, 47px 76px, 47px 74px, 48px 74px, 48px 72px, 47px 72px, 47px 70px, 46px 70px, 46px 66px, 47px 66px, 47px 62px, 46px 62px, 46px 60px, 44px 60px, 44px 58px, 46px 58px, 46px 54px, 45px 54px, 45px 50px, 46px 50px, 46px 48px, 43px 48px, 43px 46px, 40px 46px, 40px 42px, 41px 42px, 41px 34px, 40px 34px, 40px 32px, 41px 32px, 41px 30px, 40px 30px, 40px 28px, 37px 28px, 37px 22px, 38px 22px, 38px 20px, 39px 20px, 39px 14px, 37px 14px, 37px 12px, 36px 12px, 36px 10px, 35px 10px, 35px 4px, 33px 4px, 33px 2px, 32px 2px, 32px 0px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/spruce-idle.png?v=f6030519",
-        "frames": 4,
-        "frameMs": 380,
+        "url": "/art/pixel/spruce-idle.png?v=fc210875",
+        "frames": 12,
+        "frameMs": 240,
         "loop": true
       }
     }
@@ -1553,11 +1553,11 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 export const backdrop = {
   "ground": "/art/pixel/ground.png?v=abda242e",
   "groundSnow": "/art/pixel/ground-snow.png?v=96e825f6",
-  "backWood": "/art/pixel/back-wood.png?v=a16faf5a",
-  "frontWood": "/art/pixel/front-wood.png?v=64af0059",
+  "backWood": "/art/pixel/back-wood.png?v=b595f031",
+  "frontWood": "/art/pixel/front-wood.png?v=b9d9cc32",
   "woodFloor": "/art/pixel/wood-floor.png?v=e5bce88a",
   "woodFloorSnow": "/art/pixel/wood-floor-snow.png?v=b1ee8c4b",
-  "woodTrees": "/art/pixel/wood-trees.png?v=b0837a87",
+  "woodTrees": "/art/pixel/wood-trees.png?v=35bcc245",
   "clouds": "/art/pixel/clouds.png?v=987b6d57",
   "fog": "/art/pixel/fog.png?v=b08c1a2d"
 } as const;

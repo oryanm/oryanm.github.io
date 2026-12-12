@@ -2,6 +2,7 @@ import { Img, P, amphora, box, clamp, column, compose, hash, iso, leaves, limb, 
 import { darker } from '../../scripts/pixel/lib.mjs';
 import { fromStrips, hasStrip } from './strips.mjs';
 import { tiles } from './tileset.mjs';
+import { blueSpruce } from './blue-spruce.mjs';
 
 // ---------- walls ----------
 
@@ -576,9 +577,8 @@ function basketFrame() {
 const frames = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 const still = (draw) => ({ idle: frames(1, 1000, draw) });
 
-// The forest's trees. Each is a finished strip on its tileset piece's frame, and may have more pictures, `<name>2`
-// and `<name>3`, to vary the wood. A picture joins the forest only once its strip is in art/sprites, so a missing
-// one never puts the tileset's tree back.
+// Each tree uses its tileset piece's frame. The first spruce is drawn here. The other trees come from strips,
+// including the extra pictures `<name>2` and `<name>3` when present in art/sprites.
 const TREES = tiles && {
   forestTree: [tiles.pine[0], 340, [35, 135, 16, 5]],
   pineSmall: [tiles.pine[1], 300, [29, 104, 12, 3.9]],
@@ -589,7 +589,14 @@ const TREES = tiles && {
 };
 const pictures = (name) => [name, ...[2, 3].map((i) => `${name}${i}`).filter((n) => hasStrip(n))];
 const trees = Object.entries(TREES ?? {}).flatMap(([name, [tile, ms, shadow, sway]]) =>
-  pictures(name).map((n) => [n, fromStrips(n, tilePlant(tile, ms, sway), { idle: { shadow } })]),
+  pictures(name).map((n) => {
+    const spec = tilePlant(tile, ms, sway);
+    if (n === 'spruce') {
+      const idle = frames(12, 240, (i, count) => blueSpruce(spec, shadow, (i / count) * 2 * Math.PI));
+      return [n, { ...spec, clips: { idle } }];
+    }
+    return [n, fromStrips(n, spec, { idle: { shadow } })];
+  }),
 );
 // The clearing's shrubs, finished strips on their tileset piece's frame, each with its shadow under the foot.
 const SHRUBS = tiles && {
