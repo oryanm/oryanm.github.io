@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { decodePNG } from '../../scripts/pixel/lib.mjs';
 import { Img, P, box, fromIso, fx, hash, iso, leaves, limb, noise, selout, shear, softShadow, tone, wave } from './draw.mjs';
+import { POND, pond } from './pond.mjs';
 import { fromStrips } from './strips.mjs';
 
 const clip = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
@@ -190,88 +191,6 @@ function cutTreeHouse() {
     return img;
   };
   return { w: W, h: H, pivot: [pv.x, pv.y], flat: false, clips: { idle: clip(6, 320, (i, n) => frame(i, n, false)), sway: clip(6, 140, (i, n) => frame(i, n, true), false) } };
-}
-
-// Foam strokes on dark water: short light dashes on a jittered grid, drifting right as the frames advance.
-function foamStroke(x, y, f, n) {
-  const gx = Math.floor(x / 15);
-  const gy = Math.floor(y / 5);
-  if (hash(gx, gy, 6) > 0.55) return null;
-  const sx = gx * 15 + ((Math.floor(hash(gx, gy, 3) * 10) + Math.floor((f / n) * 15)) % 15);
-  const len = 2 + Math.floor(hash(gx, gy, 4) * 5);
-  const sy = gy * 5 + Math.floor(hash(gx, gy, 5) * 4);
-  return y === sy && x >= sx && x < sx + len ? (hash(gx, gy, 7) < 0.3 ? P.foam : P.foamSoft) : null;
-}
-
-// ---------- pond: a stone rim, dark water with foam strokes drifting, lilies, reeds, a koi ----------
-function pond(f, n, ripple) {
-  const W = 168;
-  const H = 108;
-  const cx = 84;
-  const cy = 56;
-  const img = new Img(W, H);
-  const at = (x, y) => {
-    const { u, v } = fromIso(x + 0.5 - cx, y + 0.5 - cy);
-    return { u, v, e: Math.hypot(u / 1.6, v / 1.4) };
-  };
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const { u, v, e } = at(x, y);
-      if (e < 0.93) {
-        const near = Math.max(0, (y - cy) / 40);
-        let t = 0.5 - (1 - e) * 0.35 + (e > 0.82 && y < cy ? 0.18 : 0) - (e > 0.8 && y > cy ? 0.22 : 0) + near * 0.05;
-        let c = foamStroke(x, y, f, n) ?? tone(P.water, t, x, y, 0.5);
-        if (e > 0.88 && hash(x, y + f, 8) < 0.35) c = P.foamSoft;
-        if (ripple) {
-          const ring = 0.1 + (f / n) * 0.85;
-          if (Math.abs(e - ring) < 0.025 || Math.abs(e - ring + 0.22) < 0.02) c = (x + y) % 3 ? P.foam : P.foamSoft;
-        }
-        img.set(x, y, c);
-      } else if (e < 1.12) {
-        const ang = Math.atan2(v, u);
-        const outer = e > 1.03;
-        const k = (ang / (2 * Math.PI)) * 30 + (outer ? 0.5 : 0);
-        const cell = Math.floor(k);
-        const g = frac(k);
-        const sd = Math.cos(ang - 0.4);
-        if (g < 0.1 || g > 0.94) img.set(x, y, P.stone[0]);
-        else {
-          const rim = (outer ? e > 1.09 : e < 0.96) ? -0.18 : 0;
-          img.set(x, y, tone(P.stone, 0.5 + hash(cell, outer ? 1 : 0, 3) * 0.2 - sd * 0.15 + (g < 0.3 ? 0.12 : g > 0.75 ? -0.12 : 0) + rim, x, y));
-        }
-      }
-    }
-  const pads = [[-0.65, -0.1, 0], [0.55, 0.5, 1], [0.25, -0.75, 2], [-0.2, 0.75, 3], [0.9, -0.2, 4]];
-  pads.forEach(([u, v, k]) => {
-    const p = iso(u, v);
-    const px = cx + p.x;
-    const py = cy + p.y + ((f + k) % n < n / 2 ? 0 : 1);
-    img.ellipse(px, py, 8, 3.6, (x, y) => tone(P.lily, 0.7 - (x - px) / 18 - (y - py) / 10, x, y));
-    img.line(px + 2, py, px + 7, py - 1, P.water[2]);
-    img.line(px + 2, py + 1, px + 6, py + 2, P.water[2]);
-    if (k === 1 || k === 4) {
-      img.rect(px - 2, py - 3, 4, 2, P.flowers[4]);
-      img.rect(px - 1, py - 4, 2, 1, P.flowers[5]);
-      img.set(px, py - 3, P.gold[2]);
-    }
-  });
-  if (!ripple) {
-    const a = (f / n) * Math.PI * 2;
-    const fish = iso(Math.cos(a) * 0.7, Math.sin(a) * 0.55);
-    const dir = Math.cos(a + Math.PI / 2) - Math.sin(a + Math.PI / 2) > 0 ? 1 : -1;
-    for (let k = 0; k < 6; k++) img.set(cx + fish.x - k * dir, cy + fish.y + (k > 3 ? (f % 2) : 0), k === 1 || k === 4 ? P.foam : P.flowers[1]);
-  }
-  const reeds = [[-48, -22], [-44, -24], [-40, -25], [-36, -26], [30, -24], [34, -23], [38, -21], [-54, -16], [42, -19]];
-  reeds.forEach(([dx, dy], i) => {
-    const h = 14 + (i % 3) * 4;
-    const s = wave(f + i, n) * 1.5;
-    for (let k = 0; k < h; k++) {
-      const x = cx + dx + Math.round(s * (k / h) ** 2);
-      img.set(x, cy + dy - k, tone(P.laurel, 0.3 + (k / h) * 0.5 + (i % 2) * 0.1, x, k));
-    }
-    if (i % 2 === 0) img.rect(cx + dx + Math.round(s), cy + dy - h - 4, 2, 5, (x, y) => (x === cx + dx + Math.round(s) ? P.bark[4] : P.bark[2]));
-  });
-  return img;
 }
 
 // ---------- hammock: a striped cloth slung between two forest pines, lying along v ----------
@@ -728,11 +647,10 @@ function thick(img, [x0, y0], [x1, y1], w, c) {
 }
 
 export const features = {
-  // the cut stone ring matches the drawn one; it has no reeds, and the ground paints the bank round it
-  pond: fromStrips('pond', {
-    w: 168, h: 108, pivot: [84, 56], flat: true,
-    clips: { idle: clip(8, 220, (i, n) => pond(i, n, false)), ripple: clip(6, 130, (i, n) => pond(i, n, true), false) },
-  }),
+  pond: {
+    ...POND, flat: true,
+    clips: { idle: clip(16, 180, (i, n) => pond(i, n, false)), ripple: clip(16, 100, (i, n) => pond(i, n, true), false) },
+  },
   // the man lies in the cloth at full size; its trees are parts that sort at their own feet
   hammock: fromStrips('hammock', {
     ...HAMMOCK, flat: false,
