@@ -1,6 +1,10 @@
 import { Img, P, box, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
 import { amphora } from './amphora.mjs';
+import { basket } from './basket.mjs';
 import { bench } from './bench.mjs';
+import { bush } from './bush.mjs';
+import { bushLow } from './bush-low.mjs';
+import { bushSmall } from './bush-small.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
 import { fromStrips } from './strips.mjs';
@@ -201,24 +205,6 @@ function crateFrame() {
   });
 }
 
-function basketFrame() {
-  return compose(34, 36, {
-    shadow: [19, 31, 13, 4],
-    body(img) {
-      const scrolls = [[11, 12, 0.35], [17, 9, 0.5], [22, 13, 0.25]];
-      for (const [x, y] of scrolls) {
-        img.rect(x - 2, y, 5, 12, (xx, yy) => tone(P.paper, 0.85 - (xx - x + 2) * 0.15, xx, yy));
-        img.ellipse(x, y, 2.5, 1.4, P.paper[3]);
-        img.set(x, y, P.paper[1]);
-        img.rect(x - 2, y + 5, 5, 1, P.cloth[2]);
-      }
-      img.fill(4, 16, 30, 32, (x, y) => Math.abs(x + 0.5 - 17) <= 13 - (y - 16) * 0.2, (x, y) => tone(P.sand, ((x + y) % 4 < 2 ? 0.7 : 0.45) - (x - 4) / 60 - (y - 16) * 0.02, x, y));
-      img.ellipse(17, 16, 13, 3.5, (x, y) => (y < 16 ? P.sand[1] : P.sand[3]));
-      img.ellipse(17, 16, 10, 2.2, P.soil[3]);
-    },
-  });
-}
-
 const frames = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 const still = (draw) => ({ idle: frames(1, 1000, draw) });
 
@@ -230,11 +216,9 @@ const spruceTrees = tiles && Object.entries(spruces).map(([name, design]) => {
   const idle = frames(12, design.ms, (i, count) => drawSpruce(design, spec, shadow, (i / count) * 2 * Math.PI));
   return [name, { ...spec, clips: { idle } }];
 });
-// The clearing's shrubs, finished strips on their tileset piece's frame, each with its shadow under the foot.
+// The clearing's other shrubs, finished strips on their tileset piece's frame, each with its shadow under the foot. The
+// bush, the low bush and the small bush are drawn in bush.mjs, bush-low.mjs and bush-small.mjs, each with its own shadow.
 const SHRUBS = tiles && {
-  bush: [tiles.bush[2], 320, [30.5, 44, 24, 5], 0.8],
-  bushLow: [tiles.bush[1], 340, [30.5, 36, 24, 5], 0.8],
-  bushSmall: [tiles.bush[0], 300, [18.5, 21, 14, 3.5], 0.6],
   flowerBush: [tiles.flowerBush[1], 320, [30, 39, 23, 5], 0.8],
   fern: [tiles.flowerBush[0], 300, [23.5, 24, 14, 3.5], 0.6],
 };
@@ -243,13 +227,16 @@ const shrubs = Object.entries(SHRUBS ?? {}).map(([name, [tile, ms, shadow, sway]
 // 23 is a dead snag and one in 57 an oak.
 const WOOD = [['oak', 2], ['forestTree', 33], ['snag', 5], ['pineSmall', 21], ['spruce', 33], ['spruceSmall', 21]];
 
-// What grows round the camp: the forest and tileset shrubs when the sheets are there, painted spruces, laurels and olives
-// when they are not. `forestTree` is the contract's tree; the rest join `extras`.
+// What grows round the camp: the forest, the three drawn bushes and the tileset shrubs when the sheets are there, painted
+// spruces, laurels and olives when they are not. `forestTree` is the contract's tree; the rest join `extras`.
 const wilds = tiles
   ? {
       ...pines,
       ...Object.fromEntries(spruceTrees),
       ...Object.fromEntries(Object.entries(oaks).map(([name, design]) => [name, oakSpec(design)])),
+      bush,
+      bushLow,
+      bushSmall,
       ...Object.fromEntries(shrubs),
     }
   : {
@@ -294,5 +281,5 @@ export const extras = {
   amphora,
   urn,
   crate: fromStrips('crate', { w: 40, h: 40, pivot: [20, 35], clips: still(crateFrame) }, { idle: { shadow: [22, 35, 16, 5] } }),
-  basket: fromStrips('basket', { w: 34, h: 36, pivot: [17, 31], clips: still(basketFrame) }, { idle: { shadow: [19, 31, 13, 4] } }),
+  basket,
 };
