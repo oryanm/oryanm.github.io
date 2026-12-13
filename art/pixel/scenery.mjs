@@ -6,6 +6,7 @@ import { pines } from './pines.mjs';
 import { fromStrips } from './strips.mjs';
 import { statue, statueLyre, statueOwl } from './statues.mjs';
 import { tiles } from './tileset.mjs';
+import { urn } from './urn.mjs';
 import { walls } from './walls-arches.mjs';
 import { oaks, oakSpec } from './oaks.mjs';
 import { drawSpruce, spruces } from './blue-spruce.mjs';
@@ -185,24 +186,6 @@ function laurelFrame(f, n) {
 
 // ---------- ornaments and clutter ----------
 
-function urnFrame(f, n) {
-  return compose(36, 50, {
-    shadow: [21, 46, 14, 4],
-    body(img) {
-      box(img, 18, 46, 0.18, 0.18, 10, {
-        top: P.marble[4],
-        left: (x, y) => tone(P.marble, 0.75, x, y),
-        right: (x, y) => tone(P.marble, 0.35, x, y),
-      });
-      img.fill(6, 22, 30, 36, (x, y) => ((x + 0.5 - 18) / 11) ** 2 + ((y + 0.5 - 24) / 12) ** 2 <= 1 && y >= 24, (x, y) => tone(P.bronze, 0.75 - (x - 7) / 26 - (y - 24) * 0.02, x, y));
-      img.rect(15, 35, 6, 2, P.bronze[2]);
-      img.rect(5, 23, 26, 2, (x) => (x < 20 ? P.bronze[5] : P.bronze[3]));
-      img.rect(8, 27, 20, 1, P.verdigris[2]);
-      leaves(img, 18 + Math.round(wave(f, n) * 0.6), 16, 13, 8, P.laurel, 90, { blob: 3 });
-    },
-  });
-}
-
 function crateFrame() {
   return compose(40, 40, {
     shadow: [22, 35, 16, 5],
@@ -309,7 +292,7 @@ export const extras = {
   statueLyre,
   statueOwl,
   amphora,
-  urn: fromStrips('urn', { w: 36, h: 50, pivot: [18, 46], clips: { idle: frames(4, 380, urnFrame) } }, { idle: { shadow: [21, 46, 11, 4] } }),
+  urn,
   crate: fromStrips('crate', { w: 40, h: 40, pivot: [20, 35], clips: still(crateFrame) }, { idle: { shadow: [22, 35, 16, 5] } }),
   basket: fromStrips('basket', { w: 34, h: 36, pivot: [17, 31], clips: still(basketFrame) }, { idle: { shadow: [19, 31, 13, 4] } }),
 };

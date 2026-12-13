@@ -1111,10 +1111,10 @@ export const extras = {
       "x": 18,
       "y": 46
     },
-    "hull": "polygon(15px 8px, 15px 10px, 11px 10px, 11px 12px, 7px 12px, 7px 14px, 6px 14px, 6px 16px, 5px 16px, 5px 18px, 4px 18px, 4px 26px, 8px 26px, 8px 28px, 9px 28px, 9px 30px, 10px 30px, 10px 32px, 11px 32px, 11px 34px, 12px 34px, 12px 36px, 13px 36px, 13px 38px, 9px 38px, 9px 40px, 8px 40px, 8px 46px, 9px 46px, 9px 48px, 14px 48px, 14px 50px, 23px 50px, 23px 48px, 26px 48px, 26px 46px, 27px 46px, 27px 44px, 28px 44px, 28px 40px, 27px 40px, 27px 38px, 23px 38px, 23px 36px, 24px 36px, 24px 34px, 25px 34px, 25px 32px, 26px 32px, 26px 30px, 27px 30px, 27px 26px, 32px 26px, 32px 22px, 33px 22px, 33px 18px, 32px 18px, 32px 16px, 31px 16px, 31px 14px, 29px 14px, 29px 12px, 26px 12px, 26px 10px, 23px 10px, 23px 8px)",
+    "hull": "polygon(16px 2px, 16px 4px, 8px 4px, 8px 8px, 6px 8px, 6px 10px, 2px 10px, 2px 12px, 1px 12px, 1px 14px, 2px 14px, 2px 16px, 3px 16px, 3px 18px, 2px 18px, 2px 20px, 5px 20px, 5px 26px, 6px 26px, 6px 28px, 8px 28px, 8px 30px, 9px 30px, 9px 32px, 10px 32px, 10px 34px, 13px 34px, 13px 36px, 14px 36px, 14px 38px, 12px 38px, 12px 40px, 10px 40px, 10px 46px, 12px 46px, 12px 48px, 24px 48px, 24px 46px, 26px 46px, 26px 40px, 24px 40px, 24px 38px, 22px 38px, 22px 36px, 23px 36px, 23px 34px, 26px 34px, 26px 32px, 27px 32px, 27px 30px, 29px 30px, 29px 28px, 30px 28px, 30px 26px, 31px 26px, 31px 20px, 34px 20px, 34px 16px, 32px 16px, 32px 14px, 35px 14px, 35px 10px, 33px 10px, 33px 8px, 30px 8px, 30px 4px, 21px 4px, 21px 2px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/urn-idle.png?v=7df9b9d0",
+        "url": "/art/pixel/urn-idle.png?v=d2d45200",
         "frames": 4,
         "frameMs": 380,
         "loop": true
