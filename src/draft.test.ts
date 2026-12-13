@@ -20,6 +20,13 @@ describe('draft', () => {
     expect(decodePNG(readFileSync(out)).w).toBeLessThanOrEqual(1600);
   });
 
+  it('renders only the clip that --clip names', () => {
+    const run = draft(join(root, 'art/pixel/papers.mjs'), '--clip', 'singe', '--out', join(tmp, 'singe.png'));
+    expect(run.status).toBe(0);
+    expect(run.stdout.split('\n').filter((l) => l.startsWith('papers.')).map((l) => l.split(' ')[0])).toEqual(['papers.singe']);
+    expect(draft(join(root, 'art/pixel/papers.mjs'), '--clip', 'nope', '--out', join(tmp, 'nope.png')).stdout).toContain('no clip nope');
+  });
+
   it('fails a frame that touches its edge and names the side', () => {
     const mod = join(tmp, 'edge.mjs');
     writeFileSync(

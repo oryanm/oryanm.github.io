@@ -1,10 +1,11 @@
-// Usage: node scripts/pixel/draft.mjs <module> [exportName] [--ref <module> [exportName]] [--out <png>]
+// Usage: node scripts/pixel/draft.mjs <module> [exportName] [--clip <name>] [--ref <module> [exportName]] [--out <png>]
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Img, encodePNG } from './lib.mjs';
 
 const MAX_W = 1600;
+const MAX_H = 1600;
 const PAD = 8;
 const GAP = 4;
 const TEXT = 2;
@@ -18,16 +19,17 @@ const FONT = Object.fromEntries(
     .map((g) => [g[0], [...g.slice(1)].map(Number)]),
 );
 
-const args = { main: [], ref: [], out: null };
+const args = { main: [], ref: [], out: null, clip: null };
 let into = args.main;
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
   if (a === '--ref') into = args.ref;
   else if (a === '--out') args.out = process.argv[++i];
+  else if (a === '--clip') args.clip = process.argv[++i];
   else into.push(a);
 }
-if (args.main.length < 1 || args.main.length > 2 || args.ref.length > 2 || (into === args.ref && !args.ref.length)) {
-  console.error('usage: node scripts/pixel/draft.mjs <module> [exportName] [--ref <module> [exportName]] [--out <png>]');
+if (args.main.length < 1 || args.main.length > 2 || args.ref.length > 2 || (into === args.ref && !args.ref.length) || args.clip === undefined) {
+  console.error('usage: node scripts/pixel/draft.mjs <module> [exportName] [--clip <name>] [--ref <module> [exportName]] [--out <png>]');
   process.exit(1);
 }
 
@@ -47,7 +49,10 @@ async function load([file, only], ref) {
 }
 
 function render({ name, ref, asset }) {
-  return Object.entries(asset.clips).map(([clip, spec]) => {
+  const all = Object.entries(asset.clips);
+  const match = all.filter(([clip]) => clip === args.clip);
+  const picked = ref ? (match.length ? match : all).slice(0, 1) : args.clip ? match : all;
+  return picked.map(([clip, spec]) => {
     const id = `${name}.${clip}`;
     const fails = [];
     const frames = Array.from({ length: spec.frames }, (_, i) => {
@@ -134,8 +139,7 @@ function cells(img, { asset, frames }, g, s, top, pivot) {
   });
 }
 
-function sheet(clips) {
-  const s = [4, 3, 2].find((s) => clips.every((c) => fit(c.frames.length, c.asset.w * s) === c.frames.length)) ?? 1;
+function sheet(clips, s) {
   const rows = clips.map((c) => {
     const { w, h } = c.asset;
     const label = `${c.ref ? 'ref ' : ''}${c.name} ${c.clip} ${c.frames.length}f ${c.spec.ms}ms ${c.spec.loop ? 'loop' : 'once'} ${w}×${h}`;
@@ -164,10 +168,17 @@ try {
   process.exit(1);
 }
 const clips = entries.flatMap(render);
+if (args.clip && !clips.some((c) => !c.ref)) {
+  console.log(`FAIL\nno clip ${args.clip}`);
+  process.exit(1);
+}
 const own = clips.filter((c) => !c.ref);
 const lines = own.map(check);
 const out = resolve(args.out ?? join(dirname(resolve(args.main[0])), 'contact.png'));
-writeFileSync(out, encodePNG(sheet(clips)));
+const scales = [4, 3, 2].filter((s) => clips.every((c) => c.asset.w * s <= MAX_W - 2 * PAD));
+const img = scales.map((s) => sheet(clips, s)).find((img) => img.h <= MAX_H) ?? sheet(clips, scales.at(-1) ?? 1);
+writeFileSync(out, encodePNG(img));
+if (img.h > MAX_H) lines.push(`sheet ${img.w}x${img.h}, over ${MAX_H} px tall: pass --clip to view one clip`);
 const fails = own.flatMap((c) => c.fails);
 console.log([...lines, out, ...(fails.length ? ['FAIL', ...fails] : ['PASS'])].join('\n'));
 process.exitCode = fails.length ? 1 : 0;
