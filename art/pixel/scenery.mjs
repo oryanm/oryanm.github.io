@@ -5,6 +5,8 @@ import { bench } from './bench.mjs';
 import { bush } from './bush.mjs';
 import { bushLow } from './bush-low.mjs';
 import { bushSmall } from './bush-small.mjs';
+import { fern } from './fern.mjs';
+import { flowerBush } from './flower-bush.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
 import { fromStrips } from './strips.mjs';
@@ -216,19 +218,14 @@ const spruceTrees = tiles && Object.entries(spruces).map(([name, design]) => {
   const idle = frames(12, design.ms, (i, count) => drawSpruce(design, spec, shadow, (i / count) * 2 * Math.PI));
   return [name, { ...spec, clips: { idle } }];
 });
-// The clearing's other shrubs, finished strips on their tileset piece's frame, each with its shadow under the foot. The
-// bush, the low bush and the small bush are drawn in bush.mjs, bush-low.mjs and bush-small.mjs, each with its own shadow.
-const SHRUBS = tiles && {
-  flowerBush: [tiles.flowerBush[1], 320, [30, 39, 23, 5], 0.8],
-  fern: [tiles.flowerBush[0], 300, [23.5, 24, 14, 3.5], 0.6],
-};
-const shrubs = Object.entries(SHRUBS ?? {}).map(([name, [tile, ms, shadow, sway]]) => [name, fromStrips(name, tilePlant(tile, ms, sway), { idle: { shadow } })]);
 // How often each kind is picked for the wood, shortest tree last. Its pictures share the kind's turns. One tree in
 // 23 is a dead snag and one in 57 an oak.
 const WOOD = [['oak', 2], ['forestTree', 33], ['snag', 5], ['pineSmall', 21], ['spruce', 33], ['spruceSmall', 21]];
 
-// What grows round the camp: the forest, the three drawn bushes and the tileset shrubs when the sheets are there, painted
-// spruces, laurels and olives when they are not. `forestTree` is the contract's tree; the rest join `extras`.
+// What grows round the camp: the forest and the clearing's shrubs when the sheets are there, painted spruces, laurels
+// and olives when they are not. The bush, the low bush, the small bush, the flower bush and the fern are drawn in
+// bush.mjs, bush-low.mjs, bush-small.mjs, flower-bush.mjs and fern.mjs, each with its own shadow. `forestTree` is
+// the contract's tree; the rest join `extras`.
 const wilds = tiles
   ? {
       ...pines,
@@ -237,7 +234,8 @@ const wilds = tiles
       bush,
       bushLow,
       bushSmall,
-      ...Object.fromEntries(shrubs),
+      flowerBush,
+      fern,
     }
   : {
       forestTree: spruceSpec(260, 44, 340, { seed: 3, lit: 0.64 }),

@@ -959,10 +959,10 @@ export const extras = {
       "x": 28,
       "y": 32
     },
-    "hull": "polygon(32px 0px, 32px 2px, 25px 2px, 25px 4px, 23px 4px, 23px 6px, 16px 6px, 16px 8px, 14px 8px, 14px 10px, 11px 10px, 11px 12px, 9px 12px, 9px 18px, 6px 18px, 6px 20px, 5px 20px, 5px 22px, 4px 22px, 4px 26px, 3px 26px, 3px 28px, 2px 28px, 2px 30px, 4px 30px, 4px 34px, 6px 34px, 6px 36px, 9px 36px, 9px 38px, 14px 38px, 14px 40px, 22px 40px, 22px 42px, 30px 42px, 30px 43px, 31px 43px, 31px 42px, 41px 42px, 41px 40px, 42px 40px, 42px 38px, 50px 38px, 50px 36px, 54px 36px, 54px 34px, 55px 34px, 55px 32px, 58px 32px, 58px 28px, 57px 28px, 57px 26px, 55px 26px, 55px 24px, 57px 24px, 57px 22px, 56px 22px, 56px 20px, 55px 20px, 55px 18px, 53px 18px, 53px 16px, 50px 16px, 50px 12px, 49px 12px, 49px 10px, 46px 10px, 46px 6px, 44px 6px, 44px 4px, 42px 4px, 42px 2px, 39px 2px, 39px 0px)",
+    "hull": "polygon(23px 0px, 23px 2px, 22px 2px, 22px 6px, 16px 6px, 16px 8px, 15px 8px, 15px 12px, 7px 12px, 7px 14px, 6px 14px, 6px 18px, 4px 18px, 4px 20px, 3px 20px, 3px 22px, 4px 22px, 4px 24px, 3px 24px, 3px 26px, 2px 26px, 2px 30px, 7px 30px, 7px 34px, 9px 34px, 9px 36px, 10px 36px, 10px 38px, 51px 38px, 51px 36px, 52px 36px, 52px 32px, 57px 32px, 57px 30px, 58px 30px, 58px 26px, 57px 26px, 57px 24px, 56px 24px, 56px 22px, 57px 22px, 57px 20px, 55px 20px, 55px 14px, 48px 14px, 48px 12px, 46px 12px, 46px 6px, 40px 6px, 40px 4px, 37px 4px, 37px 2px, 34px 2px, 34px 0px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/flowerBush-idle.png?v=48570888",
+        "url": "/art/pixel/flowerBush-idle.png?v=6a31d9ac",
         "frames": 4,
         "frameMs": 320,
         "loop": true
@@ -978,10 +978,10 @@ export const extras = {
       "x": 11,
       "y": 20
     },
-    "hull": "polygon(30px 0px, 30px 2px, 28px 2px, 28px 4px, 16px 4px, 16px 6px, 15px 6px, 15px 8px, 14px 8px, 14px 10px, 10px 10px, 10px 12px, 8px 12px, 8px 14px, 7px 14px, 7px 18px, 10px 18px, 10px 22px, 14px 22px, 14px 24px, 18px 24px, 18px 26px, 19px 26px, 19px 27px, 30px 27px, 30px 24px, 31px 24px, 31px 22px, 35px 22px, 35px 20px, 38px 20px, 38px 18px, 37px 18px, 37px 16px, 35px 16px, 35px 14px, 40px 14px, 40px 10px, 39px 10px, 39px 8px, 37px 8px, 37px 6px, 33px 6px, 33px 4px, 35px 4px, 35px 2px, 37px 2px, 37px 0px)",
+    "hull": "polygon(8px 0px, 8px 2px, 6px 2px, 6px 4px, 7px 4px, 7px 6px, 4px 6px, 4px 8px, 2px 8px, 2px 10px, 1px 10px, 1px 18px, 5px 18px, 5px 20px, 7px 20px, 7px 22px, 13px 22px, 13px 24px, 14px 24px, 14px 26px, 40px 26px, 40px 24px, 41px 24px, 41px 20px, 40px 20px, 40px 18px, 41px 18px, 41px 10px, 40px 10px, 40px 8px, 38px 8px, 38px 6px, 39px 6px, 39px 4px, 38px 4px, 38px 2px, 36px 2px, 36px 0px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/fern-idle.png?v=89efd46a",
+        "url": "/art/pixel/fern-idle.png?v=b08ff1bd",
         "frames": 4,
         "frameMs": 300,
         "loop": true
@@ -1597,11 +1597,11 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 export const backdrop = {
   "ground": "/art/pixel/ground.png?v=abda242e",
   "groundSnow": "/art/pixel/ground-snow.png?v=96e825f6",
-  "backWood": "/art/pixel/back-wood.png?v=c4c5efd9",
-  "frontWood": "/art/pixel/front-wood.png?v=61737800",
+  "backWood": "/art/pixel/back-wood.png?v=370fab8b",
+  "frontWood": "/art/pixel/front-wood.png?v=1c2d8974",
   "woodFloor": "/art/pixel/wood-floor.png?v=e5bce88a",
   "woodFloorSnow": "/art/pixel/wood-floor-snow.png?v=b1ee8c4b",
-  "woodTrees": "/art/pixel/wood-trees.png?v=2d87bb11",
+  "woodTrees": "/art/pixel/wood-trees.png?v=459ecdb5",
   "clouds": "/art/pixel/clouds.png?v=987b6d57",
   "fog": "/art/pixel/fog.png?v=b08c1a2d"
 } as const;
