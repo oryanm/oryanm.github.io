@@ -1092,10 +1092,10 @@ export const extras = {
       "x": 13,
       "y": 42
     },
-    "hull": "polygon(9px 4px, 9px 6px, 8px 6px, 8px 8px, 5px 8px, 5px 10px, 4px 10px, 4px 14px, 5px 14px, 5px 18px, 4px 18px, 4px 26px, 5px 26px, 5px 30px, 6px 30px, 6px 32px, 7px 32px, 7px 34px, 8px 34px, 8px 36px, 9px 36px, 9px 38px, 11px 38px, 11px 40px, 9px 40px, 9px 42px, 10px 42px, 10px 44px, 16px 44px, 16px 42px, 17px 42px, 17px 40px, 15px 40px, 15px 38px, 16px 38px, 16px 36px, 18px 36px, 18px 34px, 19px 34px, 19px 32px, 20px 32px, 20px 30px, 21px 30px, 21px 26px, 22px 26px, 22px 18px, 21px 18px, 21px 14px, 22px 14px, 22px 10px, 21px 10px, 21px 8px, 18px 8px, 18px 6px, 17px 6px, 17px 4px)",
+    "hull": "polygon(9px 2px, 9px 4px, 8px 4px, 8px 8px, 7px 8px, 7px 10px, 4px 10px, 4px 12px, 3px 12px, 3px 18px, 4px 18px, 4px 20px, 5px 20px, 5px 22px, 4px 22px, 4px 24px, 3px 24px, 3px 28px, 4px 28px, 4px 32px, 5px 32px, 5px 34px, 7px 34px, 7px 38px, 6px 38px, 6px 42px, 9px 42px, 9px 44px, 18px 44px, 18px 42px, 21px 42px, 21px 38px, 20px 38px, 20px 34px, 22px 34px, 22px 32px, 23px 32px, 23px 28px, 24px 28px, 24px 24px, 23px 24px, 23px 22px, 22px 22px, 22px 20px, 23px 20px, 23px 18px, 24px 18px, 24px 12px, 23px 12px, 23px 10px, 20px 10px, 20px 8px, 19px 8px, 19px 4px, 18px 4px, 18px 2px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/amphora-idle.png?v=986eac3c",
+        "url": "/art/pixel/amphora-idle.png?v=47e72783",
         "frames": 1,
         "frameMs": 1000,
         "loop": true

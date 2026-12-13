@@ -1,4 +1,5 @@
-import { Img, P, amphora, box, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
+import { Img, P, box, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
+import { amphora } from './amphora.mjs';
 import { bench } from './bench.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
@@ -184,17 +185,6 @@ function laurelFrame(f, n) {
 
 // ---------- ornaments and clutter ----------
 
-function amphoraFrame() {
-  return compose(26, 46, {
-    shadow: [15, 42, 10, 3],
-    body(img) {
-      amphora(img, 13, 42, { r: 8, h: 34 });
-      img.rect(7, 22, 12, 1, P.terracotta[1]);
-      for (let x = 8; x < 18; x += 3) img.set(x, 20, P.ink);
-    },
-  });
-}
-
 function urnFrame(f, n) {
   return compose(36, 50, {
     shadow: [21, 46, 14, 4],
@@ -318,7 +308,7 @@ export const extras = {
   statue,
   statueLyre,
   statueOwl,
-  amphora: fromStrips('amphora', { w: 26, h: 46, pivot: [13, 42], clips: still(amphoraFrame) }, { idle: { shadow: [15, 42, 10, 3] } }),
+  amphora,
   urn: fromStrips('urn', { w: 36, h: 50, pivot: [18, 46], clips: { idle: frames(4, 380, urnFrame) } }, { idle: { shadow: [21, 46, 11, 4] } }),
   crate: fromStrips('crate', { w: 40, h: 40, pivot: [20, 35], clips: still(crateFrame) }, { idle: { shadow: [22, 35, 16, 5] } }),
   basket: fromStrips('basket', { w: 34, h: 36, pivot: [17, 31], clips: still(basketFrame) }, { idle: { shadow: [19, 31, 13, 4] } }),
