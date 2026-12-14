@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Img, bayer, encodePNG, encodeWebP, fitsPalette, hullOf, quantize, strip } from './lib.mjs';
+import { Img, bayer, encodePNG, encodeWebP, hullOf, quantize, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
@@ -30,9 +30,11 @@ function write(file, bytes) {
 
 const save = (name, img) => write(`${name}.png`, encodePNG(img));
 
-// An indexed PNG while the image fits in 256 colours, and past that a lossless WebP, which stays far smaller than a
-// truecolour PNG.
-const saveWide = async (name, img) => (fitsPalette(img) ? save(name, img) : write(`${name}.webp`, await encodeWebP(img)));
+async function saveSmaller(name, img) {
+  const png = encodePNG(img);
+  const webp = await encodeWebP(img);
+  return png.length <= webp.length ? write(`${name}.png`, png) : write(`${name}.webp`, webp);
+}
 
 const sheet = [];
 
@@ -86,16 +88,16 @@ function paintPool(r) {
 const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 
 const backdrop = {
-  ground: save('ground', quantize(paintGround(false))),
-  groundSnow: save('ground-snow', quantize(paintGround(true))),
+  ground: await saveSmaller('ground', quantize(paintGround(false))),
+  groundSnow: await saveSmaller('ground-snow', quantize(paintGround(true))),
   // The layers with painted trees are not cut to 256 colours, so a new tree never merges colours.
-  backWood: await saveWide('back-wood', paintBackWood()),
-  frontWood: await saveWide('front-wood', paintFrontWood()),
-  woodFloor: await saveWide('wood-floor', paintWoodFloor(false)),
-  woodFloorSnow: await saveWide('wood-floor-snow', paintWoodFloor(true)),
-  woodTrees: await saveWide('wood-trees', paintWoodTrees()),
-  clouds: save('clouds', paintClouds()),
-  fog: save('fog', paintFog()),
+  backWood: await saveSmaller('back-wood', paintBackWood()),
+  frontWood: await saveSmaller('front-wood', paintFrontWood()),
+  woodFloor: await saveSmaller('wood-floor', paintWoodFloor(false)),
+  woodFloorSnow: await saveSmaller('wood-floor-snow', paintWoodFloor(true)),
+  woodTrees: await saveSmaller('wood-trees', paintWoodTrees()),
+  clouds: await saveSmaller('clouds', paintClouds()),
+  fog: await saveSmaller('fog', paintFog()),
 };
 
 const flat = Object.entries(features).filter(([, s]) => s.flat).map(([n]) => n);

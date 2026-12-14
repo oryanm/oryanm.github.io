@@ -1,7 +1,7 @@
 import {Img} from './draw.mjs';
 
 // W1 cloud shadows. `paintClouds` paints a 320×160 tile that repeats both ways: white where the sun falls and
-// cool shade under each cloud. build-art saves it as clouds.png, and the renderer draws it multiply over the scene.
+// cool shade under each cloud. The renderer draws it multiply over the scene.
 
 // Swollen heads and trailing scraps along two broken wind lanes.
 // Centres, half-widths and depths in the repeating plane.

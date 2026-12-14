@@ -1595,13 +1595,13 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 };
 
 export const backdrop = {
-  "ground": "/art/pixel/ground.png?v=d7479e31",
-  "groundSnow": "/art/pixel/ground-snow.png?v=3b5b2407",
+  "ground": "/art/pixel/ground.webp?v=b3455cf8",
+  "groundSnow": "/art/pixel/ground-snow.webp?v=e7439b52",
   "backWood": "/art/pixel/back-wood.webp?v=4af3db38",
-  "frontWood": "/art/pixel/front-wood.png?v=1c2d8974",
-  "woodFloor": "/art/pixel/wood-floor.png?v=d55ce2a8",
-  "woodFloorSnow": "/art/pixel/wood-floor-snow.png?v=08089599",
-  "woodTrees": "/art/pixel/wood-trees.png?v=459ecdb5",
-  "clouds": "/art/pixel/clouds.png?v=6ddcb189",
-  "fog": "/art/pixel/fog.png?v=bca6050f"
+  "frontWood": "/art/pixel/front-wood.webp?v=187521c6",
+  "woodFloor": "/art/pixel/wood-floor.webp?v=44883de5",
+  "woodFloorSnow": "/art/pixel/wood-floor-snow.webp?v=dacde3e8",
+  "woodTrees": "/art/pixel/wood-trees.webp?v=87c3f420",
+  "clouds": "/art/pixel/clouds.webp?v=021badbc",
+  "fog": "/art/pixel/fog.webp?v=2603c72b"
 } as const;
