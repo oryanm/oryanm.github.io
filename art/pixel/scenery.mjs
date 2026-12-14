@@ -173,9 +173,6 @@ function tilePlant({ img, pivot }, ms, sway = img.h / 150) {
   return { w: W, h: H, pivot: [cx, base], clips: { idle: frames(4, ms, draw) } };
 }
 
-// A piece off the tileset that only ever gets painted into the ground: no sway, no shade.
-const tileStill = ({ img, pivot }) => ({ w: img.w, h: img.h, pivot, clips: still(() => img) });
-
 function laurelFrame(f, n) {
   return shear(
     compose(48, 38, {
@@ -258,9 +255,6 @@ export const flora = tiles
       tall: ['spruceSmall'],
     }
   : { wood: Object.keys(wilds), sapling: 'spruceYoung', low: ['laurel'], tall: ['olive'] };
-
-// Still clutter painted into the clearing: rocks and fallen wood off the tileset.
-export const litter = tiles ? [...tiles.boulder, ...tiles.pebble, ...tiles.pebble, ...tiles.log, ...tiles.log, ...tiles.slab].map(tileStill) : [];
 
 export const scenery = {
   ...walls,

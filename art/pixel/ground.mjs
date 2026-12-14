@@ -3,7 +3,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Img, P, bayer, fbm, hash, noise, tone } from './draw.mjs';
 import { darker, decodePNG } from '../../scripts/pixel/lib.mjs';
-import { extras, flora, litter, scenery } from './scenery.mjs';
+import { extras, flora, scenery } from './scenery.mjs';
+import { pieces, placements } from './litter.mjs';
 import { textures as T } from './textures.mjs';
 import { tile as meadowTile } from './meadow.mjs';
 import { floor as forestFloor } from './forest.mjs';
@@ -548,11 +549,15 @@ function plantings() {
       let spec = null;
       if (ahead > 3.5 && grove > 0.55 && r < 0.12) spec = pick(TALL, hash(gu, gv, 135));
       else if (r < 0.1 + Math.max(0, grove - 0.45) * 0.9) spec = pick(LOW, hash(gu, gv, 135));
-      else if (litter.length && r > 0.88) spec = pick(litter, hash(gu, gv, 135));
       if (spec) out.push({ x: ORIGIN.x + (u - v) * HALF.w, y: ORIGIN.y + (u + v) * HALF.h, spec, flip: hash(gu, gv, 133) < 0.5, fronting: false });
     }
-  return [...out, ...forestTrees()];
+  return [...out, ...litter(), ...forestTrees()];
 }
+
+// The rocks and fallen wood of litter.mjs, each where its placement puts it. They are painted on the back wood's
+// layer, under every live sprite, so only the flat ones stand inside the courtyard.
+const litter = () =>
+  placements.map(([kind, i, u, v]) => ({ x: ORIGIN.x + (u - v) * HALF.w, y: ORIGIN.y + (u + v) * HALF.h, spec: pieces[kind][i], flip: false, fronting: false }));
 
 // Whether the ground paints what stands at (u, v): everything outside the live ring, and in front of the garden
 // everything past its first row.
