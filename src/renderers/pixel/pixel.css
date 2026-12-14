@@ -94,8 +94,8 @@ body {
   pointer-events: none;
 }
 
-/* The wood's floor past the painted ground: one seamless tile, repeated out past any window edge. Its grass is
-   painted to meet the ground's tile for tile from this inset (WOOD_INSET in art/pixel/ground.mjs). */
+/* The wood's floor past the painted ground: one seamless tile, repeated out past any window edge. Its grass and the
+   forest floor over it are painted to meet the ground's from this inset (WOOD_INSET in art/pixel/ground.mjs). */
 .pixel-garden .wood {
   position: absolute;
   inset: -4000px;
@@ -138,6 +138,11 @@ body {
   inset: 0;
   background: var(--img) 0 0 / calc(var(--fw) * var(--n) * 1px) 100% no-repeat;
   animation: strip calc(var(--ms) * var(--n) * 1ms) steps(var(--n)) var(--delay, 0ms) var(--iter, infinite);
+}
+
+/* The nap strip includes the loaded cloth. Keep the ropes, trees and shadow on their own feet. */
+.pixel-garden.napping [data-feature="hammock"] .spr {
+  visibility: hidden;
 }
 
 @keyframes strip {
@@ -285,6 +290,15 @@ body {
 
 .pixel-garden .desat .lamp.flicker {
   opacity: calc(var(--night, 0) * var(--k, 1) * var(--flicker) * 0.9);
+}
+
+/* Keep the flames bright and saturated inside the wider dithered pool of firelight. */
+.pixel-garden .lamp[data-feature-lamp="bonfire"] {
+  mask-image: radial-gradient(ellipse 26px 25px at 50% 55%, #000 40%, transparent), var(--pool);
+}
+
+.pixel-garden .desat .lamp[data-feature-lamp="bonfire"] {
+  background: radial-gradient(circle, var(--c) 8px, color-mix(in srgb, var(--c) 40%, #fff) 22px, var(--c) 42px);
 }
 
 .pixel-garden .lamp.flicker {

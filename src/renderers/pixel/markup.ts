@@ -18,7 +18,7 @@ export type Lamp = Omit<Light, 'at'>;
 
 // The lamp each light-giving object carries, centred `lift` px above its foot.
 export const lamps: Partial<Record<SpriteName, Lamp>> = {
-  radio: { radius: 0.75, lift: 30, color: '#ffd77a', flicker: false },
+  radio: { radius: 0.75, lift: 14, color: '#ffd77a', flicker: false },
   door: { radius: 1, lift: 40, color: '#ffd77a', flicker: false },
   automaton: { radius: 0.75, lift: 58, color: '#fff1b8', flicker: false },
   papers: { radius: 0.75, lift: 32, color: '#ffa42e', flicker: true },
@@ -46,6 +46,7 @@ export const shine = (sprite: SpriteName, clip: string): number => {
 // is on its dock, where its cloth sorts, so he sorts 1 ahead of the cloth and stays well behind its near tree.
 const sorting: Partial<Record<SpriteName, Record<string, number>>> = {
   man: { sit: 13, nap: 1 },
+  radio: { tune: -1 },
 };
 
 export const sortAhead = (sprite: SpriteName, clip: string): number => sorting[sprite]?.[clip] ?? 0;

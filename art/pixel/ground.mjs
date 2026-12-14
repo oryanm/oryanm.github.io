@@ -3,9 +3,16 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Img, P, bayer, fbm, hash, noise, tone } from './draw.mjs';
 import { darker, decodePNG } from '../../scripts/pixel/lib.mjs';
-import { extras, flora, litter, scenery } from './scenery.mjs';
+import { extras, flora, scenery } from './scenery.mjs';
+import { pieces, placements } from './litter.mjs';
 import { textures as T } from './textures.mjs';
-import { tiles } from './tileset.mjs';
+import { tile as meadowTile } from './meadow.mjs';
+import { floor as forestFloor } from './forest.mjs';
+import { apron as fireApron } from './fire-apron.mjs';
+import { bank as pondBank } from './pond-bank.mjs';
+import { soil } from './tree-soil.mjs';
+import { beds } from './wall-beds.mjs';
+import { blanket, thaw } from './snow.mjs';
 import { TILE, WORLD } from '../../src/garden/space.ts';
 import { features, world } from '../../src/garden/world.ts';
 
@@ -104,61 +111,24 @@ function shaded(c, k, x, y) {
   return shades.get(key);
 }
 
-// Grass is a corner set between green grass and dry grass: each piece is drawn for which of its tile's four corners
-// are the drier grass, so neighbours meet in the same grass along the edge they share. GRASS lists the materials,
-// greenest first. Each holds its own pieces under 0 and, under the drier corners as bits (N 8, E 4, S 2, W 1), the
-// pieces that lead into the next material. A material's own pieces come in three kinds: plain, `patch` that gathers
-// in broad patches, and `spot`, a rare accent. There is no piece for two opposite corners alone.
-const sheetGrass = () => {
-  const of = (...at) => at.map((k) => tiles.grass[k]);
-  const edges = { 7: 7, 11: 8, 13: 9, 14: 10, 8: 11, 4: 12, 2: 13, 1: 14, 9: 15, 12: 16, 3: 17, 6: 18 };
-  return [
-    { 0: { plain: of(1), patch: of(0), spot: of(6) }, ...Object.fromEntries(Object.entries(edges).map(([bits, k]) => [bits, { plain: of(k) }])) },
-    { 0: { plain: of(2), patch: of(3), spot: of(5) } },
-  ];
-};
-
-// Finished grass replaces the sheet's when art/sprites/grass holds it (README.md, "What is not in this repo"). Each
-// file is one piece, the floor diamond exactly. green, dry and their -patch and -spot kinds; edge-<corners> between
-// them, naming the dry corners from n, e, s, w in that order (edge-n, edge-nes). With half (half-dry grass) there are
-// three materials and green never meets dry: green-half-<corners> names the half-dry corners and half-dry-<corners>
-// the dry ones. A trailing -2, -3 adds a variant the ground picks between.
-const GRASS_DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites/grass');
+// Grass is the meadow of meadow.mjs, painted a tile at a time for how dry the tile's four corners are: green, half-dry
+// or dry. Its turf, tufts and flowers carry on across tile edges, so neighbours meet in the same grass.
 const DIAMOND = { w: TILE.w, h: TILE.h - 1 };
+const PIVOT = [DIAMOND.w / 2, (DIAMOND.h - 1) / 2];
 const inDiamond = (x, y) => Math.abs(x - (DIAMOND.w - 1) / 2) < 2 + 2 * Math.min(y, DIAMOND.h - 1 - y);
-const EDGE_BITS = [7, 11, 13, 14, 8, 4, 2, 1, 9, 12, 3, 6];
 function readPiece(dir, file, what) {
   const img = decodePNG(readFileSync(join(dir, file)));
   if (img.w !== DIAMOND.w || img.h !== DIAMOND.h) throw new Error(`${what}: ${file} is ${img.w}×${img.h}, expected ${DIAMOND.w}×${DIAMOND.h}`);
   for (let y = 0; y < img.h; y++)
     for (let x = 0; x < img.w; x++)
       if ((img.alpha(x, y) === 255) !== inDiamond(x, y) || (img.alpha(x, y) && img.alpha(x, y) < 255)) throw new Error(`${what}: ${file} is not the floor diamond at ${x},${y}`);
-  return { img, pivot: [DIAMOND.w / 2, (DIAMOND.h - 1) / 2] };
+  return { img, pivot: PIVOT };
 }
-function finishedGrass() {
-  if (!existsSync(GRASS_DIR)) return null;
-  const found = {};
-  for (const file of readdirSync(GRASS_DIR).sort()) {
-    const m = /^(?:(green|half|dry)(?:-(patch|spot))?|(edge|green-half|half-dry)-(?=[nesw])(n?e?s?w?))(?:-\d+)?\.png$/.exec(file);
-    if (!m) continue;
-    const bits = m[4] === undefined ? 0 : [...m[4]].reduce((s, c) => s + { n: 8, e: 4, s: 2, w: 1 }[c], 0);
-    (((found[m[1] ?? m[3]] ??= {})[bits] ??= {})[m[2] ?? 'plain'] ??= []).push(readPiece(GRASS_DIR, file, 'grass'));
-  }
-  const [materials, joins] = found.half ? [['green', 'half', 'dry'], ['green-half', 'half-dry']] : [['green', 'dry'], ['edge']];
-  const stray = ['edge', 'green-half', 'half-dry'].filter((name) => found[name] && !joins.includes(name));
-  if (stray.length) throw new Error(`grass: ${GRASS_DIR} has ${stray.join(' and ')} pieces that ${found.half ? 'half-dry grass replaces' : 'need half-dry grass'}`);
-  for (const name of materials) if (!found[name]?.[0].plain) throw new Error(`grass: ${GRASS_DIR} has no plain ${name} piece`);
-  for (const name of joins) {
-    const missing = EDGE_BITS.filter((bits) => !found[name]?.[bits]);
-    if (missing.length) throw new Error(`grass: ${GRASS_DIR} has no ${name} piece for corners ${missing.join(', ')}`);
-  }
-  return materials.map((name, k) => ({ ...found[joins[k]], 0: found[name][0] }));
-}
-const GRASS = finishedGrass() ?? (tiles && sheetGrass());
 
 // Finished snow, when art/sprites/snow holds it: snow and its -patch and -spot kinds, with -2, -3 variants, each the
-// floor diamond. There is one material, so any piece meets any other. It covers the lawn, the meadow and the forest
-// floor in winter. Without it the code paints the snow.
+// floor diamond. There is one material, so any piece meets any other. The blanket of snow.mjs (G7) now covers the lawn,
+// the meadow and the forest floor in winter, so the pieces go unpainted; while they are there, the fire's apron thaws and
+// the snow lawn runs over the tree's patch and the pond's apron.
 const SNOW_DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites/snow');
 function finishedSnow() {
   if (!existsSync(SNOW_DIR)) return null;
@@ -172,11 +142,11 @@ function finishedSnow() {
 }
 const SNOW = finishedSnow();
 
-// How dry each grid corner is, as an index into GRASS. Dry ground comes in broad patches, more likely where it is worn
+// How dry each grid corner is: 0 green, 1 half-dry, 2 dry. Dry ground comes in broad patches, more likely where it is worn
 // bare round the fire and under the tree house, and never in the wood behind the garden, where the repeating wood
 // tile takes over and is all green. Wherever two opposite corners of a tile would be dry alone, the whole tile dries,
-// until none is left. With three materials every corner beside a dry one is half-dry, so each dry patch wears a
-// half-dry band and no tile holds both green and dry.
+// until none is left. Every corner beside a dry one is half-dry, so each dry patch wears a half-dry band and no tile
+// holds both green and dry.
 const SPAN = 160;
 const REACH = 64;
 function dryField() {
@@ -203,7 +173,6 @@ function dryField() {
     }
   };
   settle();
-  if (GRASS.length < 3) return d;
   const banded = d.map((dry, k) => {
     const [i, j] = [Math.floor(k / SPAN), k % SPAN];
     if (dry) return 2;
@@ -233,18 +202,19 @@ const memo = (piece) => {
     return seen.get(key);
   };
 };
-// The grass piece is the one drawn for the tile's corners.
-const grassPiece = memo((i, j) => {
-  const corners = [dry(i, j), dry(i + 1, j), dry(i + 1, j + 1), dry(i, j + 1)];
-  const least = Math.min(...corners);
-  return pieceOf(GRASS[least][corners.reduce((bits, level, k) => bits + (level > least ? 8 >> k : 0), 0)], i, j);
-});
+// The grass piece is the meadow painted for the tile's corners.
+const grassPiece = memo((i, j) => ({ img: meadowTile(i, j, dry), pivot: PIVOT }));
 const snowPiece = SNOW && memo((i, j) => pieceOf(SNOW, i, j));
+// The snow of snow.mjs (G7): one 320x160 blanket repeating in ground pixels, shaded as the snow pieces were.
+const BLANKET = blanket();
+const blanketAt = (x, y) => BLANKET.get(((x % 320) + 320) % 320, ((y % 160) + 160) % 160);
+const snowAt = (x, y, shade) => (shade > 0 ? shaded(blanketAt(x, y), shade, x, y) : blanketAt(x, y));
+const FIRE_ART = fireApron();
 
 // Ground pieces laid pixel for pixel, grass unless `piece` says otherwise. The diamonds tessellate exactly, so the
 // pixel belongs to the tile under it or to one of that tile's four neighbours. Null without any pieces.
 const NEAR = [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1]];
-function tileGrass(x, y, shade = 0, piece = GRASS && grassPiece) {
+function tileGrass(x, y, shade = 0, piece = grassPiece) {
   if (!piece) return null;
   const at = toUV(x, y);
   for (const [di, dj] of NEAR) {
@@ -327,7 +297,7 @@ function lawnLight(u, v) {
 
 function lawn(u, v, x, y, snow) {
   const t = lawnLight(u, v);
-  if (snow) return tileGrass(x, y, tileShade(t), snowPiece) ?? turf(x, y, 0.42 + t * 0.6, P.snow, 40, 0.3);
+  if (snow) return snowAt(x, y, tileShade(t));
   const f = t > 0.35 ? flower(x, y, 41, 0.07) : null;
   return f ?? tileGrass(x, y, tileShade(t)) ?? T.grass?.at({ u, v, x, y }, t - 0.56) ?? turf(x, y, t, P.grass, 40);
 }
@@ -344,7 +314,13 @@ function bed(u, v, x, y, snow) {
   return tone(P.soil, 0.42 + fbm(u * 8, v * 8, 17) * 0.4 - shade + (hash(x, y, 18) < 0.06 ? 0.3 : 0), x, y);
 }
 
+// The beds along the back walls, drawn in wall-beds.mjs (G6) from the walls' standing heights and the meadow's
+// dryness. They are built on first use, since `dry` and `sides` need the whole module.
+let bedsPaint;
+const wallBeds = (u, v) => (bedsPaint ??= beds(sides, SIZE, dry))(u, v);
+
 const clamp = (t, a, b) => Math.max(a, Math.min(b, t));
+const smooth = (t) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 
 // Forest on every side, with a clearing of meadow in front of the garden, its edges ragged past the live ring.
 // `depth` is how far into the wood a point is: past the live ring behind and beside, past the clearing's edge in front.
@@ -362,7 +338,7 @@ function wilds(u, v) {
   const [back, front] = [behind - LIVE, ahead - edge];
   const forest = behind > -side || ahead > edge;
   const nearer = u + v > SIZE + FRONT_DEPTH;
-  return { forest, behind, ahead, depth: Math.max(back, front), tiled: forest && !nearer, fronting: forest && nearer };
+  return { forest, behind, ahead, side, edge, depth: Math.max(back, front), tiled: forest && !nearer, fronting: forest && nearer };
 }
 
 // The ground paints this many tiles of floor into the wood behind and beside the garden; past it the repeating floor
@@ -372,18 +348,31 @@ const PAINTED_FLOOR = 1.8;
 // The front of the live ring: low shrubs just past the garden's front edges.
 export const inFront = (u, v) => (u > SIZE + 0.3 && v > -0.3) || (v > SIZE + 0.3 && u > -0.3);
 
-// Outside the camp's square: leaf litter in the forest, darker the deeper it goes; meadow grass and flowers in front.
+// Outside the camp's square: meadow grass and flowers in front, and in the forest the same grass fading into the wood's
+// floor of forest.mjs. The floor runs from none where the forest begins to full by where the repeating floor tile
+// takes over (and in front, PAINTED_FLOOR tiles past the clearing's edge). It is painted in the wood tile's
+// coordinates, so its moss, soil and leaves carry on into the tile.
 function outside(u, v, x, y, snow) {
-  const { forest, behind, ahead, depth, tiled } = wilds(u, v);
+  const { forest, behind, ahead, side, edge, depth, tiled } = wilds(u, v);
   if (tiled && depth > PAINTED_FLOOR) return null;
   const deep = clamp(Math.max(behind, ahead - CLEARING), 0, 6);
   let t = (forest ? 0.34 - deep * 0.04 : 0.6 + (fbm(u * 0.3, v * 0.3, 25) - 0.5) * 0.3) + (fbm(u * 1.2, v * 1.2, 20) - 0.5) * 0.35;
   // The lawn runs on into the meadow: its light fades into the meadow's over the first tiles past the edge.
   if (!forest) t += (lawnLight(u, v) - t) * clamp(1 - ahead / 2, 0, 1);
-  if (snow) return tileGrass(x, y, forest ? 0 : tileShade(t), snowPiece) ?? turf(x, y, 0.3 + t * 0.7, P.snow, 21, 0.3);
+  if (snow) return snowAt(x, y, forest ? 0 : tileShade(t));
   const f = forest ? null : flower(x, y, 23, 0.04 + Math.max(0, fbm(u * 0.4, v * 0.4, 26) - 0.55) * 0.6);
-  // The tileset's wood stands on the same grass as the meadow; its trees are too slight to hide a darker floor.
   const g = f ?? tileGrass(x, y, forest ? 0 : tileShade(t));
+  if (g && forest) {
+    const into = clamp(Math.max((behind + side) / (LIVE + PAINTED_FLOOR), (ahead - edge) / PAINTED_FLOOR), 0, 1);
+    // Under the floor the grass only sets how light the moss is. Over the deeper half that light passes from this
+    // grass to the wood tile's own, so at full depth the floor is the tile's pixel for pixel. Where the floor leaves
+    // the grass bare, the grass shows as it is.
+    const k = smooth((into - 0.5) / 0.5);
+    const tile = k > 0 && tileGrass(x, y, 0, woodGrass);
+    const under = tile ? g.map((c, n) => c + (tile[n] - c) * k) : g;
+    const c = forestFloor(x + WOOD_INSET - BLEED.x, y + WOOD_INSET - BLEED.y, under, into);
+    return c === under ? g : c;
+  }
   if (g) return g;
   const tex = forest ? T.forestFloor : T.grass;
   const h = hash(x, y, 22);
@@ -394,17 +383,16 @@ function outside(u, v, x, y, snow) {
 }
 
 // The bare aprons round the fire pit and the pond. `reach` is 1 on the edge the code paints, wider out. A finished
-// apron replaces the code's on bare ground when art/sprites/ground/<name>.png holds one (README.md, "What is not in
-// this repo"): a picture of the box round reach < MAY, opaque over all of reach < MUST, the rest opaque or not as the
-// art likes.
-// Where it is transparent the lawn shows. Snow keeps the code's paint, unless there is finished snow: then the snow
-// lawn covers every apron, all but a thawed ring of the fire's apron round the stones.
-const APRON_DIR = join(dirname(fileURLToPath(import.meta.url)), '../sprites/ground');
+// apron replaces the code's on bare ground: a picture of the box round reach < MAY, opaque over all of reach < MUST,
+// the rest opaque or not as the art likes. Each is drawn about its centre, the fire's in fire-apron.mjs (G3) and the
+// pond's in pond-bank.mjs (G4), and laid on its box with that centre on the feature's. The tree's soil (G5) joins them
+// below. Where an apron is transparent the lawn shows. Snow keeps the code's paint, unless there is finished snow: then
+// the snow lawn covers every apron, all but the fire's, whose thawed ring of snow.mjs (G7) shows its apron's ash.
 const MUST = 0.8;
 const MAY = 1.2;
+const pixelOf = (at) => [Math.round(ORIGIN.x + (at.u - at.v) * HALF.w), Math.round(ORIGIN.y + (at.u + at.v) * HALF.h)];
 const apronBox = (reach, at) => {
-  const cx = Math.round(ORIGIN.x + (at.u - at.v) * HALF.w);
-  const cy = Math.round(ORIGIN.y + (at.u + at.v) * HALF.h);
+  const [cx, cy] = pixelOf(at);
   const box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   for (let y = cy - 160; y <= cy + 160; y++)
     for (let x = cx - 240; x <= cx + 240; x++) {
@@ -426,25 +414,50 @@ export function apronZone(name, x, y) {
   const r = APRONS[name].reach(u, v);
   return r < MUST ? 'must' : r < MAY ? 'may' : null;
 }
+// Each apron's drawing and the module it is drawn in.
+const DRAWN = { fire: [fireApron, 'fire-apron.mjs'], pond: [pondBank, 'pond-bank.mjs'] };
+// A drawn apron, cut to its box with its centre on the feature's.
+function drawnApron(name) {
+  const { at, box } = APRONS[name];
+  const art = DRAWN[name][0]();
+  const img = new Img(box.w, box.h);
+  const [cx, cy] = pixelOf(at);
+  const [dx, dy] = [box.x - cx + Math.floor(art.w / 2), box.y - cy + Math.floor(art.h / 2)];
+  for (let y = 0; y < box.h; y++) for (let x = 0; x < box.w; x++) img.set(x, y, art.get(x + dx, y + dy));
+  return img;
+}
 function finishedAprons() {
   const out = [];
   for (const [name, { box }] of Object.entries(APRONS)) {
-    const file = join(APRON_DIR, `${name}.png`);
-    if (!existsSync(file)) continue;
-    const img = decodePNG(readFileSync(file));
-    if (img.w !== box.w || img.h !== box.h) throw new Error(`ground: ${name}.png is ${img.w}×${img.h}, expected ${box.w}×${box.h}`);
+    const [src, img] = [DRAWN[name][1], drawnApron(name)];
     for (let y = 0; y < img.h; y++)
       for (let x = 0; x < img.w; x++) {
         const [a, zone] = [img.alpha(x, y), apronZone(name, box.x + x, box.y + y)];
-        if (a && a < 255) throw new Error(`ground: ${name}.png is half transparent at ${x},${y}`);
-        if (a && !zone) throw new Error(`ground: ${name}.png reaches past its limit at ${x},${y}`);
-        if (!a && zone === 'must') throw new Error(`ground: ${name}.png leaves bare ground uncovered at ${x},${y}`);
+        if (a && a < 255) throw new Error(`ground: ${src} is half transparent at ${x},${y}`);
+        if (a && !zone) throw new Error(`ground: ${src} reaches past its limit at ${x},${y}`);
+        if (!a && zone === 'must') throw new Error(`ground: ${src} leaves bare ground uncovered at ${x},${y}`);
       }
     out.push({ img, box });
   }
   return out;
 }
-const APRON_ART = finishedAprons();
+// The soil under the tree house, drawn about the tree's pivot in tree-soil.mjs (G5), laid on its own picture's box with
+// that centre on the tree's. The code paints no bare earth there, so the soil need cover nothing: the lawn shows
+// wherever it is transparent. It must stay clear of the other aprons, since a pixel takes the first apron it is in.
+function treeSoil(others) {
+  const img = soil();
+  const [cx, cy] = pixelOf(TREE);
+  const box = { x: cx - Math.floor(img.w / 2), y: cy - Math.floor(img.h / 2), w: img.w, h: img.h };
+  for (let i = 0; i < img.d.length; i += 4)
+    if (img.d[i + 3] && img.d[i + 3] < 255) throw new Error(`ground: tree-soil.mjs is half transparent at ${(i / 4) % img.w},${Math.floor(i / 4 / img.w)}`);
+  for (const { box: o } of others)
+    if (box.x < o.x + o.w && o.x < box.x + box.w && box.y < o.y + o.h && o.y < box.y + box.h) throw new Error('ground: tree-soil.mjs overlaps another apron');
+  return { img, box };
+}
+const APRON_ART = (() => {
+  const aprons = finishedAprons();
+  return [...aprons, treeSoil(aprons)];
+})();
 // A finished apron's colour at (x, y); false inside its box where it is transparent; null outside every finished one.
 function apron(x, y) {
   for (const { img, box } of APRON_ART)
@@ -452,8 +465,8 @@ function apron(x, y) {
   return null;
 }
 
-// Stones fallen from the wall into the grass where it lies in rubble: small blocks lit on their upper left, thinning
-// out `edge` tiles from the wall's line. Snow covers most of them.
+// In snow, stones fallen from the wall into the grass where it lies in rubble: small blocks lit on their upper left,
+// thinning out `edge` tiles from the wall's line, most of them under snow. Daylight's are in wall-beds.mjs.
 function fallenStone(u, v, x, y, snow, edge) {
   const w = worley(u * 4, v * 4, 1, 170);
   if (w.d1 > 0.3 || w.id > 0.55 * (1 - edge / 1.2)) return null;
@@ -465,9 +478,13 @@ function top(u, v, x, y, snow) {
   const inCourt = u >= 0 && v >= 0 && u <= SIZE && v <= SIZE;
   if (!inCourt) return outside(u, v, x, y, snow);
   const edge = Math.min(u, v);
-  if (edge < 1.2) {
-    // The kerb and the bed run under the wall as far as it stands, ending raggedly where it lies in rubble or is gone;
-    // there fallen stones lie in the grass.
+  // In daylight the beds of wall-beds.mjs line the walls, over the aprons, and the ground beneath shows wherever they
+  // leave it. In snow the kerb and the bed run under the wall as far as it stands, ending raggedly where it lies in
+  // rubble or is gone; there fallen stones lie in the grass.
+  if (!snow) {
+    const c = wallBeds(u, v);
+    if (c) return c;
+  } else if (edge < 1.2) {
     const along = v <= u ? sides.u.at(u + (fbm(u * 2, v * 7, 160) - 0.5) * 1.6) : sides.v.at(v + (fbm(u * 7, v * 2, 161) - 0.5) * 1.6);
     if (along > 0.2) {
       if (edge < 0.12) return tone(P.stone, 0.4 + hash(x, y, 3) * 0.2, x, y);
@@ -479,7 +496,11 @@ function top(u, v, x, y, snow) {
   }
   const finished = apron(x, y);
   const fire = dist(u, v, FIRE.u, FIRE.v);
-  if (snow && SNOW && fire < 1.45) return (fire < 0.85 + (noise(u * 6, v * 6, 66) - 0.5) * 0.3 && finished) || lawn(u, v, x, y, snow);
+  if (snow && SNOW) {
+    const [fx, fy] = pixelOf(FIRE);
+    const [lx, ly] = [x - fx, y - fy];
+    if (Math.abs(lx) <= 72 && Math.abs(ly) <= 40) return thaw(lx, ly, FIRE_ART.get(79 + lx, 40 + ly), lawn(u, v, x, y, snow));
+  }
   if (!snow && finished) return finished;
   if (!snow && finished === false) return lawn(u, v, x, y, snow);
   if (fire < 1.45) {
@@ -488,18 +509,12 @@ function top(u, v, x, y, snow) {
     if (T.sand) return T.sand.at({ u, v, x, y }, (fire - 0.6) * 0.4 - 0.15);
     return tone(P.sand, 0.2 + hash(x, y, 13) * 0.4 + (fire - 0.6) * 0.4, x, y, 0.8);
   }
-  // Bare earth under the tree house, about as wide as its roots spread. Grass grows into its rim in clumps, thicker
-  // toward the lawn, so the patch has no hard edge.
+  // In snow, the patch under the tree house, about as wide as its roots spread, with grass in clumps round its rim.
+  // Without snow the tree's soil is a finished apron above.
   const tree = dist(u, v, TREE.u, TREE.v);
   const rim = 1.5 + (noise(u * 3, v * 3, 60) - 0.5) * 0.5;
-  if (tree < rim && noise(u * 11, v * 11, 65) > 0.72 - (rim - tree)) {
-    if (snow) return SNOW ? lawn(u, v, x, y, snow) : tone(P.snow, 0.3 + fbm(u * 4, v * 4, 61) * 0.4, x, y);
-    if (T.dirt) return T.dirt.at({ u, v, x, y }, -Math.max(0, 1 - tree / 1.2) * 0.15);
-    const h = hash(x, y, 62);
-    if (h < 0.05) return P.oliveLeaf[2];
-    if (h > 0.97) return P.terracotta[3];
-    return turf(x, y, 0.3 + fbm(u * 5, v * 5, 63) * 0.45 - Math.max(0, 1 - tree / 1.2) * 0.15, P.soil, 64, 0.25);
-  }
+  if (snow && tree < rim && noise(u * 11, v * 11, 65) > 0.72 - (rim - tree))
+    return SNOW ? lawn(u, v, x, y, snow) : tone(P.snow, 0.3 + fbm(u * 4, v * 4, 61) * 0.4, x, y);
   const pond = Math.hypot((u - POND.u) / 1.6, (v - POND.v) / 1.4);
   if (pond < 1.3 && !(snow && SNOW)) return (!snow && T.sand?.at({ u, v, x, y })) || tone(snow ? P.snow : P.sand, 0.35 + hash(x, y, 64) * 0.35, x, y);
   return lawn(u, v, x, y, snow);
@@ -534,11 +549,15 @@ function plantings() {
       let spec = null;
       if (ahead > 3.5 && grove > 0.55 && r < 0.12) spec = pick(TALL, hash(gu, gv, 135));
       else if (r < 0.1 + Math.max(0, grove - 0.45) * 0.9) spec = pick(LOW, hash(gu, gv, 135));
-      else if (litter.length && r > 0.88) spec = pick(litter, hash(gu, gv, 135));
       if (spec) out.push({ x: ORIGIN.x + (u - v) * HALF.w, y: ORIGIN.y + (u + v) * HALF.h, spec, flip: hash(gu, gv, 133) < 0.5, fronting: false });
     }
-  return [...out, ...forestTrees()];
+  return [...out, ...litter(), ...forestTrees()];
 }
+
+// The rocks and fallen wood of litter.mjs, each where its placement puts it. They are painted on the back wood's
+// layer, under every live sprite, so only the flat ones stand inside the courtyard.
+const litter = () =>
+  placements.map(([kind, i, u, v]) => ({ x: ORIGIN.x + (u - v) * HALF.w, y: ORIGIN.y + (u + v) * HALF.h, spec: pieces[kind][i], flip: false, fronting: false }));
 
 // Whether the ground paints what stands at (u, v): everything outside the live ring, and in front of the garden
 // everything past its first row.
@@ -619,13 +638,25 @@ export const WOOD = { w: 960, h: 640 };
 // that corner.
 const WOOD_INSET = 4000;
 const wrap = (a, n) => ((a % n) + n) % n;
-// The wood tile's floor: plain and patch pieces of one material (green grass, or snow), chosen by where the tile falls
-// in the repeat, so it wraps. The repeat is a whole number of ground tiles each way and is laid on the ground's own
-// grid, so it meets the painted floor diamond for diamond.
+// The wood tile's floor, chosen by where the tile falls in the repeat, so it wraps: in snow, plain and patch pieces of
+// snow; otherwise the green meadow of the repeat's own tiles under the full depth of forest.mjs's floor. The repeat is
+// a whole number of ground tiles each way and is laid on the ground's own grid, so it meets the painted floor diamond
+// for diamond, and the floor's moss, soil and leaves repeat with the tile.
 const woodPiece = (kinds) => (i, j) => {
   const at = [wrap((i - j) * HALF.w, WOOD.w), wrap((i + j) * HALF.h, WOOD.h)];
   return variant((hash(...at, 93) < 0.3 && kinds.patch) || kinds.plain, hash(...at, 95));
 };
+const woodMeadow = () => {
+  const seen = new Map();
+  return (i, j) => {
+    const [a, b] = [wrap(i - j, WOOD.w / HALF.w), wrap(i + j, WOOD.h / HALF.h)];
+    const key = a * WOOD.h + b;
+    if (!seen.has(key)) seen.set(key, { img: meadowTile((a + b) / 2, (b - a) / 2, () => 0), pivot: PIVOT });
+    return seen.get(key);
+  };
+};
+// The wood tile's meadow, which the painted forest's floor also takes its light from at full depth (outside).
+const woodGrass = woodMeadow();
 // The tree in cell (gx, gy) of a 32×32 px grid, its feet relative to the cell's corner. `seed` picks the hash salts.
 // One cell in five stands empty, so the canopy covers about 85% of the wood's floor.
 const CELL = 32;
@@ -661,13 +692,17 @@ function woodTrees() {
 
 export function paintWoodFloor(snow) {
   const img = new Img(WOOD.w, WOOD.h);
-  const kinds = snow ? SNOW : GRASS?.[0][0];
-  const piece = kinds && woodPiece(kinds);
+  const piece = snow ? SNOW && woodPiece(SNOW) : woodGrass;
   for (let y = 0; y < WOOD.h; y++)
     for (let x = 0; x < WOOD.w; x++) {
       const h = hash(x, y, 150);
+      if (snow) {
+        img.set(x, y, blanketAt(x - WOOD_INSET + BLEED.x, y - WOOD_INSET + BLEED.y));
+        continue;
+      }
       const grass = tileGrass(x - WOOD_INSET + BLEED.x, y - WOOD_INSET + BLEED.y, 0, piece);
-      img.set(x, y, grass ?? (snow ? tone(P.snow, 0.32 + h * 0.12, x, y) : h < 0.025 ? P.bark[2] : tone(P.forestFloor, 0.1 + h * 0.12, x, y)));
+      if (grass && !snow) img.set(x, y, forestFloor(x, y, grass, 1));
+      else img.set(x, y, grass ?? (snow ?tone(P.snow, 0.32 + h * 0.12, x, y) : h < 0.025 ? P.bark[2] : tone(P.forestFloor, 0.1 + h * 0.12, x, y)));
     }
   return img;
 }
@@ -678,34 +713,6 @@ export function paintWoodTrees() {
   plant(big, trees);
   const img = new Img(WOOD.w, WOOD.h);
   for (let y = 0; y < WOOD.h; y++) img.d.set(big.d.subarray(((y + WOOD.h) * big.w + WOOD.w) * 4, ((y + WOOD.h) * big.w + 2 * WOOD.w) * 4), y * WOOD.w * 4);
-  return img;
-}
-
-// Tileable soft cloud shadows: dark blobs with a dithered falloff, drawn multiply.
-export function paintClouds() {
-  const w = 320;
-  const h = 160;
-  const img = new Img(w, h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const n = fbm((x / w) * 4, (y / h) * 4, 70, 4, 4);
-      const t = (n - 0.48) * 4;
-      if (t > bayer(x, y)) img.set(x, y, t > 1 + bayer(x + 2, y + 1) ? '#76808f' : '#a0a8b4');
-    }
-  return img;
-}
-
-// Tileable fog banks, drawn screen over the scene.
-export function paintFog() {
-  const w = 480;
-  const h = 160;
-  const img = new Img(w, h);
-  for (let y = 0; y < h; y++)
-    for (let x = 0; x < w; x++) {
-      const n = fbm((x / w) * 6, (y / h) * 6, 80, 4, 6);
-      const t = (n - 0.44) * 7;
-      if (t > bayer(x, y)) img.set(x, y, t > 1.4 + bayer(x + 1, y + 2) ? '#b4bcc6' : '#7a8490');
-    }
   return img;
 }
 

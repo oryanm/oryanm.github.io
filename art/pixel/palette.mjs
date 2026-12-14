@@ -11,6 +11,10 @@ export const P = {
   terracotta: ['#3a1d22', '#5e2e2a', '#874230', '#b05a39', '#d07b4a', '#e9a46a'],
   roof: ['#3a1d22', '#62302b', '#8e4631', '#b5603b', '#d4824e'],
 
+  // The well and the garden walls share the same stone and fired clay.
+  limestone: ['#1c1a24', '#292734', '#3a3c4a', '#535562', '#716e72', '#8f8982', '#b0a798', '#d9cbb1', '#f9e4c1'],
+  roofTile: ['#2e1a25', '#50222b', '#772f30', '#a14432', '#c15b34', '#e47a3f', '#fa9f51', '#ffd07b'],
+
   // The reference picture's green grass at each lightness, turned 16° greener so it sits at the spruces' hue.
   grass: ['#283c1d', '#3c4f27', '#516231', '#66753c', '#768344', '#83914f', '#91a160'],
   forestFloor: ['#152523', '#1e322c', '#2a4231', '#3a5536', '#4e6a3a'],

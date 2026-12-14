@@ -49,7 +49,8 @@ const featurePieces = featureIds.filter((id) => !scene.features[id].axis).flatMa
   const at = centre(f.polygon);
   const cut = parts[f.sprite];
   if (!cut) return [{ id, a, style: pieceStyle(a, at) }];
-  return cut.map((p) => ({ id, a, style: pieceStyle({ ...a, pivot: p.pivot }, { u: at.u + p.du, v: at.v + p.dv }, `clip-path:${p.clip}`) }));
+  const background = a.clips.supports ? `;background-image:url("${a.clips.supports.url}")` : '';
+  return cut.map((p) => ({ id, a, style: pieceStyle({ ...a, pivot: p.pivot }, { u: at.u + p.du, v: at.v + p.dv }, `clip-path:${p.clip}${background}`) }));
 });
 const trees = rimTrees();
 // Where each object stands before the session opens, and the pose it holds there.
@@ -62,11 +63,11 @@ const starts = new Map(
 
 // Non-interactive scenery: statues and pottery left in the ruins, and the camp's supplies by the tent.
 const ornaments: { sprite: keyof typeof extras; at: { u: number; v: number } }[] = [
-  { sprite: 'statue', at: { u: 7.6, v: 0.85 } },
-  { sprite: 'statue', at: { u: 0.85, v: 7.4 } },
-  { sprite: 'statue', at: { u: 15.4, v: 0.85 } },
-  { sprite: 'amphora', at: { u: 0.85, v: 17.8 } },
-  { sprite: 'amphora', at: { u: 1.15, v: 18.25 } },
+  { sprite: 'statueLyre', at: { u: 8.125, v: 1.5 } },
+  { sprite: 'statueOwl', at: { u: 1.5, v: 8.125 } },
+  { sprite: 'statue', at: { u: 16.125, v: 1.75 } },
+  { sprite: 'amphora', at: { u: 1.0, v: 17.6 } },
+  { sprite: 'amphora', at: { u: 1.05, v: 18.45 } },
   { sprite: 'urn', at: { u: 12.4, v: 0.95 } },
   { sprite: 'crate', at: { u: 14.45, v: 5.85 } },
   { sprite: 'basket', at: { u: 15.2, v: 5.6 } },

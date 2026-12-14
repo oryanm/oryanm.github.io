@@ -93,7 +93,7 @@ export const features = {
     reaction: 'flare',
     lights: [{ at: FIRE, lift: 24, radius: 4, color: '#ff9a3c', flicker: true }],
   },
-  // the cut stone ring is 0.74 tiles in radius and the windlass posts stand about 1 tile out along u
+  // The well's capstones reach 0.8 tiles from the centre. The windlass posts stand 1 tile out along u.
   well: {
     label: 'well',
     polygon: ellipse({ u: 16.2, v: 21 }, 1.05, 0.9, 12),

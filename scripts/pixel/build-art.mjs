@@ -4,9 +4,13 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Img, bayer, encodePNG, hullOf, quantize, strip } from './lib.mjs';
+import { Img, bayer, encodePNG, encodeWebP, fitsPalette, hullOf, quantize, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, paintClouds, paintFog, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
+import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
+import { walls as solidWalls } from '../../art/pixel/walls.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
+import { paintClouds } from '../../art/pixel/clouds.mjs';
+import { paintFog } from '../../art/pixel/fog.mjs';
 import { features } from '../../art/pixel/features.mjs';
 import { objects } from '../../art/pixel/objects.mjs';
 import { extras, flora, scenery } from '../../art/pixel/scenery.mjs';
@@ -19,11 +23,16 @@ const URL_BASE = '/art/pixel';
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-function save(name, img) {
-  const png = encodePNG(img);
-  writeFileSync(join(outDir, `${name}.png`), png);
-  return `${URL_BASE}/${name}.png?v=${createHash('sha1').update(png).digest('hex').slice(0, 8)}`;
+function write(file, bytes) {
+  writeFileSync(join(outDir, file), bytes);
+  return `${URL_BASE}/${file}?v=${createHash('sha1').update(bytes).digest('hex').slice(0, 8)}`;
 }
+
+const save = (name, img) => write(`${name}.png`, encodePNG(img));
+
+// An indexed PNG while the image fits in 256 colours, and past that a lossless WebP, which stays far smaller than a
+// truecolour PNG.
+const saveWide = async (name, img) => (fitsPalette(img) ? save(name, img) : write(`${name}.webp`, await encodeWebP(img)));
 
 const sheet = [];
 
@@ -47,6 +56,10 @@ function build(name, spec) {
 
 const art = Object.fromEntries(Object.entries({ ...objects, ...features, ...scenery }).map(([name, spec]) => [name, build(name, spec)]));
 const extra = Object.fromEntries(Object.entries(extras).map(([name, spec]) => [name, build(name, spec)]));
+
+// Keep alternate designs in the contact sheet and out of the live art set.
+build('antikythera-sun-and-moon', sunAndMoon);
+for (const [name, spec] of Object.entries(solidWalls)) build(`${name}-solid`, spec);
 
 // A light pool for the night light map: a white ellipse with a tight bright core and a wide dim skirt, its alpha
 // quantised to a few levels with ordered dithering so it reads as pixel art. One per radius (tiles); the renderer
@@ -75,13 +88,12 @@ const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 const backdrop = {
   ground: save('ground', quantize(paintGround(false))),
   groundSnow: save('ground-snow', quantize(paintGround(true))),
-  // The layers with painted trees are not cut to 256 colours. They stay indexed PNGs while they fit and turn
-  // truecolour past that, so a new tree never merges colours.
-  backWood: save('back-wood', paintBackWood()),
-  frontWood: save('front-wood', paintFrontWood()),
-  woodFloor: save('wood-floor', paintWoodFloor(false)),
-  woodFloorSnow: save('wood-floor-snow', paintWoodFloor(true)),
-  woodTrees: save('wood-trees', paintWoodTrees()),
+  // The layers with painted trees are not cut to 256 colours, so a new tree never merges colours.
+  backWood: await saveWide('back-wood', paintBackWood()),
+  frontWood: await saveWide('front-wood', paintFrontWood()),
+  woodFloor: await saveWide('wood-floor', paintWoodFloor(false)),
+  woodFloorSnow: await saveWide('wood-floor-snow', paintWoodFloor(true)),
+  woodTrees: await saveWide('wood-trees', paintWoodTrees()),
   clouds: save('clouds', paintClouds()),
   fog: save('fog', paintFog()),
 };

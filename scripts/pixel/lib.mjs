@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { deflateSync, inflateSync } from 'node:zlib';
 
 const CRC = new Uint32Array(256).map((_, n) => {
@@ -46,6 +48,39 @@ export function quantize(img, n = 256) {
     }
     d.set(nearest.get(k), i);
   }
+  return img;
+}
+
+// Whether encodePNG can write the image indexed: at most 256 RGBA colours, every transparent pixel counting as one.
+export function fitsPalette(img) {
+  const { d } = img;
+  const seen = new Set();
+  for (let i = 0; i < d.length && seen.size <= 256; i += 4) seen.add(d[i + 3] === 0 ? 0 : ((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3]) >>> 0);
+  return seen.size <= 256;
+}
+
+// Lossless WebP through the pinned @jsquash/webp build of libwebp. Its WebAssembly is compiled from the package's own
+// files, as Node can't fetch them. Every visible pixel comes back exactly; a transparent one keeps no colour.
+const webp = {};
+const wasm = async (path) => WebAssembly.compile(readFileSync(fileURLToPath(import.meta.resolve(`@jsquash/webp/codec/${path}`))));
+async function codec(kind) {
+  webp[kind] ??= (async () => {
+    const mod = await (kind === 'encode' ? import('@jsquash/webp/encode.js') : import('@jsquash/webp/decode.js'));
+    await mod.init(await wasm(kind === 'encode' ? 'enc/webp_enc_simd.wasm' : 'dec/webp_dec.wasm'));
+    return mod.default;
+  })();
+  return webp[kind];
+}
+
+export async function encodeWebP(img) {
+  const data = new Uint8ClampedArray(img.d.buffer, img.d.byteOffset, img.d.length);
+  return Buffer.from(await (await codec('encode'))({ data, width: img.w, height: img.h }, { lossless: 1, quality: 100 }));
+}
+
+export async function decodeWebP(buf) {
+  const { data, width, height } = await (await codec('decode'))(buf);
+  const img = new Img(width, height);
+  img.d.set(data);
   return img;
 }
 
