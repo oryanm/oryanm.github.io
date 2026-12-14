@@ -74,10 +74,11 @@ const ornaments: { sprite: keyof typeof extras; at: { u: number; v: number } }[]
 ];
 const treeHouseWindow = { at: scene.features.treeHouse.dock, lift: 100, radius: 1, color: '#ffc46b', flicker: false };
 const keyHelp = scene.featureIds.map((f, i) => `${i + 1} ${scene.features[f].label}`).join(', ');
-// Hides the stage until mount.ts shows it. The class comes from this script, so the garden still paints with JS off,
-// and the timer shows it if mount never runs.
-const HOLD_MS = 3000;
-const holdScript = `(function(){var c=document.documentElement.classList;c.add('garden-hold');setTimeout(function(){c.remove('garden-hold')},${HOLD_MS});})();`;
+// Hides the stage until mount.ts shows it. The class comes from this script, so the garden still paints with JS off.
+// If mount never runs, the stage shows a turn after `load`. A picture that stalls can hold `load` back indefinitely, so
+// the stage shows after 10 s whatever is still on the way.
+const HOLD_AT_MOST_MS = 10000;
+const holdScript = `(function(){var c=document.documentElement.classList,show=function(){c.remove('garden-hold')};c.add('garden-hold');addEventListener('load',function(){setTimeout(show)});setTimeout(show,${HOLD_AT_MOST_MS});})();`;
 ---
 <Base title="The camp in the clearing">
   <script is:inline set:html={holdScript} />

@@ -51,14 +51,6 @@ export function quantize(img, n = 256) {
   return img;
 }
 
-// Whether encodePNG can write the image indexed: at most 256 RGBA colours, every transparent pixel counting as one.
-export function fitsPalette(img) {
-  const { d } = img;
-  const seen = new Set();
-  for (let i = 0; i < d.length && seen.size <= 256; i += 4) seen.add(d[i + 3] === 0 ? 0 : ((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3]) >>> 0);
-  return seen.size <= 256;
-}
-
 // Lossless WebP through the pinned @jsquash/webp build of libwebp. Its WebAssembly is compiled from the package's own
 // files, as Node can't fetch them. Every visible pixel comes back exactly; a transparent one keeps no colour.
 const webp = {};

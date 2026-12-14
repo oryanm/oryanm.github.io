@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { gardenUrl, settled, still } from './page.ts';
+import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const MBPS = 20;
 const LATENCY_MS = 20;
@@ -15,6 +15,15 @@ const SAME_AT_LEAST = 0.95;
 // The first frame of either opening shows over 20,000 pixels at this size.
 const COMPARED_AT_LEAST = 1000;
 const PICTURE = /\.(png|gif|jpe?g|webp|avif|svg)(\?|$)/;
+const SCRIPT = /\.js(\?|$)/;
+// The script arrives past the 3 s timer that used to show the stage half-painted, as it does over a 4 Mbps link. The
+// pictures arrive later still, and both come in under the page's 10 s cap.
+const SCRIPT_AT_MS = 3500;
+const PICTURES_AT_MS = 5000;
+// Well under the page's 10 s cap, so only the page's `load` fallback can show the stage in time.
+const SHOWN_AFTER_LOAD_MS = 3000;
+const HELD_AT_MOST_MS = 10_000;
+const STALLED = /\/ground\.\w+\?/;
 
 type Box = { x: number; y: number; width: number; height: number };
 type Frame = { at: number; png: string };
@@ -28,7 +37,7 @@ const hideAllButTheStage = (page: Page) =>
   });
 
 // Real time throughout, the page clock included: an early page timer is the bug under test. The 5 s, from before the
-// navigation until the opening has stopped moving, covers the page's 3 s fallback (HOLD_MS) and its 400 ms dissolve.
+// navigation until the opening has stopped moving, covers the load and its 400 ms dissolve.
 test('on a cold cache at 20 Mbps at night, the first frame that shows the stage is the settled scene with every picture in, and the stage settles within 5 s of real time', async ({ page }) => {
   await hideAllButTheStage(page);
   const cdp = await page.context().newCDPSession(page);
@@ -106,6 +115,76 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   expect.soft(late, `pictures that arrive after the stage first shows, of ${pictures.length}`).toEqual([]);
   expect.soft(match.compared, 'the first frame shows enough of the stage to compare').toBeGreaterThanOrEqual(COMPARED_AT_LEAST);
   expect.soft(match.same / match.compared, `of the ${match.compared} pixels the first frame shows, the share that match the settled scene`).toBeGreaterThanOrEqual(SAME_AT_LEAST);
+});
+
+test('over a slow link, the stage stays hidden until every picture is in, then opens with the dissolve', async ({ page }) => {
+  await page.addInitScript(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('.stage .dissolve')) return;
+      (window as unknown as { dissolvedAt: number }).dissolvedAt = performance.now();
+      observer.disconnect();
+    }).observe(document, { childList: true, subtree: true });
+  });
+  const hold = () => {
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    return { held, release };
+  };
+  const scriptHold = hold();
+  const pictureHold = hold();
+  for (const [late, { held }] of [[SCRIPT, scriptHold], [PICTURE, pictureHold]] as const)
+    await page.route(late, async (route) => {
+      await held;
+      await route.continue();
+    });
+  const pageTime = (ms: number) => page.waitForFunction((at) => performance.now() > at, ms);
+
+  await page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { waitUntil: 'commit' });
+  await pageTime(SCRIPT_AT_MS);
+  await expect(page.locator('.stage'), 'the stage while its pictures and script are still on the way').toHaveCSS('opacity', '0');
+  scriptHold.release();
+  await expect(page.locator('[data-garden]'), 'the garden draws the night once its script runs').toHaveAttribute('data-phase', 'night');
+  await pageTime(PICTURES_AT_MS);
+  await expect(page.locator('.stage'), 'the stage after the garden runs, while its pictures are still on the way').toHaveCSS('opacity', '0');
+  pictureHold.release();
+  await settled(page);
+  await expect(page.locator('.stage')).toHaveCSS('opacity', '1');
+
+  const { dissolvedAt, pictures } = await page.evaluate(
+    (source) => ({
+      dissolvedAt: (window as unknown as { dissolvedAt?: number }).dissolvedAt,
+      pictures: performance
+        .getEntriesByType('resource')
+        .filter((e): e is PerformanceResourceTiming => new RegExp(source).test(e.name))
+        .map((e) => ({ name: e.name.split('/').pop()!, end: e.responseEnd })),
+    }),
+    PICTURE.source,
+  );
+  expect(dissolvedAt, 'the dissolve plays').toBeDefined();
+  expect(pictures.filter((p) => p.end > dissolvedAt!).map((p) => p.name), 'pictures that arrive after the dissolve starts').toEqual([]);
+});
+
+test('when the script never arrives, the stage shows within 3 s of the page loading', async ({ page }) => {
+  let aborted = 0;
+  await page.route(SCRIPT, (route) => {
+    aborted++;
+    return route.abort();
+  });
+  await page.goto(gardenUrl({ time: 'night', weather: 'clear' }));
+  expect(aborted, 'scripts the page asked for and never got').toBeGreaterThan(0);
+  await expect(page.locator('.stage')).toHaveCSS('opacity', '1', { timeout: SHOWN_AFTER_LOAD_MS });
+});
+
+// The page clock stands still, so the 10 s pass in no real time.
+test('when a picture stalls and the page never loads, the stage shows after 10 s of page time', async ({ page }) => {
+  await stopClock(page);
+  await page.route(STALLED, () => {});
+  await page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { waitUntil: 'commit' });
+  await expect(page.locator('html'), 'the page holds the stage').toHaveClass(/garden-hold/);
+  await page.clock.runFor(HELD_AT_MOST_MS - 500);
+  await expect(page.locator('.stage'), 'the stage just before the cap, with the ground still on the way').toHaveCSS('opacity', '0');
+  await page.clock.runFor(1000);
+  await expect(page.locator('.stage'), 'the stage just after the cap').toHaveCSS('opacity', '1');
 });
 
 type Decoder = { decode: (png: string) => Promise<ImageData>; cover?: number[] };

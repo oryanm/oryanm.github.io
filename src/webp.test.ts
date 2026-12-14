@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Img, decodeWebP, encodeWebP, fitsPalette } from '../scripts/pixel/lib.mjs';
+import { Img, decodeWebP, encodeWebP } from '../scripts/pixel/lib.mjs';
 
 // 371 distinct colours, a transparent column and a half-transparent one.
 function wide() {
@@ -13,13 +13,6 @@ function wide() {
 }
 
 describe('encodeWebP', () => {
-  it('is for images past the palette', () => {
-    const small = new Img(4, 4);
-    small.set(1, 1, [10, 20, 30, 255]);
-    expect(fitsPalette(small)).toBe(true);
-    expect(fitsPalette(wide())).toBe(false);
-  });
-
   it('gives back every pixel exactly', async () => {
     const img = wide();
     const out = await decodeWebP(await encodeWebP(img));

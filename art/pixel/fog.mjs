@@ -1,7 +1,7 @@
 import {Img} from './draw.mjs';
 
-// W2 fog. `paintFog` paints a 480×160 tile of translucent banks that repeats both ways. build-art saves it as
-// fog.png, and the renderer screens two drifting copies of it over the scene.
+// W2 fog. `paintFog` paints a 480×160 tile of translucent banks that repeats both ways. The renderer
+// screens two drifting copies of it over the scene.
 
 // Each bank rises from a long shallow shelf. Narrow tendrils peel off
 // downwind, leaving clear air between the denser folds.

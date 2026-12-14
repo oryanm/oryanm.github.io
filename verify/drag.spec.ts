@@ -8,11 +8,12 @@ const night = { time: 'night', weather: 'clear' };
 const { hammock, tent } = scene.features;
 const SHOWN_WITHIN_MS = 1200;
 const NAVIGATES_WITHIN_MS = 4000;
-// past the page's 3 s fallback timer, so the stage is up whether or not the garden showed it
-const PAST_THE_FALLBACK_MS = 5000;
+// past `load` and the opening, so the stage is up
+const PAST_THE_OPENING_MS = 5000;
 
-// The page's clock stands still until the test moves it, so its 3 s fallback timer cannot fire: only the garden can show
-// the stage, and it must do so within 1.2 s of page time after `load`, however slow the machine.
+// The page's clock stands still until the test moves it, so the stage must show within 1.2 s of page time after `load`,
+// however slow the machine. The page's own fallback also shows it a turn after `load`; that the garden opens it with the
+// dissolve is the slow-link check in load.spec.ts.
 test('the stage shows, uncovered, once the page has loaded', async ({ page }) => {
   await stopClock(page);
   await page.goto(gardenUrl(day));
@@ -54,7 +55,7 @@ test('clicking the radio without moving it opens its link within 4 s, on the pag
   await page.route(href, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
   await stopClock(page);
   await page.goto(gardenUrl(day));
-  await page.clock.runFor(PAST_THE_FALLBACK_MS);
+  await page.clock.runFor(PAST_THE_OPENING_MS);
   await settled(page);
   const p = await above(page, 'stalker', 10);
   await page.mouse.click(p.x, p.y);
