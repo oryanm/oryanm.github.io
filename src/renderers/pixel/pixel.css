@@ -94,8 +94,8 @@ body {
   pointer-events: none;
 }
 
-/* The wood's floor past the painted ground: one seamless tile, repeated out past any window edge. Its grass is
-   painted to meet the ground's tile for tile from this inset (WOOD_INSET in art/pixel/ground.mjs). */
+/* The wood's floor past the painted ground: one seamless tile, repeated out past any window edge. Its grass and the
+   forest floor over it are painted to meet the ground's from this inset (WOOD_INSET in art/pixel/ground.mjs). */
 .pixel-garden .wood {
   position: absolute;
   inset: -4000px;
