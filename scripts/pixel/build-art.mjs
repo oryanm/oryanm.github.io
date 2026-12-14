@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Img, bayer, encodePNG, hullOf, quantize, strip } from './lib.mjs';
+import { Img, bayer, encodePNG, encodeWebP, fitsPalette, hullOf, quantize, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
@@ -23,11 +23,16 @@ const URL_BASE = '/art/pixel';
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
 
-function save(name, img) {
-  const png = encodePNG(img);
-  writeFileSync(join(outDir, `${name}.png`), png);
-  return `${URL_BASE}/${name}.png?v=${createHash('sha1').update(png).digest('hex').slice(0, 8)}`;
+function write(file, bytes) {
+  writeFileSync(join(outDir, file), bytes);
+  return `${URL_BASE}/${file}?v=${createHash('sha1').update(bytes).digest('hex').slice(0, 8)}`;
 }
+
+const save = (name, img) => write(`${name}.png`, encodePNG(img));
+
+// An indexed PNG while the image fits in 256 colours, and past that a lossless WebP, which stays far smaller than a
+// truecolour PNG.
+const saveWide = async (name, img) => (fitsPalette(img) ? save(name, img) : write(`${name}.webp`, await encodeWebP(img)));
 
 const sheet = [];
 
@@ -83,13 +88,12 @@ const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 const backdrop = {
   ground: save('ground', quantize(paintGround(false))),
   groundSnow: save('ground-snow', quantize(paintGround(true))),
-  // The layers with painted trees are not cut to 256 colours. They stay indexed PNGs while they fit and turn
-  // truecolour past that, so a new tree never merges colours.
-  backWood: save('back-wood', paintBackWood()),
-  frontWood: save('front-wood', paintFrontWood()),
-  woodFloor: save('wood-floor', paintWoodFloor(false)),
-  woodFloorSnow: save('wood-floor-snow', paintWoodFloor(true)),
-  woodTrees: save('wood-trees', paintWoodTrees()),
+  // The layers with painted trees are not cut to 256 colours, so a new tree never merges colours.
+  backWood: await saveWide('back-wood', paintBackWood()),
+  frontWood: await saveWide('front-wood', paintFrontWood()),
+  woodFloor: await saveWide('wood-floor', paintWoodFloor(false)),
+  woodFloorSnow: await saveWide('wood-floor-snow', paintWoodFloor(true)),
+  woodTrees: await saveWide('wood-trees', paintWoodTrees()),
   clouds: save('clouds', paintClouds()),
   fog: save('fog', paintFog()),
 };
