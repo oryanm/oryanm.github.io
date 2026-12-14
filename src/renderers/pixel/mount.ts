@@ -216,7 +216,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
 
   // The page holds the stage hidden (.garden-hold) so the first thing seen is the scene as it is now, whole. Reading the
   // layout makes the browser request the images this reading needs before `load` can fire without them. The scene opens
-  // with the dissolve, unless the page's own timer has shown it already or a sub-page is cross-fading into it.
+  // with the dissolve, unless the page's 10 s cap has shown it already or a sub-page is cross-fading into it.
   function showWhenLoaded() {
     const html = document.documentElement;
     const show = () => {

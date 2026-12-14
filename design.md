@@ -6,7 +6,7 @@ Why the garden is built the way it is. The README says what each module owns and
 
 The landing page is a small isometric scene: 9 draggable objects, 6 fixed features, two log seats, two ruined walls and a forest. It has to feel alive, follow real weather and time, remember where the visitor put things, and route every object to a real page, with no perceptible load. Four constraints shape it:
 
-1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 3 s at most, then is uncovered block by block, so the scene appears once and whole.
+1. **Instant.** With JS off, first paint is the garden, already clickable. With JS on, the stage stays hidden until the first time and weather reading is drawn and its images are in, 10 s at most, then is uncovered block by block, so the scene appears once and whole.
 2. **Links are the navigation.** No interaction can hide, remove or strand an object.
 3. **One list.** Adding an object or interaction is one edit. A missing page fails the build, a missing sprite fails the type-check, and a missing clip fails `checkArtSet` in the tests.
 4. **The core holds no pictures.** `src/garden` holds the scene with its lights, the layout state, the weather and the projection, but no sprite images and no drawing code. The pixel renderer draws them, and another style could replace it.

@@ -6,7 +6,7 @@ const LARGE = { width: 1920, height: 1080 };
 // The opening is a 400 ms dissolve on the page clock. f2ecfd5's was a 700 ms CSS transition, in real time.
 const OPENING_PAGE_MS = 1000;
 const OPENING_REAL_MS = 2000;
-// Together with the opening's 1 s this stays under the page's 3 s fallback timer, which would rewrite the page's class.
+// Together with the opening's 1 s this stays under the page's 10 s cap on the hold, which would rewrite the page's class.
 const WATCH_PAGE_MS = 1000;
 // Room for a page timer in a Worker, off the page's clock. Transitions and one-shot animations are also read at the
 // end, so they are caught however long the first frame after the resize takes.
