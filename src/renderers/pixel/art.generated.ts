@@ -253,9 +253,9 @@ export const art: ArtSet = {
         "loop": true
       },
       "warm": {
-        "url": "/art/pixel/man-warm.png?v=d2115503",
-        "frames": 4,
-        "frameMs": 300,
+        "url": "/art/pixel/man-warm.png?v=5ff01f1c",
+        "frames": 2,
+        "frameMs": 700,
         "loop": true
       },
       "nap": {
@@ -277,9 +277,9 @@ export const art: ArtSet = {
         "loop": true
       },
       "warmSweater": {
-        "url": "/art/pixel/man-warmSweater.png?v=382b221e",
-        "frames": 4,
-        "frameMs": 300,
+        "url": "/art/pixel/man-warmSweater.png?v=a52d3802",
+        "frames": 2,
+        "frameMs": 700,
         "loop": true
       },
       "napSweater": {

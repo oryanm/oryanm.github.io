@@ -430,11 +430,11 @@ function sleeping(frame){
   doze(img,38,53,frame);
   return img;
 }
-const clip=(draw,ms,sweater=false)=>({frames:4,ms,loop:true,draw:i=>draw(i,sweater)});
+const clip=(draw,ms,sweater=false,frames=4)=>({frames,ms,loop:true,draw:i=>draw(i,sweater)});
 export const man={w,h,pivot,clips:{
-  idle:clip(idle,340), sit:clip(sitting,420), warm:clip(warming,300), nap:clip(napping,480),
+  idle:clip(idle,340), sit:clip(sitting,420), warm:clip(warming,700,false,2), nap:clip(napping,480),
   idleSweater:clip(idle,340,true), sitSweater:clip(sitting,420,true),
-  warmSweater:clip(warming,300,true), napSweater:clip(napping,480,true), sleep:clip(sleeping,520),
+  warmSweater:clip(warming,700,true,2), napSweater:clip(napping,480,true), sleep:clip(sleeping,520),
 }};
 
 // The far cheek is hidden. Only the temple of his glasses is visible at this angle.
@@ -563,50 +563,38 @@ function back(ink,sweater){
   ]);
 }
 function warming(frame,sweater){
-  return repaint('warm',frame,sweater,(ink)=>{
+  const img=repaint('warm',1,sweater,(ink)=>{
     warmLower(ink);
     warmHead(ink);
     back(ink,sweater);
     const c=sweater?wool:cotton;
-    if(frame===2){
-      // Both palms reach over the coals. The near arm crosses the far wrist.
-      ink(61,52,face,['.654..','37654.','37654.','.66543','.56543','.44443','..3333']);
-      ink(66,54,c,['.......55...','......5544..','...44554443.','.4455444332.',
-        '14544333321.','1443333321..','133333221...','123332211...','11222111....','...1111.....']);
-      ink(53,53,face,['.575..','58775.','47665.','476654','.76554','.46554','..4432']);
-      ink(56,58,sweater?wool:face,sweater?[
-        '343544444334','232343333333','133333332223','123332222212','....11111111','.....111111.',
-      ]:[
-        '766777666543','566666655543','455555544432','234444333332','....22222221',
-      ]);
-    } else {
-      if(frame===0) ink(70,55,face,['46543','57543','45433','34332','3332.','332..']);
-      else ink(67,53,face,['.65...','47653.','47554.','.76543','665543','.55543','.4543.','..432.','..332.','..32..']);
-      ink(69,55,c,[
-        '.....55443..','....5443321.','...54433321.','..54433321..',
-        '.544333221..','.44333221...','14333221....','1333221.....',
-        '1233211.....','.12211......','..111.......',
-      ]);
-      if(frame===0){
-        ink(67,57,face,['.674..','47865.','476654','376543','36554.','.5654.','.4554.']);
-        ink(68,62,sweater?wool:face,sweater?[
-          '24321...','.33221..','.4543321','.3443321','.1333221','.122211.','..1111..',
-        ]:['3654....','.7654...','.76654..','.6666543','.5555443','.454433.','..3332..','...22...']);
-      }else{
-        const x=60;
-        ink(x,frame===1?55:56,face,[
-          '...5...','.4765..','.78764.','476665.','.766654','.665543','.55543.',
-        ]);
-        ink(x+1,61,sweater?wool:face,sweater?[
-          '34432.........','144321........','.23433221.....','..144433321...',
-          '...1443333321.','....134333221.','.....1233221..','......11211...',
-        ]:[
-          '36543........','.76543.......','..7766543....','...76666543..',
-          '....66666554.','.....5655543.','......44443..','.......332...',
-        ]);
-      }
-    }
+    ink(67,53,face,['.65...','47653.','47554.','.76543','665543','.55543','.4543.','..432.','..332.','..32..']);
+    ink(69,55,c,[
+      '.....55443..','....5443321.','...54433321.','..54433321..',
+      '.544333221..','.44333221...','14333221....','1333221.....',
+      '1233211.....','.12211......','..111.......',
+    ]);
+    const x=60;
+    ink(x,55,face,[
+      '...5...','.4765..','.78764.','476665.','.766654','.665543','.55543.',
+    ]);
+    ink(x+1,61,sweater?wool:face,sweater?[
+      '34432.........','144321........','.23433221.....','..144433321...',
+      '...1443333321.','....134333221.','.....1233221..','......11211...',
+    ]:[
+      '36543........','.76543.......','..7766543....','...76666543..',
+      '....66666554.','.....5655543.','......44443..','.......332...',
+    ]);
   });
+  // Move both hands and forearms together after shading so even the edge pixels
+  // stay identical. The cut at x=73 runs through the sleeve below the shoulder.
+  if(frame===1){
+    for(let y=70;y>=53;y--){
+      const start=(y*w+60)*4;
+      img.d.copyWithin(start,start-w*4,start-w*4+13*4);
+    }
+  }
+  return img;
 }
 
 function napHead(ink){

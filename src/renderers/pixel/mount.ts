@@ -109,6 +109,12 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       el.style.left = warming ? '-55px' : '';
       el.style.top = warming ? '17px' : '';
     }
+    // The warm frames put his boots 31px right and 14px below the fire's centre.
+    // Move him and his hit area clear of the stones, opposite Hermes.
+    if (sprite === 'man') {
+      el.style.left = clip === 'warm' ? '24px' : '';
+      el.style.top = clip === 'warm' ? '3px' : '';
+    }
     for (const l of lit) {
       l.style.setProperty('--k', String(shine(sprite, clip)));
       if (sprite === 'radio') {
