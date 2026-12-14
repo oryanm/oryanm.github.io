@@ -1,15 +1,15 @@
-import { Img, P, box, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
+import { Img, P, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
 import { amphora } from './amphora.mjs';
 import { basket } from './basket.mjs';
 import { bench } from './bench.mjs';
 import { bush } from './bush.mjs';
 import { bushLow } from './bush-low.mjs';
 import { bushSmall } from './bush-small.mjs';
+import { crate } from './crate.mjs';
 import { fern } from './fern.mjs';
 import { flowerBush } from './flower-bush.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
-import { fromStrips } from './strips.mjs';
 import { statue, statueLyre, statueOwl } from './statues.mjs';
 import { tiles } from './tileset.mjs';
 import { urn } from './urn.mjs';
@@ -187,25 +187,7 @@ function laurelFrame(f, n) {
   );
 }
 
-// ---------- ornaments and clutter ----------
-
-function crateFrame() {
-  return compose(40, 40, {
-    shadow: [22, 35, 16, 5],
-    body(img) {
-      box(img, 20, 35, 0.27, 0.27, 17, {
-        top: (x, y) => tone(P.wood, (x + 2 * y) % 7 === 0 ? 0.3 : 0.75, x, y),
-        left: (x, y) => tone(P.wood, (y - Math.floor((x - 20) / 2)) % 6 === 0 ? 0.25 : 0.6 + ((x * 7) % 5 === 0 ? -0.05 : 0), x, y),
-        right: (x, y) => tone(P.wood, (y + Math.floor((x - 20) / 2)) % 6 === 0 ? 0.1 : 0.38, x, y),
-      });
-      img.line(4, 26, 19, 34, P.wood[1]);
-      img.line(21, 34, 36, 26, P.wood[0]);
-    },
-  });
-}
-
 const frames = (n, ms, draw, loop = true) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
-const still = (draw) => ({ idle: frames(1, 1000, draw) });
 
 // Spruces take their frame from the tileset. Every other tree has its own footprint.
 const spruceTrees = tiles && Object.entries(spruces).map(([name, design]) => {
@@ -272,6 +254,6 @@ export const extras = {
   statueOwl,
   amphora,
   urn,
-  crate: fromStrips('crate', { w: 40, h: 40, pivot: [20, 35], clips: still(crateFrame) }, { idle: { shadow: [22, 35, 16, 5] } }),
+  crate,
   basket,
 };

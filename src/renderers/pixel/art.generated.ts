@@ -1130,10 +1130,10 @@ export const extras = {
       "x": 20,
       "y": 35
     },
-    "hull": "polygon(18px 8px, 18px 10px, 15px 10px, 15px 12px, 10px 12px, 10px 14px, 6px 14px, 6px 16px, 2px 16px, 2px 22px, 3px 22px, 3px 30px, 2px 30px, 2px 34px, 7px 34px, 7px 36px, 11px 36px, 11px 38px, 16px 38px, 16px 40px, 24px 40px, 24px 38px, 28px 38px, 28px 36px, 33px 36px, 33px 34px, 38px 34px, 38px 30px, 37px 30px, 37px 22px, 38px 22px, 38px 16px, 35px 16px, 35px 14px, 30px 14px, 30px 12px, 25px 12px, 25px 10px, 22px 10px, 22px 8px)",
+    "hull": "polygon(17px 0px, 17px 2px, 13px 2px, 13px 4px, 9px 4px, 9px 6px, 5px 6px, 5px 8px, 2px 8px, 2px 30px, 4px 30px, 4px 32px, 8px 32px, 8px 34px, 12px 34px, 12px 36px, 16px 36px, 16px 38px, 24px 38px, 24px 36px, 28px 36px, 28px 34px, 32px 34px, 32px 32px, 36px 32px, 36px 30px, 38px 30px, 38px 10px, 37px 10px, 37px 8px, 33px 8px, 33px 6px, 29px 6px, 29px 4px, 25px 4px, 25px 2px, 21px 2px, 21px 0px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/crate-idle.png?v=be619949",
+        "url": "/art/pixel/crate-idle.png?v=e82818e7",
         "frames": 1,
         "frameMs": 1000,
         "loop": true
