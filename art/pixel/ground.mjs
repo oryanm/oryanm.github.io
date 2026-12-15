@@ -549,8 +549,7 @@ function stillOf(spec) {
   return frames.get(spec);
 }
 
-// Sprites with their feet at (x, y) as stamps, back to front: each the sprite's first frame with its corner at (x, y),
-// mirrored if `flip`. The sort is stable, so sprites level with each other keep their order.
+// Sprites with their feet at (x, y) as stamps with their corner at (x, y), back to front.
 const stamped = (trees) =>
   [...trees].sort((a, b) => a.y - b.y).map(({ x, y, spec, flip, fronting }) => ({ spec, x: Math.round(x - spec.pivot[0]), y: Math.round(y - spec.pivot[1]), flip, fronting }));
 
@@ -563,8 +562,7 @@ const paint = (img, stamps) => {
 const plant = (img, trees) => paint(img, stamped(trees));
 
 // The painted scenery as stamps on the ground's box, in paint order: `back` behind the walls, `front` in front of the
-// garden, on its own layer drawn above every piece. Both are the same in snow. The page draws each stamp that shows as
-// an element of its own (src/renderers/pixel/Woods.astro).
+// garden. Both are the same in snow.
 export function woods() {
   const stamps = stamped(plantings());
   return { back: stamps.filter((s) => !s.fronting), front: stamps.filter((s) => s.fronting) };

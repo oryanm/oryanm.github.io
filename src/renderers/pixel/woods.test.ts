@@ -6,7 +6,6 @@ import { sprites, woods, type WoodsRun } from './woods.generated';
 
 const MOST_PX = 512;
 
-// Each sprite's shipped picture, and its first frame cut from it.
 const pictures = sprites.map((s) => decodePNG(readFileSync(new URL(`../../../public${s.url.split('?')[0]}`, import.meta.url))) as Img);
 const firsts = pictures.map((p, n) => {
   const { w, h } = sprites[n]!;
@@ -15,8 +14,6 @@ const firsts = pictures.map((p, n) => {
   return frame;
 });
 
-// A layer as the page draws it: each stamp's first frame over the ones before it, run by run, blended as the art blends
-// them.
 function drawn(runs: readonly WoodsRun[], { w, h }: Img) {
   const img = new Img(w, h);
   for (const { flip, stamps } of runs) for (const [s, x, y] of stamps) img.blit(firsts[s]!, x, y, { flip });
@@ -29,8 +26,6 @@ const differing = (a: Uint8Array, b: Uint8Array) => {
 };
 
 describe('the woods', () => {
-  // The art plants the woods, and the build leaves out the stamps that never show and writes the rest with their
-  // pictures. A slip in either step, or pictures left stale after the art changed, shows here.
   for (const [layer, paint] of [['back', paintBackWood], ['front', paintFrontWood]] as const)
     it(`draws the ${layer} wood as the art paints it`, () => {
       const art = paint() as Img;

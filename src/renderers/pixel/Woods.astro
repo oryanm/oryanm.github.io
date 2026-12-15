@@ -1,14 +1,10 @@
 ---
 import { sprites, woods } from './woods.generated';
 
-// One layer of the painted woods, every stamp its own element, run by run in paint order. A sprite's class sizes the
-// element to one frame of its picture, so the first frame shows. The class comes after the style: gzipped, the page is
-// 2 KB smaller. Margins from its run's corner place a stamp, since a positioned element would paint as a layer of its
-// own. `margin:Y X` also sets the margins on the far sides, which move nothing, because it is shorter.
-//
-// A run spans the woods' box from side to side, and from its highest stamp to its lowest. A mirrored run is mirrored
-// whole, so its stamps are placed from the right. Mirrored runs as tall as the woods' box drew without some of their
-// trees in a window that shows the whole box: Chrome split the page into about 300 layers.
+// One layer of the painted woods, every stamp its own element, run by run in paint order. Margins place a stamp, since a
+// positioned element would paint as a layer of its own. The class comes after the style because the page gzips 2 KB
+// smaller that way.
+// A run is only as tall as its stamps: with mirrored runs as tall as the woods' box, Chrome left trees out at 5120x1910.
 interface Props {
   layer: keyof typeof woods;
 }

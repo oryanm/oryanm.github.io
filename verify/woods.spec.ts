@@ -52,6 +52,31 @@ function blendedOnTop(stamps: Stamp[], { w, h }: Picture) {
   return blended;
 }
 
+// A tablet held upright shows the top and bottom of the woods' box, where the repeating tile takes over.
+test.describe('in a window taller than the box', () => {
+  test.use({ viewport: { width: 820, height: 1180 } });
+
+  for (const layer of ['back', 'front'] as const) {
+    test(`the ${layer} wood is cut at the edge of its box`, async ({ page }) => {
+      const shot = await alone(page, layer);
+      const garden = (await page.locator('[data-garden]').boundingBox())!;
+      const stage = (await page.locator('.stage').boundingBox())!;
+      const scale = garden.width / WORLD.w;
+      const [top, bottom] = [garden.y - bleed.y * scale, garden.y + garden.height + bleed.y * scale];
+      const [seenTop, seenBottom] = [Math.ceil(stage.y), Math.floor(stage.y + stage.height)];
+      expect([top - seenTop > 10, seenBottom - bottom > 10], 'the window shows past both edges').toEqual([true, true]);
+      const trees = (from: number, to: number) => {
+        let n = 0;
+        for (let y = from; y < to; y++) for (let x = 0; x < shot.w; x++) if (FLAT.some((c, k) => shot.d[(y * shot.w + x) * 4 + k] !== c)) n++;
+        return n;
+      };
+      expect(trees(seenTop, Math.floor(top)) + trees(Math.ceil(bottom), seenBottom), 'pixels of trees past the box').toBe(0);
+      const inside = layer === 'back' ? trees(Math.ceil(top), Math.ceil(top) + 10) : trees(Math.floor(bottom) - 10, Math.floor(bottom));
+      expect(inside, 'pixels of trees just inside the edge').toBeGreaterThan(shot.w);
+    });
+  }
+});
+
 for (const js of [true, false]) {
   test.describe(js ? 'with JS' : 'with JS off', () => {
     test.use({ javaScriptEnabled: js });
