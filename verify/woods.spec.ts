@@ -1,0 +1,87 @@
+import { expect, test, type Page } from '@playwright/test';
+import { paintBackWood, paintFrontWood, woods } from '../art/pixel/ground.mjs';
+import { decodePNG } from '../scripts/pixel/lib.mjs';
+import { WORLD } from '../src/garden';
+import { bleed } from '../src/renderers/pixel/art.generated.ts';
+import { sprites } from '../src/renderers/pixel/woods.generated.ts';
+import { open } from './page.ts';
+
+// Each layer of the woods is shown alone over a flat colour, and compared with what the art paints. The browser blends
+// a part-transparent pixel in its own rounding, so where one lies on top the page may differ by this many steps.
+const FLAT = [0xff, 0x00, 0xff];
+const BLEND_STEPS = 2;
+// A check that compares fewer of the art's opaque pixels than this has lost the woods.
+const OPAQUE_AT_LEAST = 100_000;
+
+type Picture = { w: number; h: number; d: Uint8Array };
+type Spec = { w: number; h: number; clips: { idle: { draw: (i: number) => Picture } } };
+type Stamp = { spec: Spec; x: number; y: number; flip: boolean };
+const LAYERS = {
+  back: { paint: paintBackWood as () => Picture, stamps: () => woods().back as Stamp[] },
+  front: { paint: paintFrontWood as () => Picture, stamps: () => woods().front as Stamp[] },
+};
+
+// The style goes into the page as served, so it applies with JS off too.
+async function alone(page: Page, layer: keyof typeof LAYERS) {
+  const flat = `rgb(${FLAT.join(' ')})`;
+  const style = `<style>.pixel-garden > :not(.${layer}-wood) { display: none !important } .pixel-garden { background: ${flat} !important; box-shadow: 0 0 0 4000px ${flat} !important } .hud { visibility: hidden !important }</style>`;
+  const home = (url: URL) => url.pathname === '/';
+  await page.route(home, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace('</head>', `${style}</head>`) });
+  });
+  await open(page, { time: 'day', weather: 'clear' });
+  await page.unroute(home);
+  // With JS off nothing reads the layout before `load`, so the page can load before it asks for the woods' pictures.
+  await page.evaluate((urls) => Promise.all(urls.map((url) => Object.assign(new Image(), { src: url }).decode())), sprites.map((s) => s.url));
+  return decodePNG(await page.screenshot()) as Picture;
+}
+
+// The pixels of the box where the stamp on top is part-transparent there, so its colour is blended over what is under it.
+function blendedOnTop(stamps: Stamp[], { w, h }: Picture) {
+  const blended = new Uint8Array(w * h);
+  const frames = new Map<Spec, Picture>();
+  for (const { spec, x: X, y: Y, flip } of stamps) {
+    const f = frames.get(spec) ?? frames.set(spec, spec.clips.idle.draw(0)).get(spec)!;
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        const [a, px, py] = [f.d[(y * f.w + x) * 4 + 3]!, X + (flip ? f.w - 1 - x : x), Y + y];
+        if (a && px >= 0 && py >= 0 && px < w && py < h) blended[py * w + px] = a < 255 ? 1 : 0;
+      }
+  }
+  return blended;
+}
+
+for (const js of [true, false]) {
+  test.describe(js ? 'with JS' : 'with JS off', () => {
+    test.use({ javaScriptEnabled: js });
+
+    for (const layer of ['back', 'front'] as const) {
+      test(`at 1920×1080 the ${layer} wood shows every tree where the art paints it`, async ({ page }) => {
+        const art = LAYERS[layer].paint();
+        const blended = blendedOnTop(LAYERS[layer].stamps(), art);
+        const shot = await alone(page, layer);
+        const box = (await page.locator('[data-garden]').boundingBox())!;
+        expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
+        // The stage cuts the scene off where the footer starts.
+        const stage = (await page.locator('.stage').boundingBox())!;
+        const wrong: string[] = [];
+        let [opaque, part] = [0, 0];
+        for (let y = Math.ceil(stage.y); y < Math.floor(stage.y + stage.height); y++)
+          for (let x = Math.ceil(stage.x); x < Math.floor(stage.x + stage.width); x++) {
+            const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
+            if (gx < 0 || gy < 0 || gx >= art.w || gy >= art.h) continue;
+            const [o, i] = [gy * art.w + gx, (y * shot.w + x) * 4];
+            const a = art.d[o * 4 + 3]! / 255;
+            const want = FLAT.map((c, k) => art.d[o * 4 + k]! * a + c * (1 - a));
+            const steps = blended[o] ? BLEND_STEPS : 0;
+            blended[o] ? part++ : a && opaque++;
+            if (want.some((c, k) => Math.abs(shot.d[i + k]! - Math.round(c)) > steps)) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${want.map(Math.round)}`);
+          }
+        expect(opaque, `opaque pixels of the ${layer} wood in the window`).toBeGreaterThan(OPAQUE_AT_LEAST);
+        expect(part, `part-transparent pixels on top in the ${layer} wood`).toBeGreaterThan(0);
+        expect(wrong.slice(0, 20), `${wrong.length} pixels of the window are not what the art paints`).toEqual([]);
+      });
+    }
+  });
+}
