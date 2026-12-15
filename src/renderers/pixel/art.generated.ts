@@ -1595,8 +1595,8 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 };
 
 export const backdrop = {
-  "ground": "/art/pixel/ground.webp?v=b3455cf8",
-  "groundSnow": "/art/pixel/ground-snow.webp?v=e7439b52",
+  "ground": "/art/pixel/ground.webp?v=06237136",
+  "groundSnow": "/art/pixel/ground-snow.webp?v=54f152a6",
   "backWood": "/art/pixel/back-wood.webp?v=4af3db38",
   "frontWood": "/art/pixel/front-wood.webp?v=187521c6",
   "woodFloor": "/art/pixel/wood-floor.webp?v=44883de5",

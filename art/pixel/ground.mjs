@@ -707,6 +707,21 @@ export function paintWoodFloor(snow) {
   return img;
 }
 
+// The ground with every pixel cleared that the wood floor under it already shows, so the picture holds only what
+// differs.
+export function clearOverFloor(ground, floor) {
+  const [g, f] = [ground.d, floor.d];
+  for (let y = 0; y < ground.h; y++) {
+    const row = wrap(y + WOOD_INSET - BLEED.y, floor.h) * floor.w;
+    for (let x = 0; x < ground.w; x++) {
+      const i = (y * ground.w + x) * 4;
+      const j = (row + wrap(x + WOOD_INSET - BLEED.x, floor.w)) * 4;
+      if (g[i + 3] === 255 && f[j + 3] === 255 && g[i] === f[j] && g[i + 1] === f[j + 1] && g[i + 2] === f[j + 2]) g.fill(0, i, i + 4);
+    }
+  }
+  return ground;
+}
+
 export function paintWoodTrees() {
   const big = new Img(WOOD.w * 3, WOOD.h * 3);
   const trees = woodTrees().flatMap((t) => [0, 1, 2].flatMap((i) => [0, 1, 2].map((j) => ({ ...t, x: t.x + i * WOOD.w, y: t.y + j * WOOD.h }))));
