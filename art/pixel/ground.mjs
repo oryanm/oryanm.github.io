@@ -1088,7 +1088,7 @@ export function groundLayers() {
   const cutAway = (l) => (l.kind === 'pieces' ? { ...l, pieces: clear(l.pieces, away) } : repeat(l.name, l.pictures, kept(l.over)));
   const [grass, flecks, dry, clover, flowers, shadeDay] = [...lawn, shade].map(cutAway);
   // The day's pieces are two layers, not one: the shade and the edge hold many more colours than the meadow, and sheets
-  // that mix the two came out about 22 KB bigger in all.
+  // that mix the two came out about 24 KB bigger in all.
   return [
     grass,
     flecks,
