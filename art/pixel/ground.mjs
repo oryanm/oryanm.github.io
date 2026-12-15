@@ -89,8 +89,7 @@ function shaded(c, k, x, y) {
   return shades.get(key);
 }
 
-// Grass is the meadow of meadow.mjs, painted a tile at a time for how dry the tile's four corners are: green, half-dry
-// or dry. Its turf, tufts and flowers carry on across tile edges, so neighbours meet in the same grass.
+// The floor diamond: the shape of a snow piece, and of the wood floor's meadow tiles.
 const DIAMOND = { w: TILE.w, h: TILE.h - 1 };
 const PIVOT = [DIAMOND.w / 2, (DIAMOND.h - 1) / 2];
 const inDiamond = (x, y) => Math.abs(x - (DIAMOND.w - 1) / 2) < 2 + 2 * Math.min(y, DIAMOND.h - 1 - y);

@@ -23,34 +23,6 @@ function chunk(type, data) {
   return Buffer.concat([len, body, crc]);
 }
 
-// Keep the `n` most used RGBA colours and move every other pixel to the nearest of them, in place, so a large image
-// with a long tail of rare blends still encodes indexed.
-export function quantize(img, n = 256) {
-  const { d } = img;
-  const key = (i) => ((d[i] << 24) | (d[i + 1] << 16) | (d[i + 2] << 8) | d[i + 3]) >>> 0;
-  const counts = new Map();
-  for (let i = 0; i < d.length; i += 4) counts.set(key(i), (counts.get(key(i)) ?? 0) + 1);
-  if (counts.size <= n) return img;
-  const keep = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([k]) => [k >>> 24, (k >>> 16) & 255, (k >>> 8) & 255, k & 255]);
-  const kept = new Set(keep.map((c) => ((c[0] << 24) | (c[1] << 16) | (c[2] << 8) | c[3]) >>> 0));
-  const nearest = new Map();
-  for (let i = 0; i < d.length; i += 4) {
-    const k = key(i);
-    if (kept.has(k)) continue;
-    if (!nearest.has(k)) {
-      let best = keep[0];
-      let bd = Infinity;
-      for (const c of keep) {
-        const dist = (c[0] - d[i]) ** 2 * 2 + (c[1] - d[i + 1]) ** 2 * 3 + (c[2] - d[i + 2]) ** 2 + (c[3] - d[i + 3]) ** 2 * 4;
-        if (dist < bd) [bd, best] = [dist, c];
-      }
-      nearest.set(k, best);
-    }
-    d.set(nearest.get(k), i);
-  }
-  return img;
-}
-
 // Lossless WebP through the pinned @jsquash/webp build of libwebp. Its WebAssembly is compiled from the package's own
 // files, as Node can't fetch them. Every visible pixel comes back exactly; a transparent one keeps no colour.
 const webp = {};
