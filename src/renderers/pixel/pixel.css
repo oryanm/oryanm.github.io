@@ -104,7 +104,7 @@ body {
 }
 
 /* The painted woods over the ground's box, from woods.generated.ts: every tree, shrub, rock and log its own picture,
-   cut to the box. */
+   cut to the box. Each run of stamps fills the box, and a mirrored run is mirrored whole. */
 .pixel-garden .woods {
   position: absolute;
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
@@ -112,8 +112,12 @@ body {
   pointer-events: none;
 }
 
-.pixel-garden .woods i {
+.pixel-garden .woods :is(div, i) {
   position: absolute;
+}
+
+.pixel-garden .woods div:not(.f) {
+  inset: 0;
 }
 
 .pixel-garden .woods .f {

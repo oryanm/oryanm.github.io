@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { paintBackWood, paintFrontWood } from '../../../art/pixel/ground.mjs';
 import { Img, decodePNG } from '../../../scripts/pixel/lib.mjs';
-import { sprites, woods, type WoodsStamp } from './woods.generated';
+import { sprites, woods, type WoodsRun } from './woods.generated';
 
 const MOST_PX = 512;
 
@@ -15,10 +15,11 @@ const firsts = pictures.map((p, n) => {
   return frame;
 });
 
-// A layer as the page draws it: each stamp's first frame over the ones before it, blended as the art blends them.
-function drawn(stamps: readonly WoodsStamp[], { w, h }: Img) {
+// A layer as the page draws it: each stamp's first frame over the ones before it, run by run, blended as the art blends
+// them.
+function drawn(runs: readonly WoodsRun[], { w, h }: Img) {
   const img = new Img(w, h);
-  for (const [s, x, y, flip] of stamps) img.blit(firsts[s]!, x, y, { flip: flip === 1 });
+  for (const { flip, stamps } of runs) for (const [s, x, y] of stamps) img.blit(firsts[s]!, x, y, { flip });
   return img;
 }
 const differing = (a: Uint8Array, b: Uint8Array) => {
