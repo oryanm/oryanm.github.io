@@ -678,7 +678,7 @@ const EDGE = { w: 128, h: 64 };
 const EDGE_ALPHA = 1.5;
 // Cells of the lawn's edge take their corners' depth in steps of an eighth, so neighbours' edges meet.
 const EDGE_STEPS = 8;
-// The beds, aprons and snow are cut into squares of at most this many px.
+// The flowers, beds, aprons and snow are painted in squares of this many px, which `merged` then joins.
 const PATCH = 128;
 
 const picture = (name, img) => ({ name, img });
@@ -987,6 +987,25 @@ const clear = (list, away) =>
     })
     .filter(Boolean);
 
+// Pieces drawn in their order onto squares of the box, each square cut to what it shows: the same pixels in far fewer
+// pictures. The page lists every piece again on each frame the window repaints, so their count is a cost of its own.
+// Two squares fit a sheet a side, with the gap between them.
+const SQUARE = { w: 254, h: 254 };
+function merged(list) {
+  const squares = new Map();
+  for (const { x: X, y: Y, img } of list)
+    for (let y = 0; y < img.h; y++)
+      for (let x = 0; x < img.w; x++) {
+        if (!img.alpha(x, y)) continue;
+        const [gx, gy] = [Math.floor((X + x) / SQUARE.w), Math.floor((Y + y) / SQUARE.h)];
+        const key = `${gx},${gy}`;
+        if (!squares.has(key)) squares.set(key, { x: gx * SQUARE.w, y: gy * SQUARE.h, img: new Img(SQUARE.w, SQUARE.h) });
+        const square = squares.get(key);
+        square.img.set(X + x - square.x, Y + y - square.y, img.get(x, y));
+      }
+  return [...squares.values()].map(({ x, y, img }) => cut(img, x, y));
+}
+
 // The wood floor's tiles, painted once, and its pixel under ground pixel (x, y): pixel.css repeats the tile from the
 // corner of .wood, WOOD_INSET out from the world box.
 const woodFloors = {};
@@ -1069,6 +1088,6 @@ export function groundLayers() {
     pieces('edge', edgePieces(edge, shows, finished, floor(false))),
     pieces('cover', coverPieces(false)),
     pieces('cover-snow', coverPieces(true), 'snow'),
-  ];
+  ].map((l) => (l.kind === 'pieces' ? { ...l, pieces: merged(l.pieces) } : l));
 }
 

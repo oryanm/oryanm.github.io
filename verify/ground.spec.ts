@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { decodePNG } from '../scripts/pixel/lib.mjs';
 import { scene, toGrid, WORLD } from '../src/garden';
+import { ground } from '../src/renderers/pixel/ground.generated.ts';
 import { open } from './page.ts';
 
 // The wood floor is painted one flat colour and then another, with everything but the floor and the ground hidden.
@@ -28,8 +29,10 @@ async function withFloor(page: Page, colour: string) {
 }
 
 // The clouds, fog and lamps repaint the whole window every frame, the ground with them. That stays cheap only while the
-// ground is plain pictures over plain pictures: a mask or a blend on any of its 1,700 pieces makes every frame dear. A
+// ground is plain pictures over plain pictures: a mask or a blend on any of its parts makes every frame dear. A
 // property that gives the ground a layer of its own would make it blur at fractional pixel ratios.
+// Every repeat layer and every piece the manifest lists is in the page, so the styles read below are the whole ground's.
+const DRAWN = ground.reduce((n, l) => n + (l.kind === 'repeat' ? 1 : l.sheets.reduce((m, s) => m + s.pieces.length, 0)), 0);
 const DEAR = { maskImage: 'none', mixBlendMode: 'normal', filter: 'none', backdropFilter: 'none', opacity: '1', transform: 'none', willChange: 'auto' };
 
 for (const weather of ['clear', 'snow']) {
@@ -43,9 +46,9 @@ for (const weather of ['clear', 'snow']) {
           .filter(([k, v]) => style[k] !== v)
           .map(([k]) => `${el.tagName.toLowerCase()}${el.className ? '.' + el.className : ''} ${k}: ${style[k]}`);
       });
-      return { parts: parts.length, off: [...new Set(off)] };
+      return { drawn: document.querySelectorAll('.pixel-garden .ground :is(.repeat, i)').length, off: [...new Set(off)] };
     }, DEAR);
-    expect(found.parts, 'parts of the ground').toBeGreaterThan(1000);
+    expect(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
     expect(found.off).toEqual([]);
   });
 }
