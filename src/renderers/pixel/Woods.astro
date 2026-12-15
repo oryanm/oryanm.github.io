@@ -3,21 +3,20 @@ import { sprites, woods } from './woods.generated';
 
 // One layer of the painted woods, every stamp its own element, run by run in paint order. A sprite's class sizes the
 // element to one frame of its picture, so the first frame shows. The class comes after the style: gzipped, the page is
-// 2 KB smaller.
+// 2 KB smaller. Margins from its run's corner place a stamp, since a positioned element would paint as a layer of its
+// own. `margin:Y X` also sets the margins on the far sides, which move nothing, because it is shorter.
 //
-// A run that is not mirrored fills the woods' box. A mirrored run is mirrored whole, in a box that just holds its stamps,
-// each placed from that box's right edge. Mirrored runs as big as the woods' box drew without some of their trees in a
-// window that shows the whole box: Chrome gave about 300 of them layers of their own, and ran out of room to draw them.
+// A run spans the woods' box from side to side, and from its highest stamp to its lowest. A mirrored run is mirrored
+// whole, so its stamps are placed from the right. Mirrored runs as tall as the woods' box drew without some of their
+// trees in a window that shows the whole box: Chrome gave about 300 of them layers of their own, and ran out of room
+// to draw them.
 interface Props {
   layer: keyof typeof woods;
 }
 const runs = woods[Astro.props.layer].map(({ flip, stamps }) => {
-  if (!flip) return { flip, stamps, x0: 0, y0: 0 };
-  const x0 = Math.min(...stamps.map(([, x]) => x));
-  const y0 = Math.min(...stamps.map(([, , y]) => y));
-  const x1 = Math.max(...stamps.map(([s, x]) => x + sprites[s]!.w));
-  const y1 = Math.max(...stamps.map(([s, , y]) => y + sprites[s]!.h));
-  return { flip, stamps, x0, y0, box: `left:${x0}px;top:${y0}px;width:${x1 - x0}px;height:${y1 - y0}px` };
+  const top = Math.min(...stamps.map(([, , y]) => y));
+  const bottom = Math.max(...stamps.map(([s, , y]) => y + sprites[s]!.h));
+  return { flip, stamps, top, height: bottom - top };
 });
 const css = [...new Set(runs.flatMap((r) => r.stamps.map(([s]) => s)))]
   .map((s) => `.woods .w${s}{width:${sprites[s]!.w}px;height:${sprites[s]!.h}px;background:url("${sprites[s]!.url}") no-repeat}`)
@@ -25,9 +24,9 @@ const css = [...new Set(runs.flatMap((r) => r.stamps.map(([s]) => s)))]
 ---
 <div class={`woods ${Astro.props.layer}-wood`} aria-hidden="true">
   <style is:inline set:html={css}></style>
-  {runs.map(({ flip, stamps, x0, y0, box }) => (
-    <div class={flip ? 'f' : undefined} style={box}>
-      {stamps.map(([s, x, y]) => <i style={`${flip ? 'right' : 'left'}:${x - x0}px;top:${y - y0}px`} class={`w${s}`}></i>)}
+  {runs.map(({ flip, stamps, top, height }) => (
+    <div class={flip ? 'f' : undefined} style={`top:${top}px;height:${height}px`}>
+      {stamps.map(([s, x, y]) => <i style={`margin:${y - top}px ${x}px`} class={`w${s}`}></i>)}
     </div>
   ))}
 </div>

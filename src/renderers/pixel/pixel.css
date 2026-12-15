@@ -104,7 +104,8 @@ body {
 }
 
 /* The painted woods over the ground's box, from woods.generated.ts: every tree, shrub, rock and log its own picture,
-   cut to the box. Each run of stamps fills the box, and a mirrored run is mirrored whole. */
+   cut to the box. A run of stamps spans the box from side to side, and a mirrored run is mirrored whole. Its stamps
+   share one grid cell, placed by their margins from the cell's start, and paint in turn as plain boxes. */
 .pixel-garden .woods {
   position: absolute;
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
@@ -112,15 +113,22 @@ body {
   pointer-events: none;
 }
 
-.pixel-garden .woods :is(div, i) {
+.pixel-garden .woods div {
   position: absolute;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template: 0 / 100%;
 }
 
-.pixel-garden .woods div:not(.f) {
-  inset: 0;
+.pixel-garden .woods i {
+  grid-area: 1 / 1;
+  place-self: start;
 }
 
+/* The cell starts at the right, so a stamp's margin there places it before the run is mirrored. */
 .pixel-garden .woods .f {
+  direction: rtl;
   scale: -1 1;
 }
 
