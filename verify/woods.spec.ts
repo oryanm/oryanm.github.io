@@ -77,6 +77,19 @@ test.describe('in a window taller than the box', () => {
   }
 });
 
+for (const layer of ['back', 'front'] as const)
+  test(`the ${layer} wood is as sharp after the window grows as on a fresh load`, async ({ page }) => {
+    const large = { width: 3840, height: 2160 };
+    await alone(page, layer);
+    await page.setViewportSize(large);
+    await expect.poll(async () => (await page.locator('[data-garden]').boundingBox())!.width, 'the scene doubles').toBe(WORLD.w * 2);
+    const grown = decodePNG(await page.screenshot()) as Picture;
+    const fresh = await alone(page, layer);
+    let differ = 0;
+    for (let i = 0; i < fresh.d.length; i += 4) if ([0, 1, 2].some((k) => fresh.d[i + k] !== grown.d[i + k])) differ++;
+    expect(differ, 'pixels that differ from a fresh load').toBe(0);
+  });
+
 for (const js of [true, false]) {
   test.describe(js ? 'with JS' : 'with JS off', () => {
     test.use({ javaScriptEnabled: js });

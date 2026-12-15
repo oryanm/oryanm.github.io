@@ -111,7 +111,7 @@ body {
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
   clip-path: inset(0);
   pointer-events: none;
-  will-change: transform;
+  will-change: opacity;
 }
 
 .pixel-garden .woods div {
