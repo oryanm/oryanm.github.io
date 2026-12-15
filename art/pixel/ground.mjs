@@ -621,7 +621,10 @@ function woodTrees() {
   return trees;
 }
 
-export function paintWoodFloor(snow) {
+// The wood floor's tile, painted once: the page repeats it, and the ground's shade and edge read it.
+const woodFloors = {};
+export const paintWoodFloor = (snow = false) => (woodFloors[snow] ??= woodFloorTile(snow));
+function woodFloorTile(snow) {
   const img = new Img(WOOD.w, WOOD.h);
   for (let y = 0; y < WOOD.h; y++)
     for (let x = 0; x < WOOD.w; x++) {
@@ -1006,10 +1009,8 @@ function merged(list) {
   return [...squares.values()].map(({ x, y, img }) => cut(img, x, y));
 }
 
-// The wood floor's tiles, painted once, and its pixel under ground pixel (x, y): pixel.css repeats the tile from the
-// corner of .wood, WOOD_INSET out from the world box.
-const woodFloors = {};
-const woodFloor = (snow = false) => (woodFloors[snow] ??= paintWoodFloor(snow));
+// The wood floor's pixel under ground pixel (x, y): pixel.css repeats the tile from the corner of .wood, WOOD_INSET out
+// from the world box.
 const floorAt = (floor, x, y) => floor.get(wrap(x + WOOD_INSET - BLEED.x, WOOD.w), wrap(y + WOOD_INSET - BLEED.y, WOOD.h));
 
 // Which ground pixels a set of cells' outline holds, as the page clips to it. The outline runs 1 px below the cells'
@@ -1072,7 +1073,7 @@ export function groundLayers() {
     pieces('clover', cloverPieces(new Set(cells.map((c) => `${c.i},${c.j}`)))),
     pieces('flowers', flowerPieces()),
   ];
-  const floor = (snow) => (x, y) => floorAt(woodFloor(snow), x, y);
+  const floor = (snow) => (x, y) => floorAt(paintWoodFloor(snow), x, y);
   const shade = pieces('shade', shadePieces(cells, composite(lawn, floor(false))));
   // Cells whose lawn is cut away carry the finished lawn themselves, so every other day layer leaves them.
   const finished = composite([...lawn, shade], floor(false));
