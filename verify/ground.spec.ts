@@ -9,10 +9,14 @@ import { open } from './page.ts';
 const FLATS = ['#ff00ff', '#00ff00'];
 // The camp fills about 28% of a 1920×1080 window and 34% of a 390×844 one. A check that compares less has lost it.
 const CAMP_AT_LEAST = 0.2;
+// `ratio` is the device's pixels to a CSS px. At 1.25 and at 3 an art pixel is not a whole number of device pixels, on
+// a laptop and on a phone, so the lawn's cut edges fall between pixels.
 const CASES = [
-  { width: 1920, height: 1080, js: true },
-  { width: 390, height: 844, js: true },
-  { width: 1920, height: 1080, js: false },
+  { width: 1920, height: 1080, ratio: 1, js: true },
+  { width: 390, height: 844, ratio: 1, js: true },
+  { width: 1920, height: 1080, ratio: 1, js: false },
+  { width: 1920, height: 1080, ratio: 1.25, js: true },
+  { width: 390, height: 844, ratio: 3, js: true },
 ];
 
 // The style goes into the page as served, so it applies with JS off too.
@@ -33,7 +37,20 @@ async function withFloor(page: Page, colour: string) {
 // property that gives the ground a layer of its own would make it blur at fractional pixel ratios.
 // Every repeat layer and every piece the manifest lists is in the page, so the styles read below are the whole ground's.
 const DRAWN = ground.reduce((n, l) => n + (l.kind === 'repeat' ? 1 : l.sheets.reduce((m, s) => m + s.pieces.length, 0)), 0);
-const DEAR = { maskImage: 'none', mixBlendMode: 'normal', filter: 'none', backdropFilter: 'none', opacity: '1', transform: 'none', willChange: 'auto' };
+const DEAR = {
+  maskImage: 'none',
+  mixBlendMode: 'normal',
+  filter: 'none',
+  backdropFilter: 'none',
+  opacity: '1',
+  transform: 'none',
+  translate: 'none',
+  scale: 'none',
+  rotate: 'none',
+  isolation: 'auto',
+  contain: 'none',
+  willChange: 'auto',
+};
 
 for (const weather of ['clear', 'snow']) {
   test(`in ${weather} weather no part of the ground is masked, blended or put on a layer of its own`, async ({ page }) => {
@@ -53,14 +70,15 @@ for (const weather of ['clear', 'snow']) {
   });
 }
 
-for (const { js, ...size } of CASES) {
-  test.describe(js ? 'with JS' : 'with JS off', () => {
-    test.use({ javaScriptEnabled: js });
+for (const { js, ratio, ...size } of CASES) {
+  test.describe(`${js ? 'with JS' : 'with JS off'}, ${ratio} device pixels to a px`, () => {
+    test.use({ javaScriptEnabled: js, viewport: size, deviceScaleFactor: ratio });
 
     test(`at ${size.width}×${size.height} the lawn covers the whole camp, with no hole down to the wood floor`, async ({ page }) => {
-      await page.setViewportSize(size);
       const [a, b] = [await withFloor(page, FLATS[0]!), await withFloor(page, FLATS[1]!)];
-      const box = (await page.locator('[data-garden]').boundingBox())!;
+      const css = (await page.locator('[data-garden]').boundingBox())!;
+      // The screenshot is in device pixels.
+      const box = { x: css.x * ratio, y: css.y * ratio, width: css.width * ratio };
       const k = box.width / WORLD.w;
       const holes: string[] = [];
       let compared = 0;
@@ -72,7 +90,7 @@ for (const { js, ...size } of CASES) {
           const i = (y * a.w + x) * 4;
           if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2]) holes.push(`(${x}, ${y}) at tile (${u.toFixed(1)}, ${v.toFixed(1)})`);
         }
-      expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(size.width * size.height * CAMP_AT_LEAST);
+      expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(size.width * size.height * ratio * ratio * CAMP_AT_LEAST);
       expect(holes.slice(0, 20), `${holes.length} pixels of the camp show the wood floor`).toEqual([]);
     });
   });

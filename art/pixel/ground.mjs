@@ -573,7 +573,7 @@ export const paintFrontWood = () => paintScenery(true);
 export const WOOD = { w: 960, h: 640 };
 // How far the wood layers overhang the world box: `inset` on .wood and .wood-trees in pixel.css. The tiles repeat from
 // that corner.
-const WOOD_INSET = 4000;
+export const WOOD_INSET = 4000;
 const wrap = (a, n) => ((a % n) + n) % n;
 // The wood tile's floor: in snow the blanket; otherwise the green meadow of the repeat's own tiles under the full depth
 // of forest.mjs's floor. The repeat is a whole number of ground tiles each way and is laid on the ground's own grid, so

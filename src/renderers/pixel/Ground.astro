@@ -11,7 +11,7 @@ const box = (p: GroundPiece) => `left:${p.x}px;top:${p.y}px;width:${p.w}px;heigh
       <div class="pieces" data-when={l.when}>
         {l.sheets.map((s) => (
           <div style={`--sheet:${url(s.url)}`}>
-            {s.pieces.map((p) => <i style={`${box(p)};background-position:-${p.sx}px -${p.sy}px`}></i>)}
+            {s.pieces.map((p) => <i style={`${box(p)};background-position:${-p.sx}px ${-p.sy}px`}></i>)}
           </div>
         ))}
       </div>
