@@ -28,7 +28,7 @@ describe('the ground', () => {
 
   it('places every piece on even px, so none slips at half scale', () => {
     const odd = ground.flatMap((l) =>
-      l.kind === 'repeat' ? [] : l.sheets.flatMap((s) => s.pieces.filter((p) => [p.x, p.y, p.w, p.h, p.sx, p.sy].some((n) => n % 2)).map((p) => `${s.url} ${JSON.stringify(p)}`)),
+      l.kind === 'repeat' ? [] : l.sheets.flatMap((s) => s.pieces.filter((p) => Object.values(p).some((n) => n % 2)).map((p) => `${s.url} ${JSON.stringify(p)}`)),
     );
     expect(odd).toEqual([]);
   });

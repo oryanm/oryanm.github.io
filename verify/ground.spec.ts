@@ -6,6 +6,8 @@ import { open } from './page.ts';
 // The wood floor is painted one flat colour and then another, with everything but the floor and the ground hidden.
 // A pixel of the camp that changes between the two shows the floor through a hole in the lawn.
 const FLATS = ['#ff00ff', '#00ff00'];
+// The camp fills about 28% of a 1920×1080 window and 34% of a 390×844 one. A check that compares less has lost it.
+const CAMP_AT_LEAST = 0.2;
 const CASES = [
   { width: 1920, height: 1080, js: true },
   { width: 390, height: 844, js: true },
@@ -44,7 +46,7 @@ for (const { js, ...size } of CASES) {
           const i = (y * a.w + x) * 4;
           if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2]) holes.push(`(${x}, ${y}) at tile (${u.toFixed(1)}, ${v.toFixed(1)})`);
         }
-      expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(size.width * size.height * 0.2);
+      expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(size.width * size.height * CAMP_AT_LEAST);
       expect(holes.slice(0, 20), `${holes.length} pixels of the camp show the wood floor`).toEqual([]);
     });
   });
