@@ -91,10 +91,9 @@ body {
   z-index: -300000;
 }
 
-/* A picture repeated over the whole box, shown where its masks let it. */
+/* Pictures repeated over the whole box, cut to the cells they cover. */
 .pixel-garden .ground .repeat {
   inset: 0;
-  mask-mode: alpha;
 }
 
 /* A piece cut from its sheet. */

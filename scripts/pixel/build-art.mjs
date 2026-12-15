@@ -145,7 +145,7 @@ async function groundSheets(name, pieces) {
 const ground = [];
 for (const layer of groundLayers()) {
   const { kind, name, when } = layer;
-  if (kind === 'repeat') ground.push({ kind, url: await groundPicture(layer.picture), clip: layer.clip, masks: await Promise.all(layer.masks.map(groundPicture)), composite: layer.composite, when });
+  if (kind === 'repeat') ground.push({ kind, urls: (await Promise.all(layer.pictures.map(groundPicture))).reverse(), clip: layer.clip, when });
   else ground.push({ kind, sheets: await groundSheets(name, layer.pieces), when });
 }
 // The manifest keeps one piece to a line.
@@ -162,11 +162,12 @@ export type GroundWhen = 'day' | 'snow';
 // A picture on a sheet, placed at (x, y), its corner at (sx, sy) on the sheet.
 export type GroundPiece = { x: number; y: number; w: number; h: number; sx: number; sy: number };
 export type GroundSheet = { url: string; pieces: readonly GroundPiece[] };
-// A repeat layer's picture repeats across the box, cut to the polygon \`clip\`, where its masks, combined by
-// \`composite\`, show it. A pieces layer draws its pieces over what is under them. \`when\`: 'day' shows in all weather
-// but snow.
+// A repeat layer's pictures each repeat across the box, cut to the polygon \`clip\`, the first drawn on top, as
+// background-image lists them. A pieces layer draws its pieces over what is under them. Every picture is plain: no
+// layer masks or blends, so the page only ever draws pictures over pictures. \`when\`: 'day' shows in all weather but
+// snow.
 export type GroundLayer =
-  | { kind: 'repeat'; url: string; clip: string; masks: readonly string[]; composite: 'add' | 'intersect'; when: GroundWhen }
+  | { kind: 'repeat'; urls: readonly string[]; clip: string; when: GroundWhen }
   | { kind: 'pieces'; when: GroundWhen; sheets: readonly GroundSheet[] };
 
 export const ground: readonly GroundLayer[] = [

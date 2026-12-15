@@ -6,10 +6,7 @@ const box = (p: GroundPiece) => `left:${p.x}px;top:${p.y}px;width:${p.w}px;heigh
 ---
 <div class="ground" aria-hidden="true">
   {ground.map((l) => {
-    if (l.kind === 'repeat') {
-      const masks = l.masks.length ? `;mask-image:${l.masks.map(url).join(',')};mask-composite:${l.composite}` : '';
-      return <div class="repeat" data-when={l.when} style={`background-image:${url(l.url)};clip-path:${l.clip}${masks}`}></div>;
-    }
+    if (l.kind === 'repeat') return <div class="repeat" data-when={l.when} style={`background-image:${l.urls.map(url).join(',')};clip-path:${l.clip}`}></div>;
     return (
       <div class="pieces" data-when={l.when}>
         {l.sheets.map((s) => (

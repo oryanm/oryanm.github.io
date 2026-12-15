@@ -22,7 +22,7 @@ describe('the ground', () => {
   });
 
   it('names only pictures that exist', () => {
-    const urls = ground.flatMap((l) => (l.kind === 'repeat' ? [l.url, ...l.masks] : l.sheets.map((s) => s.url)));
+    const urls = ground.flatMap((l) => (l.kind === 'repeat' ? l.urls : l.sheets.map((s) => s.url)));
     expect(urls.filter((u) => !existsSync(onDisk(u)))).toEqual([]);
   });
 

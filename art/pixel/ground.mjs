@@ -661,14 +661,16 @@ const mix = (a, b, t) => a + (b - a) * t;
 // every DRY, so a dry cell is the same picture as any other with its corners at the same place in that repeat.
 const BLOCK = { w: 384, h: 192 };
 const DRY = { w: 192, h: 96 };
-// The broad blotches come back as two layers of tone, each a step darker or lighter than the block, through masks of
-// two sizes, so the pattern they make together repeats far apart. Where both darken or both lighten it is still one
-// step. Flecks are the first dry row where the meadow's own blotches would tip green grass into it.
+// The broad blotches come back as two layers of tone over the block, each a tile of grass a step darker or lighter in
+// its blotches, the tiles of two sizes, so the pattern they make together repeats far apart. Where the top tile's
+// blotch lies over the bottom's, the top one shows, so no grass is ever more than a step from its own. TONE sets how
+// much of the lawn the blotches cover. Flecks are the first dry row where the meadow's own blotches would tip green
+// grass into it.
 const TONES = [
   { w: 414, h: 216, seeds: { broad: 71, detail: 72 } },
-  { w: 484, h: 252, seeds: { broad: 97, detail: 98 } },
+  { w: 484, h: 252, seeds: { broad: 97, detail: 98 }, least: 200 },
 ];
-const TONE = 1.38;
+const TONE = 1.46;
 const FLECK = 0.275;
 // The lawn's edge into the wood: the floor's share repeats every EDGE. The floor tile comes in faster than its share,
 // since the floor's first steps already swap the grass for its own colours.
@@ -749,42 +751,59 @@ function cut(img, x, y) {
   return { x: x + x0, y: y + y0, img: out };
 }
 
-// The green block: the meadow's grass at its first dry row, its tufts as thick, as steps along that row's colours.
-function lawnBlock() {
-  const f = fields(BLOCK);
+// Green grass repeating on a span: the meadow's grass at its first dry row, its tufts as thick, as steps along that
+// row's colours. `seed` places the tufts.
+function lawnSteps(span, seed) {
+  const f = fields(span);
   const flat = { ...f, broad: () => 0.5 };
-  const steps = new Uint8Array(BLOCK.w * BLOCK.h);
+  const steps = new Uint8Array(span.w * span.h);
   const green = () => 0;
-  const at = (x, y) => wrap(y, BLOCK.h) * BLOCK.w + wrap(x, BLOCK.w);
-  for (let y = 0; y < BLOCK.h; y++) for (let x = 0; x < BLOCK.w; x++) steps[at(x, y)] = material(x, y, green, flat)[1];
-  tufts(0, 0, BLOCK.w - 1, BLOCK.h - 1, (x, y, r, cover) => tuft((px, py, s) => (steps[at(px, py)] = s), x, y, r, material(x, y, green, flat)[1], cover), {
-    span: BLOCK,
-    seed: 300,
-    f,
-  });
-  return steps;
+  const at = (x, y) => wrap(y, span.h) * span.w + wrap(x, span.w);
+  for (let y = 0; y < span.h; y++) for (let x = 0; x < span.w; x++) steps[at(x, y)] = material(x, y, green, flat)[1];
+  tufts(0, 0, span.w - 1, span.h - 1, (x, y, r, cover) => tuft((px, py, s) => (steps[at(px, py)] = s), x, y, r, material(x, y, green, flat)[1], cover), { span, seed, f });
+  return (x, y) => steps[at(x, y)];
 }
 
-// The block in dryness row `row`, every pixel `shift` steps lighter.
-function blockIn(steps, row, shift) {
+// The green block.
+function lawnBlock() {
+  const steps = lawnSteps(BLOCK, 300);
   const img = new Img(BLOCK.w, BLOCK.h);
-  for (let k = 0; k < steps.length; k++) img.set(k % BLOCK.w, Math.floor(k / BLOCK.w), grass[row][clamp(steps[k] + shift, 0, 8)]);
+  for (let y = 0; y < BLOCK.h; y++) for (let x = 0; x < BLOCK.w; x++) img.set(x, y, grass[0][steps(x, y)]);
   return img;
 }
 
-// One tone layer's masks: where it darkens, where it lightens, and its flecks.
-function toneMasks({ w, h, seeds }, n) {
+// One tone layer, as two plain pictures of its own grass: its blotches a step darker or lighter and clear between,
+// and its flecks. A blotch's grass replaces the block's under it, so it is never more than a step from grass. The top
+// layer draws over the bottom's blotches whatever their shade, so it keeps only blotches of at least `least` px: a
+// smaller one could sit alone inside a blotch of the other shade, two steps from all round it.
+function toneTiles({ w, h, seeds, least = 0 }, n) {
+  const steps = lawnSteps({ w, h }, 310 + 10 * n);
   const f = fields({ w, h }, seeds);
-  const masks = { dark: new Img(w, h), light: new Img(w, h), flecks: new Img(w, h) };
+  const shift = new Int8Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) shift[y * w + x] = clamp(Math.round(TONE * (f.broad(x, y) - 0.5) + 0.7 * (f.detail(x, y) - 0.5)), -1, 1);
+  // Each blotch: the pixels of one shade joined side to side, across the tile's edges too.
+  const seen = new Uint8Array(w * h);
+  for (let k = 0; k < w * h; k++) {
+    if (seen[k] || !shift[k]) continue;
+    const blotch = [k];
+    seen[k] = 1;
+    for (let m = 0; m < blotch.length; m++) {
+      const [x, y] = [blotch[m] % w, Math.floor(blotch[m] / w)];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const q = wrap(y + dy, h) * w + wrap(x + dx, w);
+        if (!seen[q] && shift[q] === shift[k]) blotch.push(q), (seen[q] = 1);
+      }
+    }
+    if (blotch.length < least) for (const p of blotch) shift[p] = 0;
+  }
+  const [tone, flecks] = [new Img(w, h), new Img(w, h)];
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
-      const [b, d] = [f.broad(x, y) - 0.5, f.detail(x, y) - 0.5];
-      const step = Math.round(TONE * b + 0.7 * d);
-      if (step < 0) masks.dark.set(x, y, '#000');
-      if (step > 0) masks.light.set(x, y, '#000');
-      if (0.55 * b + 0.33 * d >= FLECK) masks.flecks.set(x, y, '#000');
+      const step = shift[y * w + x];
+      if (step) tone.set(x, y, grass[0][clamp(steps(x, y) + step, 0, 8)]);
+      if (0.55 * (f.broad(x, y) - 0.5) + 0.33 * (f.detail(x, y) - 0.5) >= FLECK) flecks.set(x, y, grass[1][clamp(steps(x, y) + 1, 0, 8)]);
     }
-  return Object.fromEntries(Object.entries(masks).map(([kind, img]) => [kind, picture(`tone-${n}-${kind}`, img)]));
+  return { tone: picture(`tone-${n}`, tone), flecks: picture(`flecks-${n}`, flecks) };
 }
 
 // The dry ground of a cell that is not all green: the meadow's material for its corners, with its noise repeating every
@@ -979,14 +998,10 @@ function composite(layers, under) {
       for (const { x: X, y: Y, img: p } of l.pieces) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.alpha(x, y)) img.set(X + x, Y + y, p.get(x, y));
       continue;
     }
-    const pic = l.picture.img;
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         if (!l.inside(x, y)) continue;
-        const as = l.masks.map((m) => m.img.alpha(x % m.img.w, y % m.img.h) / 255);
-        const a = !as.length ? 1 : l.composite === 'intersect' ? as.reduce((p, q) => p * q, 1) : as.reduce((p, q) => p + q * (1 - p), 0);
-        const c = pic.get(x % pic.w, y % pic.h);
-        if (c && a) img.set(x, y, [c[0], c[1], c[2], Math.round(a * c[3])]);
+        for (const { img: p } of l.pictures) if (p.alpha(x % p.w, y % p.h)) img.set(x, y, p.get(x % p.w, y % p.h));
       }
   }
   return (x, y) => img.get(x, y);
@@ -1013,18 +1028,13 @@ function coverPieces(snow) {
 export function groundLayers() {
   const cells = lawnCells();
   const green = cells.filter((c) => c.green);
-  const steps = lawnBlock();
-  const block = picture('lawn', blockIn(steps, 0, 0));
-  const [a, b] = TONES.map(toneMasks);
-  const tone = (name, img, masks, composite, over = cells) => ({ kind: 'repeat', name, picture: img, over, clip: outline(over), inside: within(over), masks, composite, when: 'day' });
+  const tones = TONES.map(toneTiles);
+  // Repeating pictures over a set of cells, bottom first.
+  const repeat = (name, pictures, over) => ({ kind: 'repeat', name, pictures, over, clip: outline(over), inside: within(over), when: 'day' });
   const pieces = (name, list, when = 'day') => ({ kind: 'pieces', name, pieces: list, when });
   const lawn = [
-    tone('lawn', block, [], 'add'),
-    tone('darker', picture('darker', blockIn(steps, 0, -1)), [a.dark, b.dark], 'add'),
-    tone('lighter', picture('lighter', blockIn(steps, 0, 1)), [a.light, b.light], 'add'),
-    tone('even', block, [a.dark, b.light], 'intersect'),
-    tone('even', block, [a.light, b.dark], 'intersect'),
-    tone('flecks', picture('flecks', blockIn(steps, 1, 1)), [a.flecks, b.flecks], 'add', green),
+    repeat('lawn', [picture('lawn', lawnBlock()), ...tones.map((t) => t.tone)], cells),
+    repeat('flecks', tones.map((t) => t.flecks), green),
     pieces('dry', cells.filter((c) => !c.green).map(dryCell).filter(Boolean)),
     pieces('clover', cloverPieces(new Set(cells.map((c) => `${c.i},${c.j}`)))),
     pieces('flowers', flowerPieces()),
@@ -1038,7 +1048,7 @@ export function groundLayers() {
   const gone = new Set(edge.filter((c) => c.cutAway).map((c) => `${c.i},${c.j}`));
   const away = within(edge.filter((c) => c.cutAway));
   const kept = (over) => over.filter((c) => !gone.has(`${c.i},${c.j}`));
-  const cutAway = (l) => (l.kind === 'pieces' ? { ...l, pieces: clear(l.pieces, away) } : tone(l.name, l.picture, l.masks, l.composite, kept(l.over)));
+  const cutAway = (l) => (l.kind === 'pieces' ? { ...l, pieces: clear(l.pieces, away) } : repeat(l.name, l.pictures, kept(l.over)));
   return [
     ...[...lawn, shade].map(cutAway),
     pieces('shade-snow', shadePieces(cells, floor(true)), 'snow'),
