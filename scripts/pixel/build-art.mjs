@@ -146,8 +146,7 @@ const ground = [];
 for (const layer of groundLayers()) {
   const { kind, name, when } = layer;
   if (kind === 'repeat') ground.push({ kind, url: await groundPicture(layer.picture), clip: layer.clip, masks: await Promise.all(layer.masks.map(groundPicture)), composite: layer.composite, when });
-  else if (kind === 'pieces') ground.push({ kind, sheets: await groundSheets(name, layer.pieces), blend: layer.blend, when });
-  else ground.push({ kind, floor: backdrop.woodFloor, sheets: await groundSheets(name, layer.pieces), when });
+  else ground.push({ kind, sheets: await groundSheets(name, layer.pieces), when });
 }
 // The manifest keeps one piece to a line.
 const fieldsTs = (o) => Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
@@ -159,18 +158,16 @@ writeFileSync(
 
 // The ground over the wood floor, its layers in draw order, as groundLayers in art/pixel/ground.mjs lays them out.
 // Every position is in px from the corner of the ground's box, which overhangs the world box by \`bleed\`.
-export type GroundWhen = 'day' | 'snow' | 'any';
+export type GroundWhen = 'day' | 'snow';
 // A picture on a sheet, placed at (x, y), its corner at (sx, sy) on the sheet.
 export type GroundPiece = { x: number; y: number; w: number; h: number; sx: number; sy: number };
-export type GroundSheet<P extends GroundPiece = GroundPiece> = { url: string; pieces: readonly P[] };
+export type GroundSheet = { url: string; pieces: readonly GroundPiece[] };
 // A repeat layer's picture repeats across the box, cut to the polygon \`clip\`, where its masks, combined by
-// \`composite\`, show it. A pieces layer draws its pieces over what is under them, or multiplies it. A floorThrough
-// layer's sheets are masks, each piece showing the wood floor tile through its mask, (fx, fy) being where in the tile
-// the piece falls. \`when\`: 'day' shows in all weather but snow.
+// \`composite\`, show it. A pieces layer draws its pieces over what is under them. \`when\`: 'day' shows in all weather
+// but snow.
 export type GroundLayer =
   | { kind: 'repeat'; url: string; clip: string; masks: readonly string[]; composite: 'add' | 'intersect'; when: GroundWhen }
-  | { kind: 'pieces'; blend: 'normal' | 'multiply'; when: GroundWhen; sheets: readonly GroundSheet[] }
-  | { kind: 'floorThrough'; floor: string; when: GroundWhen; sheets: readonly GroundSheet<GroundPiece & { fx: number; fy: number }>[] };
+  | { kind: 'pieces'; when: GroundWhen; sheets: readonly GroundSheet[] };
 
 export const ground: readonly GroundLayer[] = [
 ${ground.map(layerTs).join('')}];

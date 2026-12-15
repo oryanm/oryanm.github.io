@@ -10,22 +10,11 @@ const box = (p: GroundPiece) => `left:${p.x}px;top:${p.y}px;width:${p.w}px;heigh
       const masks = l.masks.length ? `;mask-image:${l.masks.map(url).join(',')};mask-composite:${l.composite}` : '';
       return <div class="repeat" data-when={l.when} style={`background-image:${url(l.url)};clip-path:${l.clip}${masks}`}></div>;
     }
-    if (l.kind === 'pieces') {
-      return (
-        <div class="pieces" data-when={l.when} style={`--blend:${l.blend}`}>
-          {l.sheets.map((s) => (
-            <div style={`--sheet:${url(s.url)}`}>
-              {s.pieces.map((p) => <i style={`${box(p)};background-position:-${p.sx}px -${p.sy}px`}></i>)}
-            </div>
-          ))}
-        </div>
-      );
-    }
     return (
-      <div class="floor-through" data-when={l.when} style={`--floor:${url(l.floor)}`}>
+      <div class="pieces" data-when={l.when}>
         {l.sheets.map((s) => (
           <div style={`--sheet:${url(s.url)}`}>
-            {s.pieces.map((p) => <i style={`${box(p)};mask-position:-${p.sx}px -${p.sy}px;background-position:-${p.fx}px -${p.fy}px`}></i>)}
+            {s.pieces.map((p) => <i style={`${box(p)};background-position:-${p.sx}px -${p.sy}px`}></i>)}
           </div>
         ))}
       </div>

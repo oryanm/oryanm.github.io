@@ -670,11 +670,11 @@ const TONES = [
 ];
 const TONE = 1.38;
 const FLECK = 0.275;
-// The lawn's edge into the wood: the floor's share repeats every EDGE, so its masks repeat too. The floor tile comes in
-// faster than its share, since the floor's first steps already swap the grass for its own colours.
+// The lawn's edge into the wood: the floor's share repeats every EDGE. The floor tile comes in faster than its share,
+// since the floor's first steps already swap the grass for its own colours.
 const EDGE = { w: 128, h: 64 };
 const EDGE_ALPHA = 1.5;
-// Cells of the lawn's edge take their corners' depth in steps of an eighth, so neighbours' masks meet.
+// Cells of the lawn's edge take their corners' depth in steps of an eighth, so neighbours' edges meet.
 const EDGE_STEPS = 8;
 // The beds, aprons and snow are cut into squares of at most this many px.
 const PATCH = 128;
@@ -852,8 +852,10 @@ function flowerPieces() {
   });
 }
 
-// Where the grass that is not forest stands in shade, as the colour that multiplies it there.
-function shadePieces(cells) {
+// Where the grass that is not forest stands in shade, finished: the pixel of `under` there, multiplied by the shade's
+// colour, as a multiply blend would darken it. The shade's colour is cooler than grey, so no see-through dark over the
+// ground could match it.
+function shadePieces(cells, under) {
   return cells.flatMap(({ x: X, y: Y }) => {
     const img = new Img(TILE.w, TILE.h);
     for (let ly = 0; ly < TILE.h; ly++)
@@ -863,29 +865,131 @@ function shadePieces(cells) {
         const { u, v } = toUV(x, y);
         if (wilds(u, v).forest) continue;
         const level = shadeLevel(tileShade(light(u, v)), x, y);
-        if (level) img.set(lx, ly, darker([255, 255, 255], SHADES[level]));
+        if (!level) continue;
+        const [m, c] = [darker([255, 255, 255], SHADES[level]), under(x, y)];
+        img.set(lx, ly, [0, 1, 2].map((k) => Math.round((c[k] * m[k]) / 255)));
       }
     return cut(img, X, Y) ?? [];
   });
 }
 
-// The lawn's edge into the wood: per cell, how much of the floor tile shows, from the floor's share at the depth blended
-// across the cell from its corners.
-function edgePieces(cells) {
-  return cells.flatMap(({ x: X, y: Y, depth }) => {
-    if (Math.max(...depth) <= 0) return [];
-    const img = new Img(TILE.w, TILE.h);
+// The lawn's edge into the wood: how opaque the wood floor shows over the lawn at each pixel of the box. In each cell
+// whose corners reach into the wood it is the floor's share at the depth blended across the cell from its corners.
+function floorShows(cells) {
+  const shows = new Uint8Array(W * H);
+  for (const { x: X, y: Y, depth } of cells) {
+    if (Math.max(...depth) <= 0) continue;
     for (let ly = 0; ly < TILE.h; ly++)
       for (let lx = 0; lx < TILE.w; lx++) {
-        if (!inCell(lx, ly)) continue;
+        if (!inCell(lx, ly) || X + lx < 0 || Y + ly < 0 || X + lx >= W || Y + ly >= H) continue;
         const { au, av } = inTile(lx, ly);
         const d = mix(mix(depth[0], depth[1], au), mix(depth[3], depth[2], au), av);
-        const a = Math.min(1, EDGE_ALPHA * floorShare(X + lx, Y + ly, d, EDGE));
-        if (a > 0) img.set(lx, ly, [0, 0, 0, Math.round(a * 255)]);
+        shows[(Y + ly) * W + X + lx] = Math.round(255 * Math.min(1, EDGE_ALPHA * floorShare(X + lx, Y + ly, d, EDGE)));
       }
-    const p = cut(img, X, Y);
-    return p ? [{ ...p, fx: wrap(p.x + WOOD_INSET - BLEED.x, WOOD.w), fy: wrap(p.y + WOOD_INSET - BLEED.y, WOOD.h) }] : [];
+  }
+  return (x, y) => (x >= 0 && y >= 0 && x < W && y < H ? shows[y * W + x] : 0);
+}
+
+// The pixels whose centres fall in a cell's diamond as the page's clip draws it, 1 px lower than inCell's, each as
+// [x, y] from the cell's corner (X - 2, Y).
+function clipped({ i, j, x: X, y: Y }) {
+  const out = [];
+  for (let ly = 0; ly < TILE.h + 2; ly++)
+    for (let lx = 0; lx < TILE.w + 4; lx++) {
+      const { u, v } = toUV(X - 2 + lx, Y + ly - 1);
+      if (Math.floor(u) === i && Math.floor(v) === j) out.push([lx, ly]);
+    }
+  return out;
+}
+
+// The lawn's cells in the clip's own cells, each with its pixels and, where the floor shows in it, whether its lawn is
+// cut away. A cell that is mostly lawn takes a piece of the floor's own pixels over the lawn, as opaque as the floor
+// shows. A cell that is mostly floor has its lawn cut away, and takes a piece of the finished lawn over the floor
+// instead, as see-through as the floor shows. Either way the piece is the smaller.
+function edgeCells(cells, shows) {
+  return cells.map((cell) => {
+    const px = clipped(cell);
+    const as = px.map(([lx, ly]) => shows(cell.x - 2 + lx, cell.y + ly));
+    const floor = as.filter((a) => a > 0).length;
+    return { ...cell, px, edge: floor > 0, cutAway: floor > 0 && as.filter((a) => a < 255).length < floor };
   });
+}
+
+// The lawn's edge as pieces, the floor showing as `shows` says: per cell, the floor's pixels over the lawn or the
+// finished lawn's over the floor. The page antialiases a clip's edges, so where a cut cell meets a kept one the lawn
+// bleeds part way into the pixels on either side of the line. Those pixels take their final colour, opaque, in the
+// piece of the cell they fall in.
+function edgePieces(cells, shows, finished, floor) {
+  const map = (list) => {
+    const m = new Uint8Array(W * H);
+    for (const { x: X, y: Y, px } of list) for (const [lx, ly] of px) if (X - 2 + lx >= 0 && X - 2 + lx < W) m[(Y + ly) * W + X - 2 + lx] = 1;
+    return (x, y) => x >= 0 && y >= 0 && x < W && y < H && m[y * W + x] === 1;
+  };
+  const [lawn, gone] = [map(cells), map(cells.filter((c) => c.cutAway))];
+  const rim = (x, y) => {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (lawn(x + dx, y + dy) && gone(x + dx, y + dy) !== gone(x, y)) return true;
+    return false;
+  };
+  return cells
+    .map(({ x: X, y: Y, px, edge, cutAway }) => {
+      const img = new Img(TILE.w + 4, TILE.h + 2);
+      for (const [lx, ly] of px) {
+        const [x, y] = [X - 2 + lx, Y + ly];
+        const [a, lawnC, floorC] = [shows(x, y), finished(x, y), floor(x, y)];
+        if (rim(x, y)) img.set(lx, ly, [0, 1, 2].map((k) => Math.round((floorC[k] * a + lawnC[k] * (255 - a)) / 255)));
+        else if (edge && (cutAway ? a < 255 : a > 0)) img.set(lx, ly, cutAway ? [...lawnC.slice(0, 3), 255 - a] : [...floorC.slice(0, 3), a]);
+      }
+      return cut(img, X - 2, Y);
+    })
+    .filter(Boolean);
+}
+
+// Pieces with every pixel that `away(x, y)` holds cleared, cut again.
+const clear = (list, away) =>
+  list
+    .map(({ x: X, y: Y, img }) => {
+      const out = new Img(img.w, img.h);
+      for (let y = 0; y < img.h; y++) for (let x = 0; x < img.w; x++) if (img.alpha(x, y) && !away(X + x, Y + y)) out.set(x, y, img.get(x, y));
+      return cut(out, X, Y);
+    })
+    .filter(Boolean);
+
+// The wood floor's tiles, painted once, and its pixel under ground pixel (x, y): pixel.css repeats the tile from the
+// corner of .wood, WOOD_INSET out from the world box.
+const woodFloors = {};
+const woodFloor = (snow = false) => (woodFloors[snow] ??= paintWoodFloor(snow));
+const floorAt = (floor, x, y) => floor.get(wrap(x + WOOD_INSET - BLEED.x, WOOD.w), wrap(y + WOOD_INSET - BLEED.y, WOOD.h));
+
+// Which ground pixels a set of cells' outline holds, as the page clips to it. The outline runs 1 px below the cells'
+// diamonds, and no pixel centre falls on it.
+const within = (cells) => {
+  const has = new Set(cells.map((c) => `${c.i},${c.j}`));
+  return (x, y) => {
+    const { u, v } = toUV(x, y - 1);
+    return has.has(`${Math.floor(u)},${Math.floor(v)}`);
+  };
+};
+
+// The layers composited over `under` as the page draws them, every pixel of the box.
+function composite(layers, under) {
+  const img = new Img(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) img.set(x, y, under(x, y));
+  for (const l of layers) {
+    if (l.kind === 'pieces') {
+      for (const { x: X, y: Y, img: p } of l.pieces) for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) if (p.alpha(x, y)) img.set(X + x, Y + y, p.get(x, y));
+      continue;
+    }
+    const pic = l.picture.img;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        if (!l.inside(x, y)) continue;
+        const as = l.masks.map((m) => m.img.alpha(x % m.img.w, y % m.img.h) / 255);
+        const a = !as.length ? 1 : l.composite === 'intersect' ? as.reduce((p, q) => p * q, 1) : as.reduce((p, q) => p + q * (1 - p), 0);
+        const c = pic.get(x % pic.w, y % pic.h);
+        if (c && a) img.set(x, y, [c[0], c[1], c[2], Math.round(a * c[3])]);
+      }
+  }
+  return (x, y) => img.get(x, y);
 }
 
 // What lies over the lawn in the camp's square, cut into squares of the box.
@@ -908,24 +1012,37 @@ function coverPieces(snow) {
 
 export function groundLayers() {
   const cells = lawnCells();
-  const lawn = outline(cells);
+  const green = cells.filter((c) => c.green);
   const steps = lawnBlock();
   const block = picture('lawn', blockIn(steps, 0, 0));
   const [a, b] = TONES.map(toneMasks);
-  const tone = (name, img, masks, composite, clip = lawn) => ({ kind: 'repeat', name, picture: img, clip, masks, composite, when: 'day' });
-  const pieces = (name, list, when = 'day', blend = 'normal') => ({ kind: 'pieces', name, pieces: list, blend, when });
-  return [
+  const tone = (name, img, masks, composite, over = cells) => ({ kind: 'repeat', name, picture: img, over, clip: outline(over), inside: within(over), masks, composite, when: 'day' });
+  const pieces = (name, list, when = 'day') => ({ kind: 'pieces', name, pieces: list, when });
+  const lawn = [
     tone('lawn', block, [], 'add'),
     tone('darker', picture('darker', blockIn(steps, 0, -1)), [a.dark, b.dark], 'add'),
     tone('lighter', picture('lighter', blockIn(steps, 0, 1)), [a.light, b.light], 'add'),
     tone('even', block, [a.dark, b.light], 'intersect'),
     tone('even', block, [a.light, b.dark], 'intersect'),
-    tone('flecks', picture('flecks', blockIn(steps, 1, 1)), [a.flecks, b.flecks], 'add', outline(cells.filter((c) => c.green))),
+    tone('flecks', picture('flecks', blockIn(steps, 1, 1)), [a.flecks, b.flecks], 'add', green),
     pieces('dry', cells.filter((c) => !c.green).map(dryCell).filter(Boolean)),
     pieces('clover', cloverPieces(new Set(cells.map((c) => `${c.i},${c.j}`)))),
     pieces('flowers', flowerPieces()),
-    pieces('shade', shadePieces(cells), 'any', 'multiply'),
-    { kind: 'floorThrough', name: 'edge', pieces: edgePieces(cells), when: 'day' },
+  ];
+  const floor = (snow) => (x, y) => floorAt(woodFloor(snow), x, y);
+  const shade = pieces('shade', shadePieces(cells, composite(lawn, floor(false))));
+  // Cells whose lawn is cut away carry the finished lawn themselves, so every other day layer leaves them.
+  const finished = composite([...lawn, shade], floor(false));
+  const shows = floorShows(cells);
+  const edge = edgeCells(cells, shows);
+  const gone = new Set(edge.filter((c) => c.cutAway).map((c) => `${c.i},${c.j}`));
+  const away = within(edge.filter((c) => c.cutAway));
+  const kept = (over) => over.filter((c) => !gone.has(`${c.i},${c.j}`));
+  const cutAway = (l) => (l.kind === 'pieces' ? { ...l, pieces: clear(l.pieces, away) } : tone(l.name, l.picture, l.masks, l.composite, kept(l.over)));
+  return [
+    ...[...lawn, shade].map(cutAway),
+    pieces('shade-snow', shadePieces(cells, floor(true)), 'snow'),
+    pieces('edge', edgePieces(edge, shows, finished, floor(false))),
     pieces('cover', coverPieces(false)),
     pieces('cover-snow', coverPieces(true), 'snow'),
   ];

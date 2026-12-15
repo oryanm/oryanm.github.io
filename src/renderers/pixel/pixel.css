@@ -74,16 +74,15 @@ body {
   z-index: 1;
 }
 
-/* The ground over the wood floor, built from the layers in ground.generated.ts, drawn in their order. .ground forms no
-   stacking context, so a multiplied piece darkens the wood floor under it. Each wrapper inside it is display: contents,
-   so every picture sits in the ground's box. */
+/* The ground over the wood floor, built from the layers in ground.generated.ts, drawn in their order. Each wrapper inside
+   it is display: contents, so every picture sits in the ground's box. */
 .pixel-garden .ground {
   position: absolute;
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
   pointer-events: none;
 }
 
-.pixel-garden .ground :is(.pieces, .floor-through, .pieces > *, .floor-through > *) {
+.pixel-garden .ground :is(.pieces, .pieces > *) {
   display: contents;
 }
 
@@ -101,13 +100,6 @@ body {
 /* A piece cut from its sheet. */
 .pixel-garden .ground .pieces i {
   background: var(--sheet) no-repeat;
-  mix-blend-mode: var(--blend);
-}
-
-/* The wood floor's tile again, shown through a piece of the sheet, where the lawn fades into the forest. */
-.pixel-garden .ground .floor-through i {
-  background-image: var(--floor);
-  mask: var(--sheet) no-repeat alpha;
 }
 
 .pixel-garden[data-weather='snow'] .ground [data-when='day'],
@@ -126,8 +118,8 @@ body {
 
 /* The wood's floor, under the ground: one seamless tile, repeated out past any window edge. Its grass and the forest
    floor over it are painted to meet the ground's from this inset (WOOD_INSET in art/pixel/ground.mjs). The ground
-   leaves this floor showing round the lawn, and its edge pieces show this tile again in place, so nothing may draw
-   between the two. */
+   leaves this floor showing round the lawn, and where the lawn meets the wood its edge pieces either repeat this tile's
+   pixels in place or cut the lawn away over it, so nothing may draw between the two. */
 .pixel-garden .wood {
   position: absolute;
   inset: -4000px;
