@@ -15,7 +15,7 @@ export type GroundLayer =
   | { kind: 'pieces'; when: GroundWhen; sheets: readonly GroundSheet[] };
 
 export const ground: readonly GroundLayer[] = [
-  { kind: "repeat", urls: ["/art/pixel/ground/tone-1.webp?v=1d6fa4a1","/art/pixel/ground/tone-0.webp?v=db83bfeb","/art/pixel/ground/lawn.webp?v=fba10bf1"], clip: "polygon(evenodd, 1760px 475px, 1792px 491px, 1760px 507px, 1856px 555px, 1888px 539px, 1920px 555px, 1888px 571px, 1984px 619px, 2016px 603px, 2048px 619px, 2016px 635px, 2112px 683px, 2144px 667px, 2176px 683px, 2144px 699px, 2240px 747px, 2272px 731px, 2304px 747px, 2272px 763px, 2368px 811px, 2400px 795px, 2432px 811px, 2400px 827px, 2496px 875px, 2528px 859px, 2560px 875px, 2528px 891px, 2624px 939px, 2656px 923px, 2688px 939px, 2656px 955px, 2720px 987px, 2656px 1019px, 2688px 1035px, 2464px 1147px, 2432px 1131px, 2400px 1147px, 2432px 1163px, 2400px 1179px, 2368px 1163px, 2144px 1275px, 2176px 1291px, 2112px 1323px, 2080px 1307px, 2016px 1339px, 2048px 1355px, 1856px 1451px, 1824px 1435px, 1728px 1483px, 1696px 1467px, 1728px 1451px, 1696px 1435px, 1664px 1451px, 1568px 1403px, 1600px 1387px, 1568px 1371px, 1536px 1387px, 928px 1083px, 960px 1067px, 864px 1019px, 832px 1035px, 800px 1019px, 832px 1003px, 800px 987px, 832px 971px, 800px 955px, 864px 923px, 896px 939px, 960px 907px, 928px 891px, 992px 859px, 1024px 875px, 1088px 843px, 1056px 827px, 1120px 795px, 1152px 811px, 1216px 779px, 1184px 763px, 1248px 731px, 1280px 747px, 1344px 715px, 1312px 699px, 1376px 667px, 1408px 683px, 1472px 651px, 1440px 635px, 1504px 603px, 1536px 619px, 1600px 587px, 1568px 571px, 1632px 539px, 1664px 555px, 1728px 523px, 1696px 507px, 1760px 475px, 0 0)", when: "day" },
+  { kind: "repeat", urls: ["/art/pixel/ground/tone-1.webp?v=0fed63bb","/art/pixel/ground/tone-0.webp?v=db83bfeb","/art/pixel/ground/lawn.webp?v=fba10bf1"], clip: "polygon(evenodd, 1760px 475px, 1792px 491px, 1760px 507px, 1856px 555px, 1888px 539px, 1920px 555px, 1888px 571px, 1984px 619px, 2016px 603px, 2048px 619px, 2016px 635px, 2112px 683px, 2144px 667px, 2176px 683px, 2144px 699px, 2240px 747px, 2272px 731px, 2304px 747px, 2272px 763px, 2368px 811px, 2400px 795px, 2432px 811px, 2400px 827px, 2496px 875px, 2528px 859px, 2560px 875px, 2528px 891px, 2624px 939px, 2656px 923px, 2688px 939px, 2656px 955px, 2720px 987px, 2656px 1019px, 2688px 1035px, 2464px 1147px, 2432px 1131px, 2400px 1147px, 2432px 1163px, 2400px 1179px, 2368px 1163px, 2144px 1275px, 2176px 1291px, 2112px 1323px, 2080px 1307px, 2016px 1339px, 2048px 1355px, 1856px 1451px, 1824px 1435px, 1728px 1483px, 1696px 1467px, 1728px 1451px, 1696px 1435px, 1664px 1451px, 1568px 1403px, 1600px 1387px, 1568px 1371px, 1536px 1387px, 928px 1083px, 960px 1067px, 864px 1019px, 832px 1035px, 800px 1019px, 832px 1003px, 800px 987px, 832px 971px, 800px 955px, 864px 923px, 896px 939px, 960px 907px, 928px 891px, 992px 859px, 1024px 875px, 1088px 843px, 1056px 827px, 1120px 795px, 1152px 811px, 1216px 779px, 1184px 763px, 1248px 731px, 1280px 747px, 1344px 715px, 1312px 699px, 1376px 667px, 1408px 683px, 1472px 651px, 1440px 635px, 1504px 603px, 1536px 619px, 1600px 587px, 1568px 571px, 1632px 539px, 1664px 555px, 1728px 523px, 1696px 507px, 1760px 475px, 0 0)", when: "day" },
   { kind: "repeat", urls: ["/art/pixel/ground/flecks-1.webp?v=1c2c4ed6","/art/pixel/ground/flecks-0.webp?v=d54c3d5c"], clip: "polygon(evenodd, 1472px 619px, 1504px 635px, 1472px 651px, 1440px 635px, 1472px 619px, 0 0, 1248px 731px, 1408px 811px, 1440px 795px, 1472px 811px, 1504px 795px, 1536px 811px, 1504px 827px, 1664px 907px, 1600px 939px, 1568px 923px, 1600px 907px, 1472px 843px, 1152px 1003px, 1120px 987px, 960px 1067px, 1056px 1115px, 1024px 1131px, 928px 1083px, 960px 1067px, 864px 1019px, 832px 1035px, 800px 1019px, 832px 1003px, 800px 987px, 832px 971px, 800px 955px, 864px 923px, 896px 939px, 960px 907px, 928px 891px, 960px 875px, 1024px 907px, 1216px 811px, 1184px 795px, 1216px 779px, 1184px 763px, 1248px 731px, 0 0, 1440px 987px, 1472px 1003px, 1568px 955px, 1760px 1051px, 1952px 955px, 1792px 875px, 1856px 843px, 1824px 827px, 1856px 811px, 1888px 827px, 1920px 811px, 2048px 875px, 2240px 779px, 2272px 795px, 2304px 779px, 2368px 811px, 2400px 795px, 2432px 811px, 2400px 827px, 2496px 875px, 2528px 859px, 2560px 875px, 2528px 891px, 2624px 939px, 2656px 923px, 2688px 939px, 2656px 955px, 2720px 987px, 2656px 1019px, 2688px 1035px, 2656px 1051px, 2624px 1035px, 2656px 1019px, 2624px 1003px, 2656px 987px, 2496px 907px, 2432px 939px, 2400px 923px, 2208px 1019px, 2176px 1003px, 2016px 1083px, 2080px 1115px, 1984px 1163px, 2112px 1227px, 1856px 1355px, 1952px 1403px, 1856px 1451px, 1824px 1435px, 1728px 1483px, 1696px 1467px, 1728px 1451px, 1696px 1435px, 1664px 1451px, 1600px 1419px, 1632px 1403px, 1472px 1323px, 1440px 1339px, 1216px 1227px, 1344px 1163px, 1312px 1147px, 1344px 1131px, 1312px 1115px, 1376px 1083px, 1344px 1067px, 1408px 1035px, 1376px 1019px, 1440px 987px, 0 0, 1440px 1147px, 1312px 1211px, 1440px 1275px, 1568px 1211px, 1440px 1147px, 0 0, 2304px 1163px, 2336px 1179px, 2240px 1227px, 2208px 1211px, 2304px 1163px, 0 0, 2400px 1147px, 2432px 1163px, 2400px 1179px, 2368px 1163px, 2400px 1147px, 0 0)", when: "day" },
   { kind: "pieces", when: "day", sheets: [
       { url: "/art/pixel/ground/dry-0.webp?v=538451d6", pieces: [
@@ -1287,7 +1287,7 @@ export const ground: readonly GroundLayer[] = [
       ] },
     ] },
   { kind: "pieces", when: "day", sheets: [
-      { url: "/art/pixel/ground/edge-0.webp?v=7ac9a7c5", pieces: [
+      { url: "/art/pixel/ground/edge-0.webp?v=393fb69c", pieces: [
         { x: 1728, y: 442, w: 54, h: 34, sx: 0, sy: 0 },
         { x: 1706, y: 458, w: 54, h: 34, sx: 56, sy: 0 },
         { x: 1600, y: 506, w: 58, h: 34, sx: 112, sy: 0 },
@@ -1399,7 +1399,7 @@ export const ground: readonly GroundLayer[] = [
         { x: 2528, y: 874, w: 60, h: 34, sx: 386, sy: 468 },
         { x: 1536, y: 1370, w: 64, h: 34, sx: 448, sy: 468 },
       ] },
-      { url: "/art/pixel/ground/edge-1.webp?v=478e47d9", pieces: [
+      { url: "/art/pixel/ground/edge-1.webp?v=a26f1cd2", pieces: [
         { x: 1760, y: 464, w: 56, h: 28, sx: 120, sy: 446 },
         { x: 1632, y: 526, w: 64, h: 30, sx: 0, sy: 318 },
         { x: 1504, y: 590, w: 64, h: 30, sx: 66, sy: 318 },
@@ -1520,7 +1520,7 @@ export const ground: readonly GroundLayer[] = [
         { x: 1836, y: 1450, w: 52, h: 34, sx: 264, sy: 180 },
         { x: 1728, y: 1498, w: 64, h: 34, sx: 318, sy: 180 },
       ] },
-      { url: "/art/pixel/ground/edge-2.webp?v=735cfe1b", pieces: [
+      { url: "/art/pixel/ground/edge-2.webp?v=616cbd1b", pieces: [
         { x: 640, y: 938, w: 32, h: 18, sx: 218, sy: 298 },
         { x: 1746, y: 436, w: 18, h: 8, sx: 338, sy: 360 },
         { x: 1720, y: 438, w: 40, h: 22, sx: 206, sy: 200 },

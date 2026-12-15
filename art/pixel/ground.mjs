@@ -774,27 +774,41 @@ function lawnBlock() {
 
 // One tone layer, as two plain pictures of its own grass: its blotches a step darker or lighter and clear between,
 // and its flecks. A blotch's grass replaces the block's under it, so it is never more than a step from grass. The top
-// layer draws over the bottom's blotches whatever their shade, so it keeps only blotches of at least `least` px: a
-// smaller one could sit alone inside a blotch of the other shade, two steps from all round it.
+// layer draws over the bottom's blotches whatever their shade, so it keeps only blotches of at least `least` px, and
+// fills each gap under `least` px that one shade rings: a smaller blotch, or the bottom's grass showing through a small
+// gap, could sit alone inside a blotch of the other shade, two steps from all round it.
 function toneTiles({ w, h, seeds, least = 0 }, n) {
   const steps = lawnSteps({ w, h }, 310 + 10 * n);
   const f = fields({ w, h }, seeds);
   const shift = new Int8Array(w * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) shift[y * w + x] = clamp(Math.round(TONE * (f.broad(x, y) - 0.5) + 0.7 * (f.detail(x, y) - 0.5)), -1, 1);
-  // Each blotch: the pixels of one shade joined side to side, across the tile's edges too.
-  const seen = new Uint8Array(w * h);
-  for (let k = 0; k < w * h; k++) {
-    if (seen[k] || !shift[k]) continue;
-    const blotch = [k];
+  // The pixels of one shift joined side to side to the pixel at k, across the tile's edges too, and the shifts round them.
+  const region = (k, seen) => {
+    const [pixels, round] = [[k], new Set()];
     seen[k] = 1;
-    for (let m = 0; m < blotch.length; m++) {
-      const [x, y] = [blotch[m] % w, Math.floor(blotch[m] / w)];
+    for (let m = 0; m < pixels.length; m++) {
+      const [x, y] = [pixels[m] % w, Math.floor(pixels[m] / w)];
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const q = wrap(y + dy, h) * w + wrap(x + dx, w);
-        if (!seen[q] && shift[q] === shift[k]) blotch.push(q), (seen[q] = 1);
+        if (shift[q] !== shift[k]) round.add(shift[q]);
+        else if (!seen[q]) pixels.push(q), (seen[q] = 1);
       }
     }
-    if (blotch.length < least) for (const p of blotch) shift[p] = 0;
+    return { pixels, round };
+  };
+  if (least) {
+    const blotches = new Uint8Array(w * h);
+    for (let k = 0; k < w * h; k++) {
+      if (blotches[k] || !shift[k]) continue;
+      const { pixels } = region(k, blotches);
+      if (pixels.length < least) for (const p of pixels) shift[p] = 0;
+    }
+    const gaps = new Uint8Array(w * h);
+    for (let k = 0; k < w * h; k++) {
+      if (gaps[k] || shift[k]) continue;
+      const { pixels, round } = region(k, gaps);
+      if (pixels.length < least && round.size === 1) for (const p of pixels) shift[p] = [...round][0];
+    }
   }
   const [tone, flecks] = [new Img(w, h), new Img(w, h)];
   for (let y = 0; y < h; y++)
