@@ -1,0 +1,20 @@
+---
+import { ground, type GroundPiece } from './ground.generated';
+
+const url = (u: string) => `url("${u}")`;
+const box = (p: GroundPiece) => `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px`;
+---
+<div class="ground" aria-hidden="true">
+  {ground.map((l) => {
+    if (l.kind === 'repeat') return <div class="repeat" data-when={l.when} style={`background-image:${l.urls.map(url).join(',')};clip-path:${l.clip}`}></div>;
+    return (
+      <div class="pieces" data-when={l.when}>
+        {l.sheets.map((s) => (
+          <div style={`--sheet:${url(s.url)}`}>
+            {s.pieces.map((p) => <i style={`${box(p)};background-position:${-p.sx}px ${-p.sy}px`}></i>)}
+          </div>
+        ))}
+      </div>
+    );
+  })}
+</div>

@@ -1548,7 +1548,7 @@ export const pools: Readonly<Record<string, { url: string; w: number; h: number 
   }
 };
 
-// How far the ground overhangs the world box on each side, in world px; the ground image is the box plus this.
+// How far the ground overhangs the world box on each side, in world px; the ground's box is the world box plus this.
 export const bleed = {"x":800,"y":360} as const;
 
 // In front of the garden, live trees stand no further out than this many tiles; past it they are painted.
@@ -1595,8 +1595,6 @@ export const parts: Readonly<Record<string, readonly { pivot: Readonly<{ x: numb
 };
 
 export const backdrop = {
-  "ground": "/art/pixel/ground.webp?v=06237136",
-  "groundSnow": "/art/pixel/ground-snow.webp?v=54f152a6",
   "backWood": "/art/pixel/back-wood.webp?v=4af3db38",
   "frontWood": "/art/pixel/front-wood.webp?v=187521c6",
   "woodFloor": "/art/pixel/wood-floor.webp?v=44883de5",

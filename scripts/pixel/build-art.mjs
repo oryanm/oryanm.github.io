@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Img, bayer, encodePNG, encodeWebP, hullOf, quantize, strip } from './lib.mjs';
+import { Img, bayer, encodePNG, encodeWebP, hullOf, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, clearOverFloor, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintBackWood, paintFrontWood, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
 import { paintClouds } from '../../art/pixel/clouds.mjs';
 import { paintFog } from '../../art/pixel/fog.mjs';
 import { features } from '../../art/pixel/features.mjs';
@@ -21,7 +21,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const outDir = join(root, 'public/art/pixel');
 const URL_BASE = '/art/pixel';
 rmSync(outDir, { recursive: true, force: true });
-mkdirSync(outDir, { recursive: true });
+mkdirSync(join(outDir, 'ground'), { recursive: true });
 
 function write(file, bytes) {
   writeFileSync(join(outDir, file), bytes);
@@ -87,20 +87,81 @@ function paintPool(r) {
 }
 const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 
-const floor = paintWoodFloor(false);
-const floorSnow = paintWoodFloor(true);
 const backdrop = {
-  ground: await saveSmaller('ground', clearOverFloor(quantize(paintGround(false)), floor)),
-  groundSnow: await saveSmaller('ground-snow', clearOverFloor(quantize(paintGround(true)), floorSnow)),
-  // The layers with painted trees are not cut to 256 colours, so a new tree never merges colours.
   backWood: await saveSmaller('back-wood', paintBackWood()),
   frontWood: await saveSmaller('front-wood', paintFrontWood()),
-  woodFloor: await saveSmaller('wood-floor', floor),
-  woodFloorSnow: await saveSmaller('wood-floor-snow', floorSnow),
+  woodFloor: await saveSmaller('wood-floor', paintWoodFloor(false)),
+  woodFloorSnow: await saveSmaller('wood-floor-snow', paintWoodFloor(true)),
   woodTrees: await saveSmaller('wood-trees', paintWoodTrees()),
   clouds: await saveSmaller('clouds', paintClouds()),
   fog: await saveSmaller('fog', paintFog()),
 };
+
+// The ground's layers, each picture saved under ground/. A layer's pieces are packed onto sheets of at most SHEET px a
+// side, each GAP px from the next and on even px, so the half-scale page never blends one into its neighbour.
+const SHEET = 512;
+const GAP = 2;
+async function groundSheets(name, pieces) {
+  const sheets = [];
+  let shelf = null;
+  for (const p of pieces) p.slot = { img: p.img };
+  for (const slot of pieces.map((p) => p.slot).sort((a, b) => b.img.h - a.img.h)) {
+    const { w, h } = slot.img;
+    if (w > SHEET || h > SHEET) throw new Error(`ground ${name}: a ${w}×${h} piece is over ${SHEET} px`);
+    if (!shelf || shelf.x + w > SHEET) shelf = shelf && shelf.y + shelf.h + GAP + h <= SHEET ? { sheet: shelf.sheet, x: 0, y: shelf.y + shelf.h + GAP, h } : null;
+    if (!shelf) {
+      sheets.push({ w: 0, h: 0, slots: [] });
+      shelf = { sheet: sheets.length - 1, x: 0, y: 0, h };
+    }
+    const sheet = sheets[shelf.sheet];
+    Object.assign(slot, { sheet: shelf.sheet, sx: shelf.x, sy: shelf.y });
+    sheet.slots.push(slot);
+    sheet.w = Math.max(sheet.w, shelf.x + w);
+    sheet.h = Math.max(sheet.h, shelf.y + h);
+    shelf.x += w + GAP;
+  }
+  const urls = [];
+  for (const [n, sheet] of sheets.entries()) {
+    const img = new Img(sheet.w, sheet.h);
+    for (const { img: p, sx, sy } of sheet.slots) for (let y = 0; y < p.h; y++) img.d.set(p.d.subarray(y * p.w * 4, (y + 1) * p.w * 4), ((sy + y) * sheet.w + sx) * 4);
+    urls.push(await saveSmaller(`ground/${name}-${n}`, img));
+  }
+  return urls.map((url, n) => ({
+    url,
+    pieces: pieces.filter((p) => p.slot.sheet === n).map(({ img, slot, ...at }) => ({ ...at, w: img.w, h: img.h, sx: slot.sx, sy: slot.sy })),
+  }));
+}
+const ground = [];
+for (const layer of groundLayers()) {
+  const { kind, name, when } = layer;
+  if (kind === 'repeat') ground.push({ kind, urls: (await Promise.all(layer.pictures.map(({ name, img }) => saveSmaller(`ground/${name}`, img)))).reverse(), clip: layer.clip, when });
+  else ground.push({ kind, sheets: await groundSheets(name, layer.pieces), when });
+}
+const fieldsTs = (o) => Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
+const sheetTs = (s) => `      { url: ${JSON.stringify(s.url)}, pieces: [\n${s.pieces.map((p) => `        { ${fieldsTs(p)} },\n`).join('')}      ] },\n`;
+const layerTs = ({ sheets, ...l }) => `  { ${fieldsTs(l)}${l.kind === 'repeat' ? '' : `, sheets: [\n${sheets.map(sheetTs).join('')}    ]`} },\n`;
+writeFileSync(
+  join(root, 'src/renderers/pixel/ground.generated.ts'),
+  `// Generated by scripts/pixel/build-art.mjs. Do not edit; rerun the script.
+
+// The ground over the wood floor, its layers in draw order, as groundLayers in art/pixel/ground.mjs lays them out.
+// Every position is in px from the corner of the ground's box, which overhangs the world box by \`bleed\`.
+export type GroundWhen = 'day' | 'snow';
+// A picture on a sheet, placed at (x, y), its corner at (sx, sy) on the sheet.
+export type GroundPiece = { x: number; y: number; w: number; h: number; sx: number; sy: number };
+export type GroundSheet = { url: string; pieces: readonly GroundPiece[] };
+// A repeat layer's pictures each repeat across the box, cut to the polygon \`clip\`, the first drawn on top, as
+// background-image lists them. A pieces layer draws its pieces over what is under them. Every picture is plain: no
+// layer masks or blends, so the page only ever draws pictures over pictures. \`when\`: 'day' shows in all weather but
+// snow.
+export type GroundLayer =
+  | { kind: 'repeat'; urls: readonly string[]; clip: string; when: GroundWhen }
+  | { kind: 'pieces'; when: GroundWhen; sheets: readonly GroundSheet[] };
+
+export const ground: readonly GroundLayer[] = [
+${ground.map(layerTs).join('')}];
+`,
+);
 
 const flat = Object.entries(features).filter(([, s]) => s.flat).map(([n]) => n);
 
@@ -140,7 +201,7 @@ export const flora: Readonly<{ wood: readonly string[]; sapling: string; low: re
 // Light pools for the night light map, by radius in tiles; w and h are world px at scale 1.
 export const pools: Readonly<Record<string, { url: string; w: number; h: number }>> = ${JSON.stringify(pools, null, 2)};
 
-// How far the ground overhangs the world box on each side, in world px; the ground image is the box plus this.
+// How far the ground overhangs the world box on each side, in world px; the ground's box is the world box plus this.
 export const bleed = ${JSON.stringify(BLEED)} as const;
 
 // In front of the garden, live trees stand no further out than this many tiles; past it they are painted.
