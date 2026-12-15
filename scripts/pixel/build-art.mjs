@@ -97,26 +97,15 @@ const backdrop = {
   fog: await saveSmaller('fog', paintFog()),
 };
 
-// The ground's layers, each picture saved once under ground/. A layer's pieces are packed onto sheets of at most SHEET
-// px a side, the same picture only once, each GAP px from the next and on even px, so the half-scale page never blends
-// one into its neighbour.
+// The ground's layers, each picture saved under ground/. A layer's pieces are packed onto sheets of at most SHEET px a
+// side, each GAP px from the next and on even px, so the half-scale page never blends one into its neighbour.
 const SHEET = 512;
 const GAP = 2;
-const groundSaved = new Map();
-async function groundPicture({ name, img }) {
-  if (!groundSaved.has(img)) groundSaved.set(img, await saveSmaller(`ground/${name}`, img));
-  return groundSaved.get(img);
-}
 async function groundSheets(name, pieces) {
-  const slots = new Map();
-  for (const p of pieces) {
-    const key = createHash('sha1').update(`${p.img.w},${p.img.h}`).update(p.img.d).digest('hex');
-    if (!slots.has(key)) slots.set(key, { img: p.img });
-    p.slot = slots.get(key);
-  }
   const sheets = [];
   let shelf = null;
-  for (const slot of [...slots.values()].sort((a, b) => b.img.h - a.img.h)) {
+  for (const p of pieces) p.slot = { img: p.img };
+  for (const slot of pieces.map((p) => p.slot).sort((a, b) => b.img.h - a.img.h)) {
     const { w, h } = slot.img;
     if (w > SHEET || h > SHEET) throw new Error(`ground ${name}: a ${w}×${h} piece is over ${SHEET} px`);
     if (!shelf || shelf.x + w > SHEET) shelf = shelf && shelf.y + shelf.h + GAP + h <= SHEET ? { sheet: shelf.sheet, x: 0, y: shelf.y + shelf.h + GAP, h } : null;
@@ -145,10 +134,9 @@ async function groundSheets(name, pieces) {
 const ground = [];
 for (const layer of groundLayers()) {
   const { kind, name, when } = layer;
-  if (kind === 'repeat') ground.push({ kind, urls: (await Promise.all(layer.pictures.map(groundPicture))).reverse(), clip: layer.clip, when });
+  if (kind === 'repeat') ground.push({ kind, urls: (await Promise.all(layer.pictures.map(({ name, img }) => saveSmaller(`ground/${name}`, img)))).reverse(), clip: layer.clip, when });
   else ground.push({ kind, sheets: await groundSheets(name, layer.pieces), when });
 }
-// The manifest keeps one piece to a line.
 const fieldsTs = (o) => Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(', ');
 const sheetTs = (s) => `      { url: ${JSON.stringify(s.url)}, pieces: [\n${s.pieces.map((p) => `        { ${fieldsTs(p)} },\n`).join('')}      ] },\n`;
 const layerTs = ({ sheets, ...l }) => `  { ${fieldsTs(l)}${l.kind === 'repeat' ? '' : `, sheets: [\n${sheets.map(sheetTs).join('')}    ]`} },\n`;
@@ -213,7 +201,7 @@ export const flora: Readonly<{ wood: readonly string[]; sapling: string; low: re
 // Light pools for the night light map, by radius in tiles; w and h are world px at scale 1.
 export const pools: Readonly<Record<string, { url: string; w: number; h: number }>> = ${JSON.stringify(pools, null, 2)};
 
-// How far the ground overhangs the world box on each side, in world px; the ground and the wood floor cover the box plus this.
+// How far the ground overhangs the world box on each side, in world px; the ground's box is the world box plus this.
 export const bleed = ${JSON.stringify(BLEED)} as const;
 
 // In front of the garden, live trees stand no further out than this many tiles; past it they are painted.

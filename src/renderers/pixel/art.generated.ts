@@ -1548,7 +1548,7 @@ export const pools: Readonly<Record<string, { url: string; w: number; h: number 
   }
 };
 
-// How far the ground overhangs the world box on each side, in world px; the ground and the wood floor cover the box plus this.
+// How far the ground overhangs the world box on each side, in world px; the ground's box is the world box plus this.
 export const bleed = {"x":800,"y":360} as const;
 
 // In front of the garden, live trees stand no further out than this many tiles; past it they are painted.

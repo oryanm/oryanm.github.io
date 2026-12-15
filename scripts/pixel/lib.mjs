@@ -383,13 +383,13 @@ function simplify(pts) {
   return out;
 }
 
-// Deterministic value noise, tileable when `period` is given: one period for both axes, or [x, y].
 export function hash(x, y, s = 0) {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+// Value noise, tileable when `period` is given: one period for both axes, or [x, y].
 export function noise(x, y, s = 0, period = 0) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);

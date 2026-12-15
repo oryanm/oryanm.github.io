@@ -1,13 +1,15 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { decodePNG } from '../scripts/pixel/lib.mjs';
+import { decodePNG, decodeWebP } from '../scripts/pixel/lib.mjs';
 import { scene, toGrid, WORLD } from '../src/garden';
+import { bleed } from '../src/renderers/pixel/art.generated.ts';
 import { ground } from '../src/renderers/pixel/ground.generated.ts';
 import { open } from './page.ts';
 
 // The wood floor is painted one flat colour and then another, with everything but the floor and the ground hidden.
 // A pixel of the camp that changes between the two shows the floor through a hole in the lawn.
 const FLATS = ['#ff00ff', '#00ff00'];
-// The camp fills about 28% of a 1920×1080 window and 34% of a 390×844 one. A check that compares less has lost it.
+// A check that compares less of the window than this has lost the camp.
 const CAMP_AT_LEAST = 0.2;
 // `ratio` is the device's pixels to a CSS px. At 1.25 and at 3 an art pixel is not a whole number of device pixels, on
 // a laptop and on a phone, so the lawn's cut edges fall between pixels.
@@ -19,25 +21,82 @@ const CASES = [
   { width: 390, height: 844, ratio: 3, js: true },
 ];
 
-// The style goes into the page as served, so it applies with JS off too.
-async function withFloor(page: Page, colour: string) {
-  const style = `<style>.pixel-garden > :not(.wood, .ground) { display: none !important } .pixel-garden .wood { background: ${colour} !important }</style>`;
+// The style goes into the page as served, so it applies with JS off too. `alone` also hides the label the page lays
+// over the scene.
+async function withFloor(page: Page, colour: string, weather = 'clear', alone = false) {
+  const over = alone ? '.hud { visibility: hidden !important }' : '';
+  const style = `<style>.pixel-garden > :not(.wood, .ground) { display: none !important } .pixel-garden .wood { background: ${colour} !important } ${over}</style>`;
   const home = (url: URL) => url.pathname === '/';
   await page.route(home, async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: (await response.text()).replace('</head>', `${style}</head>`) });
   });
-  await open(page, { time: 'day', weather: 'clear' });
+  await open(page, { time: 'day', weather });
   await page.unroute(home);
   return decodePNG(await page.screenshot());
 }
 
+// The ground's box is the world box and `bleed` round it.
+const BOX = { w: WORLD.w + 2 * bleed.x, h: WORLD.h + 2 * bleed.y };
+// What the pieces shown in one weather look like on the ground's box, drawn in order from their sheets: per pixel of
+// the box, 0 where no piece lies, 1 where the top piece's pixel is solid, with its colour in `rgb`, and 2 where the top
+// piece's pixel is see-through, so its colour depends on what is under it.
+async function pieces(snow: boolean) {
+  const [kind, rgb] = [new Uint8Array(BOX.w * BOX.h), new Uint8Array(BOX.w * BOX.h * 3)];
+  for (const layer of ground) {
+    if (layer.kind !== 'pieces' || (layer.when === 'snow') !== snow) continue;
+    for (const sheet of layer.sheets) {
+      const file = new URL(`../public${sheet.url.split('?')[0]}`, import.meta.url);
+      const img = file.pathname.endsWith('.webp') ? await decodeWebP(readFileSync(file)) : decodePNG(readFileSync(file));
+      for (const p of sheet.pieces)
+        for (let y = 0; y < p.h; y++)
+          for (let x = 0; x < p.w; x++) {
+            const [i, o] = [((p.sy + y) * img.w + p.sx + x) * 4, (p.y + y) * BOX.w + p.x + x];
+            if (!img.d[i + 3] || p.x + x < 0 || p.y + y < 0 || p.x + x >= BOX.w || p.y + y >= BOX.h) continue;
+            kind[o] = img.d[i + 3] === 255 ? 1 : 2;
+            rgb.set(img.d.subarray(i, i + 3), o * 3);
+          }
+    }
+  }
+  return { kind, rgb };
+}
+
+for (const weather of ['clear', 'snow']) {
+  test(`in ${weather} weather every placed picture of the ground shows where the art puts it`, async ({ page }) => {
+    const snow = weather === 'snow';
+    const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await pieces(snow)];
+    const box = (await page.locator('[data-garden]').boundingBox())!;
+    expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
+    // The stage cuts the scene off where the footer starts.
+    const stage = (await page.locator('.stage').boundingBox())!;
+    const flat = [0xff, 0x00, 0xff];
+    const wrong: string[] = [];
+    let [solid, bare] = [0, 0];
+    for (let y = Math.ceil(stage.y); y < Math.floor(stage.y + stage.height); y++)
+      for (let x = Math.ceil(stage.x); x < Math.floor(stage.x + stage.width); x++) {
+        const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
+        if (gx < 0 || gy < 0 || gx >= BOX.w || gy >= BOX.h) continue;
+        const [k, i, o] = [want.kind[gy * BOX.w + gx], (y * shot.w + x) * 4, (gy * BOX.w + gx) * 3];
+        const { u, v } = toGrid({ x: x + 0.5 - box.x, y: y + 0.5 - box.y });
+        // In snow the lawn is the wood floor's own snow, so where no piece lies the camp shows the floor.
+        const inCamp = u >= 0 && v >= 0 && u <= scene.world.size && v <= scene.world.size;
+        const expected = k === 1 ? [want.rgb[o], want.rgb[o + 1], want.rgb[o + 2]] : k === 0 && snow && inCamp ? flat : null;
+        if (!expected) continue;
+        k === 1 ? solid++ : bare++;
+        if (shot.d[i] !== expected[0] || shot.d[i + 1] !== expected[1] || shot.d[i + 2] !== expected[2]) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${expected}`);
+      }
+    expect(solid, 'solid pixels of the pieces in the window').toBeGreaterThan(0);
+    if (snow) expect(bare, 'pixels of the camp no piece covers').toBeGreaterThan(0);
+    expect(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the pieces draw`).toEqual([]);
+  });
+}
+
+// Every repeat layer and every piece the manifest lists is in the page, so the styles read below are the whole ground's.
+const DRAWN = ground.reduce((n, l) => n + (l.kind === 'repeat' ? 1 : l.sheets.reduce((m, s) => m + s.pieces.length, 0)), 0);
 // The clouds, fog and lamps repaint the whole window every frame, the ground with them. That stays cheap only while the
 // ground is plain pictures over plain pictures: a mask or a blend on any of its parts makes every frame dear. A
 // property that gives the ground a layer of its own would make it blur at fractional pixel ratios.
-// Every repeat layer and every piece the manifest lists is in the page, so the styles read below are the whole ground's.
-const DRAWN = ground.reduce((n, l) => n + (l.kind === 'repeat' ? 1 : l.sheets.reduce((m, s) => m + s.pieces.length, 0)), 0);
-const DEAR = {
+const PLAIN = {
   maskImage: 'none',
   mixBlendMode: 'normal',
   filter: 'none',
@@ -64,7 +123,7 @@ for (const weather of ['clear', 'snow']) {
           .map(([k]) => `${el.tagName.toLowerCase()}${el.className ? '.' + el.className : ''} ${k}: ${style[k]}`);
       });
       return { drawn: document.querySelectorAll('.pixel-garden .ground :is(.repeat, i)').length, off: [...new Set(off)] };
-    }, DEAR);
+    }, PLAIN);
     expect(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
     expect(found.off).toEqual([]);
   });

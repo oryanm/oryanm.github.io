@@ -18,7 +18,7 @@ async function shipped(url: string): Promise<Picture> {
   return url.split('?')[0]!.endsWith('.webp') ? decodeWebP(bytes) : decodePNG(bytes);
 }
 
-// A layer's pieces drawn on the ground's box, each as { x, y, w, h } on the box and its corner (sx, sy) on `from`.
+// A layer's pieces drawn on the ground's box.
 const [W, H] = [WORLD.w + 2 * bleed.x, WORLD.h + 2 * bleed.y];
 type Placed = { x: number; y: number; w: number; h: number; sx: number; sy: number; from: Picture };
 function drawn(pieces: Placed[]) {
@@ -40,7 +40,6 @@ const differing = (a: Uint8Array, b: Uint8Array) => {
 const urls = ground.flatMap((l) => (l.kind === 'repeat' ? l.urls : l.sheets.map((s) => s.url)));
 
 describe('the ground', () => {
-  // Every picture in the folder and every one the manifest names, wherever it lies.
   it(`ships no picture over ${MOST_PX} px a side`, async () => {
     const files = new Set([...readdirSync(dir).map((file) => new URL(file, dir).href), ...urls.filter((u) => existsSync(onDisk(u))).map((u) => onDisk(u).href)]);
     expect(files.size).toBeGreaterThan(0);

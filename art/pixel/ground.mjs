@@ -301,7 +301,7 @@ const clamp = (t, a, b) => Math.max(a, Math.min(b, t));
 // `depth` is how far into the wood a point is: past the live ring behind and beside, past the clearing's edge in front.
 // `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it is
 // painted into its own layer above them (paintFrontWood), and its crowns may overlap them.
-// `tiled` is the wood behind and beside the garden, which no dry ground reaches.
+// `tiled` is the wood behind and beside the garden.
 const CLEARING = 4;
 function wilds(u, v) {
   const behind = -Math.min(u, v);
@@ -315,8 +315,8 @@ function wilds(u, v) {
   return { forest, behind, ahead, side, edge, depth: Math.max(back, front), tiled: forest && !nearer, fronting: forest && nearer };
 }
 
-// The grass fades into the wood's floor over this many tiles: past the live ring behind and beside the garden, and past
-// the clearing's edge in front.
+// The wood's floor is full this many tiles past the live ring behind and beside the garden, and this many past the
+// clearing's edge in front.
 const PAINTED_FLOOR = 1.8;
 
 // The front of the live ring: low shrubs just past the garden's front edges.
@@ -575,9 +575,8 @@ export const WOOD = { w: 960, h: 640 };
 // that corner.
 export const WOOD_INSET = 4000;
 const wrap = (a, n) => ((a % n) + n) % n;
-// The wood tile's floor: in snow the blanket; otherwise the green meadow of the repeat's own tiles under the full depth
-// of forest.mjs's floor. The repeat is a whole number of ground tiles each way and is laid on the ground's own grid, so
-// the floor's moss, soil and leaves repeat with the tile.
+// The green meadow of the wood tile's own ground tiles. The repeat is a whole number of ground tiles each way and is
+// laid on the ground's own grid, so the meadow wraps.
 const woodMeadow = () => {
   const seen = new Map();
   return (i, j) => {
@@ -621,7 +620,8 @@ function woodTrees() {
   return trees;
 }
 
-// The wood floor's tile, painted once: the page repeats it, and the ground's shade and edge read it.
+// The wood floor's tile, painted once: in snow the blanket, otherwise that meadow under the full depth of forest.mjs's
+// floor. The page repeats it, and the ground's shade and edge read it.
 const woodFloors = {};
 export const paintWoodFloor = (snow = false) => (woodFloors[snow] ??= woodFloorTile(snow));
 function woodFloorTile(snow) {
@@ -661,7 +661,7 @@ const inTile = (lx, ly) => {
 const mix = (a, b, t) => a + (b - a) * t;
 
 // The green grass repeats this block, the meadow's material without its broad blotches. The dry cells' noise repeats
-// every DRY, so a dry cell is the same picture as any other with its corners at the same place in that repeat.
+// every DRY.
 const BLOCK = { w: 384, h: 192 };
 const DRY = { w: 192, h: 96 };
 // The broad blotches come back as two layers of tone over the block, each a tile of grass a step darker or lighter in
@@ -679,9 +679,10 @@ const FLECK = 0.275;
 // since the floor's first steps already swap the grass for its own colours.
 const EDGE = { w: 128, h: 64 };
 const EDGE_ALPHA = 1.5;
-// Cells of the lawn's edge take their corners' depth in steps of an eighth, so neighbours' edges meet.
+// Cells of the lawn's edge take their corners' depth in steps of an eighth.
 const EDGE_STEPS = 8;
-// The flowers, beds, aprons and snow are painted in squares of this many px, which `merged` then joins.
+// The beds, aprons and snow are painted in squares of this many px, and the flowers in patches half as high, which
+// `merged` then joins.
 const PATCH = 128;
 
 const picture = (name, img) => ({ name, img });
@@ -754,8 +755,8 @@ function cut(img, x, y) {
   return { x: x + x0, y: y + y0, img: out };
 }
 
-// Green grass repeating on a span: the meadow's grass at its first dry row, its tufts as thick, as steps along that
-// row's colours. `seed` places the tufts.
+// Green grass repeating on a span: the meadow's material for green corners without its broad blotches, with its tufts,
+// as steps along a row of colours. `seed` places the tufts.
 function lawnSteps(span, seed) {
   const f = fields(span);
   const flat = { ...f, broad: () => 0.5 };
@@ -767,7 +768,6 @@ function lawnSteps(span, seed) {
   return (x, y) => steps[at(x, y)];
 }
 
-// The green block.
 function lawnBlock() {
   const steps = lawnSteps(BLOCK, 300);
   const img = new Img(BLOCK.w, BLOCK.h);
@@ -990,9 +990,10 @@ const clear = (list, away) =>
     })
     .filter(Boolean);
 
-// Pieces drawn in their order onto squares of the box, each square cut to what it shows: the same pixels in far fewer
-// pictures. The page lists every piece again on each frame the window repaints, so their count is a cost of its own.
-// Two squares fit a sheet a side, with the gap between them.
+// Pieces drawn in their order onto squares of the box, a see-through pixel blended over what lies under it, and each
+// square cut to what it shows: what the page would draw from them, in far fewer pictures. The page lists every piece
+// again on each frame the window repaints, so their count is a cost of its own. Two squares fit a sheet a side, with
+// the gap between them.
 const SQUARE = { w: 254, h: 254 };
 function merged(list) {
   const squares = new Map();
@@ -1066,6 +1067,8 @@ export function groundLayers() {
   // Repeating pictures over a set of cells, bottom first.
   const repeat = (name, pictures, over) => ({ kind: 'repeat', name, pictures, over, clip: outline(over), inside: within(over), when: 'day' });
   const pieces = (name, list, when = 'day') => ({ kind: 'pieces', name, pieces: list, when });
+  // Layers of pieces that draw one straight after the other, joined into one.
+  const joined = (name, layers) => pieces(name, merged(layers.flatMap((l) => l.pieces)), layers[0].when);
   const lawn = [
     repeat('lawn', [picture('lawn', lawnBlock()), ...tones.map((t) => t.tone)], cells),
     repeat('flecks', tones.map((t) => t.flecks), green),
@@ -1083,12 +1086,15 @@ export function groundLayers() {
   const away = within(edge.filter((c) => c.cutAway));
   const kept = (over) => over.filter((c) => !gone.has(`${c.i},${c.j}`));
   const cutAway = (l) => (l.kind === 'pieces' ? { ...l, pieces: clear(l.pieces, away) } : repeat(l.name, l.pictures, kept(l.over)));
+  const [grass, flecks, dry, clover, flowers, shadeDay] = [...lawn, shade].map(cutAway);
+  // The day's pieces are two layers, not one: the shade and the edge hold many more colours than the meadow, and sheets
+  // that mix the two came out about 22 KB bigger in all.
   return [
-    ...[...lawn, shade].map(cutAway),
-    pieces('shade-snow', shadePieces(cells, floor(true)), 'snow'),
-    pieces('edge', edgePieces(edge, shows, finished, floor(false))),
-    pieces('cover', coverPieces(false)),
-    pieces('cover-snow', coverPieces(true), 'snow'),
-  ].map((l) => (l.kind === 'pieces' ? { ...l, pieces: merged(l.pieces) } : l));
+    grass,
+    flecks,
+    joined('meadow', [dry, clover, flowers]),
+    joined('cover', [shadeDay, pieces('edge', edgePieces(edge, shows, finished, floor(false))), pieces('cover', coverPieces(false))]),
+    joined('cover-snow', [pieces('shade-snow', shadePieces(cells, floor(true)), 'snow'), pieces('cover-snow', coverPieces(true), 'snow')]),
+  ];
 }
 
