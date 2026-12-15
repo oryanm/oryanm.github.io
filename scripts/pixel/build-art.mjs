@@ -8,7 +8,7 @@ import { Img, bayer, encodePNG, encodeWebP, hullOf, quantize, strip } from './li
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, clearOverFloor, paintBackWood, paintFrontWood, paintGround, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
 import { paintClouds } from '../../art/pixel/clouds.mjs';
 import { paintFog } from '../../art/pixel/fog.mjs';
 import { features } from '../../art/pixel/features.mjs';
@@ -87,14 +87,16 @@ function paintPool(r) {
 }
 const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 
+const floor = paintWoodFloor(false);
+const floorSnow = paintWoodFloor(true);
 const backdrop = {
-  ground: await saveSmaller('ground', quantize(paintGround(false))),
-  groundSnow: await saveSmaller('ground-snow', quantize(paintGround(true))),
+  ground: await saveSmaller('ground', clearOverFloor(quantize(paintGround(false)), floor)),
+  groundSnow: await saveSmaller('ground-snow', clearOverFloor(quantize(paintGround(true)), floorSnow)),
   // The layers with painted trees are not cut to 256 colours, so a new tree never merges colours.
   backWood: await saveSmaller('back-wood', paintBackWood()),
   frontWood: await saveSmaller('front-wood', paintFrontWood()),
-  woodFloor: await saveSmaller('wood-floor', paintWoodFloor(false)),
-  woodFloorSnow: await saveSmaller('wood-floor-snow', paintWoodFloor(true)),
+  woodFloor: await saveSmaller('wood-floor', floor),
+  woodFloorSnow: await saveSmaller('wood-floor-snow', floorSnow),
   woodTrees: await saveSmaller('wood-trees', paintWoodTrees()),
   clouds: await saveSmaller('clouds', paintClouds()),
   fog: await saveSmaller('fog', paintFog()),
