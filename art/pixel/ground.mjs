@@ -549,23 +549,28 @@ function stillOf(spec) {
   return frames.get(spec);
 }
 
-// Paint sprites' first frames with their feet at (x, y), back to front.
-function plant(img, trees) {
-  for (const { x, y, spec, flip } of trees.sort((a, b) => a.y - b.y))
-    img.blit(stillOf(spec), Math.round(x - spec.pivot[0]), Math.round(y - spec.pivot[1]), { flip });
-}
+// Sprites with their feet at (x, y) as stamps, back to front: each the sprite's first frame with its corner at (x, y),
+// mirrored if `flip`. The sort is stable, so sprites level with each other keep their order.
+const stamped = (trees) =>
+  [...trees].sort((a, b) => a.y - b.y).map(({ x, y, spec, flip, fronting }) => ({ spec, x: Math.round(x - spec.pivot[0]), y: Math.round(y - spec.pivot[1]), flip, fronting }));
 
-// Painted scenery behind the walls (front = false) or in front of the garden (front = true). It is the same in snow.
-function paintScenery(front) {
-  const img = new Img(W, H);
-  plant(img, plantings().filter((p) => p.fronting === front));
+const paint = (img, stamps) => {
+  for (const { spec, x, y, flip } of stamps) img.blit(stillOf(spec), x, y, { flip });
   return img;
+};
+
+// Paint sprites' first frames with their feet at (x, y), back to front.
+const plant = (img, trees) => paint(img, stamped(trees));
+
+// The painted scenery as stamps on the ground's box, in paint order: `back` behind the walls, `front` in front of the
+// garden, on its own layer drawn above every piece. Both are the same in snow.
+export function woods() {
+  const stamps = stamped(plantings());
+  return { back: stamps.filter((s) => !s.fronting), front: stamps.filter((s) => s.fronting) };
 }
 
-export const paintBackWood = () => paintScenery(false);
-
-// The wood in front of the garden, on its own layer drawn above every piece.
-export const paintFrontWood = () => paintScenery(true);
+export const paintBackWood = () => paint(new Img(W, H), woods().back);
+export const paintFrontWood = () => paint(new Img(W, H), woods().front);
 
 // The wood past the image: a seamless floor tile under everything, and a tile of trees (about one per 32×32 px) above
 // every floor. The trees are painted three tiles wide and high so crowns that cross an edge wrap, then cropped to the
