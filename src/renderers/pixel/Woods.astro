@@ -8,8 +8,7 @@ import { sprites, woods } from './woods.generated';
 //
 // A run spans the woods' box from side to side, and from its highest stamp to its lowest. A mirrored run is mirrored
 // whole, so its stamps are placed from the right. Mirrored runs as tall as the woods' box drew without some of their
-// trees in a window that shows the whole box: Chrome gave about 300 of them layers of their own, and ran out of room
-// to draw them.
+// trees in a window that shows the whole box: Chrome split the page into about 300 layers.
 interface Props {
   layer: keyof typeof woods;
 }

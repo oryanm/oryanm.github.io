@@ -105,12 +105,15 @@ body {
 
 /* The painted woods over the ground's box, from woods.generated.ts: every tree, shrub, rock and log its own picture,
    cut to the box. A run of stamps spans the box from side to side, and a mirrored run is mirrored whole. Its stamps
-   share one grid cell, placed by their margins from the cell's start, and paint in turn as plain boxes. */
+   share one grid cell, placed by their margins from the cell's start, and paint in turn as plain boxes. Each layer of
+   the woods is a compositor layer of its own, so the clouds, fog and sprites that change every frame do not draw its
+   thousands of pictures again: with the CPU slowed 6x, rain at 1920x1080 rastered 2.9 ms a frame, not 8.9. */
 .pixel-garden .woods {
   position: absolute;
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
   clip-path: inset(0);
   pointer-events: none;
+  will-change: transform;
 }
 
 .pixel-garden .woods div {
