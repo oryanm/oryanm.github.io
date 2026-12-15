@@ -23,7 +23,7 @@ const PICTURES_AT_MS = 5000;
 // Well under the page's 10 s cap, so only the page's `load` fallback can show the stage in time.
 const SHOWN_AFTER_LOAD_MS = 3000;
 const HELD_AT_MOST_MS = 10_000;
-const STALLED = /\/ground\.\w+\?/;
+const STALLED = /\/ground\/lawn\.\w+\?/;
 
 type Box = { x: number; y: number; width: number; height: number };
 type Frame = { at: number; png: string };

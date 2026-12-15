@@ -6,8 +6,8 @@ import { darker, decodePNG } from '../../scripts/pixel/lib.mjs';
 import { extras, flora, scenery } from './scenery.mjs';
 import { pieces, placements } from './litter.mjs';
 import { textures as T } from './textures.mjs';
-import { tile as meadowTile } from './meadow.mjs';
-import { floor as forestFloor } from './forest.mjs';
+import { clover, colors as grass, fields, island, material, tile as meadowTile, tuft, tufts } from './meadow.mjs';
+import { floor as forestFloor, share as floorShare } from './forest.mjs';
 import { apron as fireApron } from './fire-apron.mjs';
 import { bank as pondBank } from './pond-bank.mjs';
 import { soil } from './tree-soil.mjs';
@@ -16,11 +16,13 @@ import { blanket, thaw } from './snow.mjs';
 import { TILE, WORLD } from '../../src/garden/space.ts';
 import { features, world } from '../../src/garden/world.ts';
 
-// The ground, painted per art pixel in tile space: the camp's square [0, SIZE]², meadow in front of it, and a band of
-// forest all round. Past the swaying ring of live trees the ground is transparent a little way into the wood and a
-// repeating floor tile (paintWoodFloor) shows through, out to every window edge. The trees stand above every floor:
-// painted into back-wood and front-wood over the image, and a repeating tile of the same trees (paintWoodTrees)
-// past it. The image overhangs the world box by BLEED, which the weather layers match.
+// The ground in tile space: the camp's square [0, SIZE]², meadow in front of it, and a band of forest all round. A
+// repeating floor tile (paintWoodFloor) lies under it all, out to every window edge. Over it, inside a box that
+// overhangs the world box by BLEED, `groundLayers` lays the lawn and the meadow out of small pictures: a repeating
+// block of grass toned in broad patches, the dry ground, clover and wildflowers, the walls' shade, the lawn's edge into
+// the wood, and the beds and aprons. The trees stand above every floor: painted into back-wood and front-wood over the
+// box, and a repeating tile of the same trees (paintWoodTrees) past it. The weather layers overhang the world box by
+// BLEED too.
 export const SIZE = world.size;
 export const BLEED = { x: 800, y: 360 };
 const W = WORLD.w + 2 * BLEED.x;
@@ -75,36 +77,12 @@ function worley(u, v, cell, seed) {
   return { d1, d2, id, cu: cu0, cv: cv0 };
 }
 
-// Turf: a base tone with grass tufts rooted on a jittered screen grid. Each tuft is three blades, lit at the tip,
-// dark at the root, with a pixel of shadow beside it.
-const CW = 5;
-const CH = 4;
-function turf(x, y, t, colors, seed, density = 0.75) {
-  const gx = Math.floor(x / CW);
-  const gy = Math.floor(y / CH);
-  let hit = null;
-  for (let j = 0; j <= 1; j++)
-    for (let i = -1; i <= 1; i++) {
-      const cx = gx + i;
-      const cy = gy + j;
-      if (hash(cx, cy, seed) > density) continue;
-      const rx = cx * CW + Math.floor(hash(cx, cy, seed + 1) * CW);
-      const ry = cy * CH + Math.floor(hash(cx, cy, seed + 2) * CH);
-      const h = 2 + Math.floor(hash(cx, cy, seed + 3) * 3);
-      const dx = x - rx;
-      const dy = ry - y;
-      const blade = dx === 0 ? h : dx === -1 ? h - 1 : dx === 1 ? h - 2 : 0;
-      if (dy >= 0 && dy < blade && (!hit || ry > hit.ry)) hit = { ry, k: dy === blade - 1 ? 0.3 : dy === 0 ? -0.12 : 0.14 };
-      else if (dx === 1 && dy === -1 && !hit) hit = { ry: ry - 1, k: -0.2 };
-    }
-  return tone(colors, t + (hit ? hit.k : (hash(x, y, seed + 5) - 0.5) * 0.08), x, y, 0.5);
-}
-
 // A tile's colour `k` (0..1) deeper in shade: four dithered steps, each darker and cooler.
 const SHADES = [1, 0.86, 0.72, 0.58];
+const shadeLevel = (k, x, y) => Math.max(0, Math.min(SHADES.length - 1, Math.round(k * (SHADES.length - 1) + (bayer(x, y) - 0.5) * 0.8)));
 const shades = new Map();
 function shaded(c, k, x, y) {
-  const level = Math.max(0, Math.min(SHADES.length - 1, Math.round(k * (SHADES.length - 1) + (bayer(x, y) - 0.5) * 0.8)));
+  const level = shadeLevel(k, x, y);
   if (!level) return c;
   const key = ((c[0] << 16) | (c[1] << 8) | c[2]) * SHADES.length + level;
   if (!shades.has(key)) shades.set(key, darker(c, SHADES[level]));
@@ -202,8 +180,6 @@ const memo = (piece) => {
     return seen.get(key);
   };
 };
-// The grass piece is the meadow painted for the tile's corners.
-const grassPiece = memo((i, j) => ({ img: meadowTile(i, j, dry), pivot: PIVOT }));
 const snowPiece = SNOW && memo((i, j) => pieceOf(SNOW, i, j));
 // The snow of snow.mjs (G7): one 320x160 blanket repeating in ground pixels, shaded as the snow pieces were.
 const BLANKET = blanket();
@@ -211,17 +187,16 @@ const blanketAt = (x, y) => BLANKET.get(((x % 320) + 320) % 320, ((y % 160) + 16
 const snowAt = (x, y, shade) => (shade > 0 ? shaded(blanketAt(x, y), shade, x, y) : blanketAt(x, y));
 const FIRE_ART = fireApron();
 
-// Ground pieces laid pixel for pixel, grass unless `piece` says otherwise. The diamonds tessellate exactly, so the
-// pixel belongs to the tile under it or to one of that tile's four neighbours. Null without any pieces.
+// The tile pieces `piece(i, j)` laid pixel for pixel. The diamonds tessellate exactly, so the pixel belongs to the tile
+// under it or to one of that tile's four neighbours.
 const NEAR = [[0, 0], [-1, 0], [0, -1], [1, 0], [0, 1]];
-function tileGrass(x, y, shade = 0, piece = grassPiece) {
-  if (!piece) return null;
+function tileGrass(x, y, piece) {
   const at = toUV(x, y);
   for (const [di, dj] of NEAR) {
     const [i, j] = [Math.floor(at.u) + di, Math.floor(at.v) + dj];
     const t = piece(i, j);
     const c = t.img.get(x - (ORIGIN.x + (i - j) * HALF.w - t.pivot[0]), y - (ORIGIN.y + (i + j + 1) * HALF.h - t.pivot[1]));
-    if (c) return shade > 0 ? shaded(c, shade, x, y) : c;
+    if (c) return c;
   }
   return null;
 }
@@ -295,24 +270,26 @@ function lawnLight(u, v) {
   return t - 0.6 * Math.max(cast(sides.u.shade(u), Math.abs(v)), cast(sides.v.shade(v), Math.abs(u)));
 }
 
-function lawn(u, v, x, y, snow) {
-  const t = lawnLight(u, v);
-  if (snow) return snowAt(x, y, tileShade(t));
-  const f = t > 0.35 ? flower(x, y, 41, 0.07) : null;
-  return f ?? tileGrass(x, y, tileShade(t)) ?? T.grass?.at({ u, v, x, y }, t - 0.56) ?? turf(x, y, t, P.grass, 40);
+const inCourt = (u, v) => u >= 0 && v >= 0 && u <= SIZE && v <= SIZE;
+
+// Light on the grass that is not forest: the lawn's, and in the meadow broad patches of its own that the lawn's runs
+// into over the first tiles past the edge.
+function light(u, v) {
+  if (inCourt(u, v)) return lawnLight(u, v);
+  const t = 0.6 + (fbm(u * 0.3, v * 0.3, 25) - 0.5) * 0.3 + (fbm(u * 1.2, v * 1.2, 20) - 0.5) * 0.35;
+  return t + (lawnLight(u, v) - t) * clamp(1 - wilds(u, v).ahead / 2, 0, 1);
 }
 
-function bed(u, v, x, y, snow) {
-  if (snow) return tone(P.snow, 0.35 + fbm(u * 3, v * 3, 4) * 0.4, x, y);
-  const shade = Math.max(0, 1 - Math.min(u, v) / 0.9) * 0.25;
-  const clump = fbm(u * 4, v * 4, 14);
-  if (clump > 0.52) {
-    const f = flower(x, y, 15, 0.45);
-    if (f) return f;
-    return turf(x, y, 0.35 + (clump - 0.52) * 1.8 - shade, P.laurel, 16, 0.9);
-  }
-  return tone(P.soil, 0.42 + fbm(u * 8, v * 8, 17) * 0.4 - shade + (hash(x, y, 18) < 0.06 ? 0.3 : 0), x, y);
+// The wildflower at ground pixel (x, y), if one blooms there: scattered on the lawn where it is lit, and on the meadow
+// thicker in patches. None grow in the wood.
+function wildflower(x, y) {
+  const { u, v } = toUV(x, y);
+  if (inCourt(u, v)) return lawnLight(u, v) > 0.35 ? flower(x, y, 41, 0.07) : null;
+  if (wilds(u, v).forest) return null;
+  return flower(x, y, 23, 0.04 + Math.max(0, fbm(u * 0.4, v * 0.4, 26) - 0.55) * 0.6);
 }
+
+const snowLawn = (u, v, x, y) => snowAt(x, y, tileShade(lawnLight(u, v)));
 
 // The beds along the back walls, drawn in wall-beds.mjs (G6) from the walls' standing heights and the meadow's
 // dryness. They are built on first use, since `dry` and `sides` need the whole module.
@@ -320,14 +297,12 @@ let bedsPaint;
 const wallBeds = (u, v) => (bedsPaint ??= beds(sides, SIZE, dry))(u, v);
 
 const clamp = (t, a, b) => Math.max(a, Math.min(b, t));
-const smooth = (t) => clamp(t, 0, 1) ** 2 * (3 - 2 * clamp(t, 0, 1));
 
 // Forest on every side, with a clearing of meadow in front of the garden, its edges ragged past the live ring.
 // `depth` is how far into the wood a point is: past the live ring behind and beside, past the clearing's edge in front.
 // `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it is
 // painted into its own layer above them (paintFrontWood), and its crowns may overlap them.
-// `tiled` is wood whose floor the repeating floor tile may stand in for: the wood behind and beside the garden. In
-// front the ground paints the floor out to the image's edge.
+// `tiled` is the wood behind and beside the garden, which no dry ground reaches.
 const CLEARING = 4;
 function wilds(u, v) {
   const behind = -Math.min(u, v);
@@ -341,45 +316,18 @@ function wilds(u, v) {
   return { forest, behind, ahead, side, edge, depth: Math.max(back, front), tiled: forest && !nearer, fronting: forest && nearer };
 }
 
-// The ground paints this many tiles of floor into the wood behind and beside the garden; past it the repeating floor
-// tile shows through.
+// The grass fades into the wood's floor over this many tiles: past the live ring behind and beside the garden, and past
+// the clearing's edge in front.
 const PAINTED_FLOOR = 1.8;
 
 // The front of the live ring: low shrubs just past the garden's front edges.
 export const inFront = (u, v) => (u > SIZE + 0.3 && v > -0.3) || (v > SIZE + 0.3 && u > -0.3);
 
-// Outside the camp's square: meadow grass and flowers in front, and in the forest the same grass fading into the wood's
-// floor of forest.mjs. The floor runs from none where the forest begins to full by where the repeating floor tile
-// takes over (and in front, PAINTED_FLOOR tiles past the clearing's edge). It is painted in the wood tile's
-// coordinates, so its moss, soil and leaves carry on into the tile.
-function outside(u, v, x, y, snow) {
-  const { forest, behind, ahead, side, edge, depth, tiled } = wilds(u, v);
-  if (tiled && depth > PAINTED_FLOOR) return null;
-  const deep = clamp(Math.max(behind, ahead - CLEARING), 0, 6);
-  let t = (forest ? 0.34 - deep * 0.04 : 0.6 + (fbm(u * 0.3, v * 0.3, 25) - 0.5) * 0.3) + (fbm(u * 1.2, v * 1.2, 20) - 0.5) * 0.35;
-  // The lawn runs on into the meadow: its light fades into the meadow's over the first tiles past the edge.
-  if (!forest) t += (lawnLight(u, v) - t) * clamp(1 - ahead / 2, 0, 1);
-  if (snow) return snowAt(x, y, forest ? 0 : tileShade(t));
-  const f = forest ? null : flower(x, y, 23, 0.04 + Math.max(0, fbm(u * 0.4, v * 0.4, 26) - 0.55) * 0.6);
-  const g = f ?? tileGrass(x, y, forest ? 0 : tileShade(t));
-  if (g && forest) {
-    const into = clamp(Math.max((behind + side) / (LIVE + PAINTED_FLOOR), (ahead - edge) / PAINTED_FLOOR), 0, 1);
-    // Under the floor the grass only sets how light the moss is. Over the deeper half that light passes from this
-    // grass to the wood tile's own, so at full depth the floor is the tile's pixel for pixel. Where the floor leaves
-    // the grass bare, the grass shows as it is.
-    const k = smooth((into - 0.5) / 0.5);
-    const tile = k > 0 && tileGrass(x, y, 0, woodGrass);
-    const under = tile ? g.map((c, n) => c + (tile[n] - c) * k) : g;
-    const c = forestFloor(x + WOOD_INSET - BLEED.x, y + WOOD_INSET - BLEED.y, under, into);
-    return c === under ? g : c;
-  }
-  if (g) return g;
-  const tex = forest ? T.forestFloor : T.grass;
-  const h = hash(x, y, 22);
-  if (forest && tex) return tex.at({ u, v, x, y }, t - 0.34);
-  if (forest && h < 0.025) return P.bark[2 + (h < 0.012 ? 1 : 0)];
-  if (forest && h > 0.985) return P.oliveLeaf[3];
-  return tex?.at({ u, v, x, y }, t - 0.56) ?? turf(x, y, t, forest ? P.forestFloor : P.grass, 24, forest ? 0.55 : 0.8);
+// How far the wood's floor of forest.mjs has come over the grass at (u, v): 0 outside the forest, 1 where only the
+// floor shows.
+function depthAt(u, v) {
+  const { forest, behind, ahead, side, edge } = wilds(u, v);
+  return forest ? clamp(Math.max((behind + side) / (LIVE + PAINTED_FLOOR), (ahead - edge) / PAINTED_FLOOR), 0, 1) : 0;
 }
 
 // The bare aprons round the fire pit and the pond. `reach` is 1 on the edge the code paints, wider out. A finished
@@ -474,9 +422,8 @@ function fallenStone(u, v, x, y, snow, edge) {
   return tone(P.stone, 0.38 + w.id * 0.4 + (facing(u * 4 - w.cu, v * 4 - w.cv) < 0 ? 0.15 : -0.12), x, y);
 }
 
-function top(u, v, x, y, snow) {
-  const inCourt = u >= 0 && v >= 0 && u <= SIZE && v <= SIZE;
-  if (!inCourt) return outside(u, v, x, y, snow);
+// What lies over the lawn at (u, v) in the camp's square; null where the lawn shows.
+function cover(u, v, x, y, snow) {
   const edge = Math.min(u, v);
   // In daylight the beds of wall-beds.mjs line the walls, over the aprons, and the ground beneath shows wherever they
   // leave it. In snow the kerb and the bed run under the wall as far as it stands, ending raggedly where it lies in
@@ -488,7 +435,7 @@ function top(u, v, x, y, snow) {
     const along = v <= u ? sides.u.at(u + (fbm(u * 2, v * 7, 160) - 0.5) * 1.6) : sides.v.at(v + (fbm(u * 7, v * 2, 161) - 0.5) * 1.6);
     if (along > 0.2) {
       if (edge < 0.12) return tone(P.stone, 0.4 + hash(x, y, 3) * 0.2, x, y);
-      if (edge < 0.62) return bed(u, v, x, y, snow);
+      if (edge < 0.62) return tone(P.snow, 0.35 + fbm(u * 3, v * 3, 4) * 0.4, x, y);
     } else {
       const stone = fallenStone(u, v, x, y, snow, edge);
       if (stone) return stone;
@@ -499,10 +446,14 @@ function top(u, v, x, y, snow) {
   if (snow && SNOW) {
     const [fx, fy] = pixelOf(FIRE);
     const [lx, ly] = [x - fx, y - fy];
-    if (Math.abs(lx) <= 72 && Math.abs(ly) <= 40) return thaw(lx, ly, FIRE_ART.get(79 + lx, 40 + ly), lawn(u, v, x, y, snow));
+    if (Math.abs(lx) <= 72 && Math.abs(ly) <= 40) {
+      const lawn = snowLawn(u, v, x, y);
+      const c = thaw(lx, ly, FIRE_ART.get(79 + lx, 40 + ly), lawn);
+      return c === lawn ? null : c;
+    }
   }
   if (!snow && finished) return finished;
-  if (!snow && finished === false) return lawn(u, v, x, y, snow);
+  if (!snow && finished === false) return null;
   if (fire < 1.45) {
     if (fire > 1.3) return paved(T.cobble, u, v, x, y, snow) ?? cobble(u, v, x, y, snow, 6);
     if (snow && fire > 0.9) return tone(P.snow, 0.6, x, y);
@@ -513,11 +464,10 @@ function top(u, v, x, y, snow) {
   // Without snow the tree's soil is a finished apron above.
   const tree = dist(u, v, TREE.u, TREE.v);
   const rim = 1.5 + (noise(u * 3, v * 3, 60) - 0.5) * 0.5;
-  if (snow && tree < rim && noise(u * 11, v * 11, 65) > 0.72 - (rim - tree))
-    return SNOW ? lawn(u, v, x, y, snow) : tone(P.snow, 0.3 + fbm(u * 4, v * 4, 61) * 0.4, x, y);
+  if (snow && tree < rim && noise(u * 11, v * 11, 65) > 0.72 - (rim - tree)) return SNOW ? null : tone(P.snow, 0.3 + fbm(u * 4, v * 4, 61) * 0.4, x, y);
   const pond = Math.hypot((u - POND.u) / 1.6, (v - POND.v) / 1.4);
   if (pond < 1.3 && !(snow && SNOW)) return (!snow && T.sand?.at({ u, v, x, y })) || tone(snow ? P.snow : P.sand, 0.35 + hash(x, y, 64) * 0.35, x, y);
-  return lawn(u, v, x, y, snow);
+  return null;
 }
 
 // Still scenery painted in: the near band of wood, the clearing's shrubs and olives, and the wood in front.
@@ -606,18 +556,6 @@ function plant(img, trees) {
     img.blit(stillOf(spec), Math.round(x - spec.pivot[0]), Math.round(y - spec.pivot[1]), { flip });
 }
 
-// The floor, under everything. The painted scenery stands on its own layers, so its colours do not share the floor's
-// 256: the back wood just above the floor, and the front wood above every sprite.
-export function paintGround(snow) {
-  const img = new Img(W, H);
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const { u, v } = toUV(x, y);
-      img.set(x, y, top(u, v, x, y, snow));
-    }
-  return img;
-}
-
 // Painted scenery behind the walls (front = false) or in front of the garden (front = true). It is the same in snow.
 function paintScenery(front) {
   const img = new Img(W, H);
@@ -638,14 +576,9 @@ export const WOOD = { w: 960, h: 640 };
 // that corner.
 const WOOD_INSET = 4000;
 const wrap = (a, n) => ((a % n) + n) % n;
-// The wood tile's floor, chosen by where the tile falls in the repeat, so it wraps: in snow, plain and patch pieces of
-// snow; otherwise the green meadow of the repeat's own tiles under the full depth of forest.mjs's floor. The repeat is
-// a whole number of ground tiles each way and is laid on the ground's own grid, so it meets the painted floor diamond
-// for diamond, and the floor's moss, soil and leaves repeat with the tile.
-const woodPiece = (kinds) => (i, j) => {
-  const at = [wrap((i - j) * HALF.w, WOOD.w), wrap((i + j) * HALF.h, WOOD.h)];
-  return variant((hash(...at, 93) < 0.3 && kinds.patch) || kinds.plain, hash(...at, 95));
-};
+// The wood tile's floor: in snow the blanket; otherwise the green meadow of the repeat's own tiles under the full depth
+// of forest.mjs's floor. The repeat is a whole number of ground tiles each way and is laid on the ground's own grid, so
+// the floor's moss, soil and leaves repeat with the tile.
 const woodMeadow = () => {
   const seen = new Map();
   return (i, j) => {
@@ -655,7 +588,6 @@ const woodMeadow = () => {
     return seen.get(key);
   };
 };
-// The wood tile's meadow, which the painted forest's floor also takes its light from at full depth (outside).
 const woodGrass = woodMeadow();
 // The tree in cell (gx, gy) of a 32×32 px grid, its feet relative to the cell's corner. `seed` picks the hash salts.
 // One cell in five stands empty, so the canopy covers about 85% of the wood's floor.
@@ -692,7 +624,6 @@ function woodTrees() {
 
 export function paintWoodFloor(snow) {
   const img = new Img(WOOD.w, WOOD.h);
-  const piece = snow ? SNOW && woodPiece(SNOW) : woodGrass;
   for (let y = 0; y < WOOD.h; y++)
     for (let x = 0; x < WOOD.w; x++) {
       const h = hash(x, y, 150);
@@ -700,26 +631,10 @@ export function paintWoodFloor(snow) {
         img.set(x, y, blanketAt(x - WOOD_INSET + BLEED.x, y - WOOD_INSET + BLEED.y));
         continue;
       }
-      const grass = tileGrass(x - WOOD_INSET + BLEED.x, y - WOOD_INSET + BLEED.y, 0, piece);
-      if (grass && !snow) img.set(x, y, forestFloor(x, y, grass, 1));
-      else img.set(x, y, grass ?? (snow ?tone(P.snow, 0.32 + h * 0.12, x, y) : h < 0.025 ? P.bark[2] : tone(P.forestFloor, 0.1 + h * 0.12, x, y)));
+      const grass = tileGrass(x - WOOD_INSET + BLEED.x, y - WOOD_INSET + BLEED.y, woodGrass);
+      img.set(x, y, grass ? forestFloor(x, y, grass, 1) : h < 0.025 ? P.bark[2] : tone(P.forestFloor, 0.1 + h * 0.12, x, y));
     }
   return img;
-}
-
-// The ground with every pixel cleared that the wood floor under it already shows, so the picture holds only what
-// differs.
-export function clearOverFloor(ground, floor) {
-  const [g, f] = [ground.d, floor.d];
-  for (let y = 0; y < ground.h; y++) {
-    const row = wrap(y + WOOD_INSET - BLEED.y, floor.h) * floor.w;
-    for (let x = 0; x < ground.w; x++) {
-      const i = (y * ground.w + x) * 4;
-      const j = (row + wrap(x + WOOD_INSET - BLEED.x, floor.w)) * 4;
-      if (g[i + 3] === 255 && f[j + 3] === 255 && g[i] === f[j] && g[i + 1] === f[j + 1] && g[i + 2] === f[j + 2]) g.fill(0, i, i + 4);
-    }
-  }
-  return ground;
 }
 
 export function paintWoodTrees() {
@@ -729,5 +644,291 @@ export function paintWoodTrees() {
   const img = new Img(WOOD.w, WOOD.h);
   for (let y = 0; y < WOOD.h; y++) img.d.set(big.d.subarray(((y + WOOD.h) * big.w + WOOD.w) * 4, ((y + WOOD.h) * big.w + 2 * WOOD.w) * 4), y * WOOD.w * 4);
   return img;
+}
+
+// The ground as layers of small pictures over the wood floor, in draw order, every position in px from the corner of
+// the box BLEED round the world box. src/renderers/pixel/ground.generated.ts gives each kind of layer.
+// A cell is the box of ground tile (i, j): 64×32 px, its diamond in rows 1 to 31, so every cell sits on even px.
+const cellAt = (i, j) => ({ x: ORIGIN.x + (i - j) * HALF.w - HALF.w, y: ORIGIN.y + (i + j) * HALF.h });
+const inCell = (lx, ly) => ly >= 1 && inDiamond(lx, ly - 1);
+// Where a cell's pixel lies in its tile: 0 to 1 along u and v from its corner (i, j).
+const inTile = (lx, ly) => {
+  const [a, b] = [(lx - 31.5) / HALF.w, (ly + 0.5) / HALF.h];
+  return { au: (a + b) / 2, av: (b - a) / 2 };
+};
+const mix = (a, b, t) => a + (b - a) * t;
+
+// The green grass repeats this block, the meadow's material without its broad blotches. The dry cells' noise repeats
+// every DRY, so a dry cell is the same picture as any other with its corners at the same place in that repeat.
+const BLOCK = { w: 384, h: 192 };
+const DRY = { w: 192, h: 96 };
+// The broad blotches come back as two layers of tone, each a step darker or lighter than the block, through masks of
+// two sizes, so the pattern they make together repeats far apart. Where both darken or both lighten it is still one
+// step. Flecks are the first dry row where the meadow's own blotches would tip green grass into it.
+const TONES = [
+  { w: 414, h: 216, seeds: { broad: 71, detail: 72 } },
+  { w: 484, h: 252, seeds: { broad: 97, detail: 98 } },
+];
+const TONE = 1.38;
+const FLECK = 0.275;
+// The lawn's edge into the wood: the floor's share repeats every EDGE, so its masks repeat too. The floor tile comes in
+// faster than its share, since the floor's first steps already swap the grass for its own colours.
+const EDGE = { w: 128, h: 64 };
+const EDGE_ALPHA = 1.5;
+// Cells of the lawn's edge take their corners' depth in steps of an eighth, so neighbours' masks meet.
+const EDGE_STEPS = 8;
+// The beds, aprons and snow are cut into squares of at most this many px.
+const PATCH = 128;
+
+const picture = (name, img) => ({ name, img });
+
+// The cells of grass the floor does not wholly cover, inside the box: where each is, how deep in the wood its corners
+// are, and whether all its corners are green.
+function lawnCells() {
+  const deep = new Map();
+  const depth = (i, j) => {
+    const k = `${i},${j}`;
+    if (!deep.has(k)) deep.set(k, Math.round(depthAt(i, j) * EDGE_STEPS) / EDGE_STEPS);
+    return deep.get(k);
+  };
+  const out = [];
+  for (let i = -REACH; i < SPAN - REACH; i++)
+    for (let j = -REACH; j < SPAN - REACH; j++) {
+      const { x, y } = cellAt(i, j);
+      if (x + TILE.w <= 0 || y + TILE.h <= 0 || x >= W || y >= H) continue;
+      const corners = [depth(i, j), depth(i + 1, j), depth(i + 1, j + 1), depth(i, j + 1)];
+      if (Math.min(...corners) >= 1) continue;
+      const green = [dry(i, j), dry(i + 1, j), dry(i + 1, j + 1), dry(i, j + 1)].every((d) => !d);
+      out.push({ i, j, x, y, depth: corners, green });
+    }
+  return out;
+}
+
+// The outline of a set of cells as a CSS polygon, every loop of it joined through the corner of the box.
+function outline(cells) {
+  const has = new Set(cells.map((c) => `${c.i},${c.j}`));
+  const edges = new Map();
+  const edge = (a, b) => (edges.get(a.join()) ?? edges.set(a.join(), []).get(a.join())).push(b);
+  for (const { i, j } of cells) {
+    if (!has.has(`${i},${j - 1}`)) edge([i, j], [i + 1, j]);
+    if (!has.has(`${i + 1},${j}`)) edge([i + 1, j], [i + 1, j + 1]);
+    if (!has.has(`${i},${j + 1}`)) edge([i + 1, j + 1], [i, j + 1]);
+    if (!has.has(`${i - 1},${j}`)) edge([i, j + 1], [i, j]);
+  }
+  const loops = [];
+  for (const start of edges.keys()) {
+    while (edges.get(start)?.length) {
+      const loop = [];
+      for (let at = start; edges.get(at)?.length; ) {
+        const next = edges.get(at).pop();
+        loop.push(at.split(',').map(Number));
+        at = next.join();
+      }
+      const turns = loop.filter((p, n) => {
+        const [a, b] = [loop.at(n - 1), loop[(n + 1) % loop.length]];
+        return (p[0] - a[0]) * (b[1] - p[1]) !== (p[1] - a[1]) * (b[0] - p[0]);
+      });
+      loops.push(turns.map(([i, j]) => `${ORIGIN.x + (i - j) * HALF.w}px ${ORIGIN.y + (i + j) * HALF.h + 1}px`));
+    }
+  }
+  return `polygon(evenodd, ${loops.map((l) => [...l, l[0], '0 0'].join(', ')).join(', ')})`;
+}
+
+// A picture cut to what it shows and widened to even px and an even corner, placed with its corner at (x, y); null if
+// it shows nothing.
+function cut(img, x, y) {
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -1, -1];
+  for (let py = 0; py < img.h; py++)
+    for (let px = 0; px < img.w; px++)
+      if (img.alpha(px, py)) [x0, y0, x1, y1] = [Math.min(x0, px), Math.min(y0, py), Math.max(x1, px), Math.max(y1, py)];
+  if (x1 < 0) return null;
+  x0 -= (x + x0) & 1;
+  y0 -= (y + y0) & 1;
+  const [w, h] = [x1 - x0 + 1 + ((x1 - x0 + 1) & 1), y1 - y0 + 1 + ((y1 - y0 + 1) & 1)];
+  const out = new Img(w, h);
+  for (let py = 0; py < h; py++) for (let px = 0; px < w; px++) if (img.in(x0 + px, y0 + py)) out.d.set(img.d.subarray(((y0 + py) * img.w + x0 + px) * 4, ((y0 + py) * img.w + x0 + px + 1) * 4), (py * w + px) * 4);
+  return { x: x + x0, y: y + y0, img: out };
+}
+
+// The green block: the meadow's grass at its first dry row, its tufts as thick, as steps along that row's colours.
+function lawnBlock() {
+  const f = fields(BLOCK);
+  const flat = { ...f, broad: () => 0.5 };
+  const steps = new Uint8Array(BLOCK.w * BLOCK.h);
+  const green = () => 0;
+  const at = (x, y) => wrap(y, BLOCK.h) * BLOCK.w + wrap(x, BLOCK.w);
+  for (let y = 0; y < BLOCK.h; y++) for (let x = 0; x < BLOCK.w; x++) steps[at(x, y)] = material(x, y, green, flat)[1];
+  tufts(0, 0, BLOCK.w - 1, BLOCK.h - 1, (x, y, r, cover) => tuft((px, py, s) => (steps[at(px, py)] = s), x, y, r, material(x, y, green, flat)[1], cover), {
+    span: BLOCK,
+    seed: 300,
+    f,
+  });
+  return steps;
+}
+
+// The block in dryness row `row`, every pixel `shift` steps lighter.
+function blockIn(steps, row, shift) {
+  const img = new Img(BLOCK.w, BLOCK.h);
+  for (let k = 0; k < steps.length; k++) img.set(k % BLOCK.w, Math.floor(k / BLOCK.w), grass[row][clamp(steps[k] + shift, 0, 8)]);
+  return img;
+}
+
+// One tone layer's masks: where it darkens, where it lightens, and its flecks.
+function toneMasks({ w, h, seeds }, n) {
+  const f = fields({ w, h }, seeds);
+  const masks = { dark: new Img(w, h), light: new Img(w, h), flecks: new Img(w, h) };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const [b, d] = [f.broad(x, y) - 0.5, f.detail(x, y) - 0.5];
+      const step = Math.round(TONE * b + 0.7 * d);
+      if (step < 0) masks.dark.set(x, y, '#000');
+      if (step > 0) masks.light.set(x, y, '#000');
+      if (0.55 * b + 0.33 * d >= FLECK) masks.flecks.set(x, y, '#000');
+    }
+  return Object.fromEntries(Object.entries(masks).map(([kind, img]) => [kind, picture(`tone-${n}-${kind}`, img)]));
+}
+
+// The dry ground of a cell that is not all green: the meadow's material for its corners, with its noise repeating every
+// DRY. A tuft that crosses in from a neighbour is coloured for this cell's corners. Green grass is left clear for the
+// block beneath.
+function dryCell({ i, j, x: X, y: Y }) {
+  const f = fields(DRY);
+  const own = (ci, cj) => dry(clamp(ci, i, i + 1), clamp(cj, j, j + 1));
+  const [mx, my] = [X - ORIGIN.x, Y - ORIGIN.y];
+  const img = new Img(TILE.w, TILE.h);
+  const put = (px, py, c) => inCell(px - mx, py - my) && img.set(px - mx, py - my, c);
+  for (let ly = 0; ly < TILE.h; ly++)
+    for (let lx = 0; lx < TILE.w; lx++) {
+      const [row, t] = material(mx + lx, my + ly, own, f);
+      if (row) put(mx + lx, my + ly, grass[row][t]);
+    }
+  tufts(mx - 8, my - 2, mx + 71, my + 41, (tx, ty, r, c) => {
+    const [row, t] = material(tx, ty, own, f);
+    if (row) tuft((px, py, s) => put(px, py, grass[row][s]), tx, ty, r, t, c);
+  }, { span: DRY, seed: 700, f });
+  return cut(img, X, Y);
+}
+
+// The clover islands on grass the floor leaves bare, each drawn round its own centre. An island takes its randoms by
+// index as a hash coordinate, not a seed offset: the hash's nearby seeds are close to evenly spaced, which lines up the
+// meadow's own islands' sprigs on one diagonal about one time in ten.
+function cloverPieces(lawn) {
+  const out = [];
+  for (let b = Math.floor(-ORIGIN.y / 18) - 1; b <= (H - ORIGIN.y) / 18; b++)
+    for (let a = Math.floor(-ORIGIN.x / 34) - 1; a <= (W - ORIGIN.x) / 34; a++) {
+      const r = (k) => hash(a * 32 + k, b, 400);
+      const at = clover(a, b, dry, r);
+      if (!at) continue;
+      const [x, y] = [ORIGIN.x + at.X, ORIGIN.y + at.Y];
+      const { u, v } = toUV(x, y);
+      if (!lawn.has(`${Math.floor(u)},${Math.floor(v)}`) || floorShare(x + WOOD_INSET - BLEED.x, y + WOOD_INSET - BLEED.y, depthAt(u, v)) > 0) continue;
+      const img = new Img(26, 16);
+      island((px, py, c) => img.set(px - at.X + 13, py - at.Y + 10, c), at.X, at.Y, grass[at.row], r);
+      out.push(cut(img, x - 13, y - 10));
+    }
+  return out.filter(Boolean);
+}
+
+// The wildflowers, in patches of the box.
+function flowerPieces() {
+  const patches = new Map();
+  const PER = { w: PATCH, h: PATCH / 2 };
+  for (let gy = 0; gy <= H / 7; gy++)
+    for (let gx = 0; gx <= W / 11; gx++)
+      for (const seed of [41, 23]) {
+        if (hash(gx, gy, seed) > 0.31) continue;
+        const fx = gx * 11 + 2 + Math.floor(hash(gx, gy, seed + 1) * 7);
+        const fy = gy * 7 + 1 + Math.floor(hash(gx, gy, seed + 2) * 5);
+        for (const [x, y] of [[fx, fy], [fx + 1, fy], [fx - 1, fy], [fx, fy + 1], [fx, fy - 1]]) {
+          const c = x >= 0 && y >= 0 && x < W && y < H && wildflower(x, y);
+          if (!c) continue;
+          const key = `${Math.floor(x / PER.w)},${Math.floor(y / PER.h)}`;
+          if (!patches.has(key)) patches.set(key, new Img(PER.w, PER.h));
+          patches.get(key).set(x % PER.w, y % PER.h, c);
+        }
+      }
+  return [...patches].map(([key, img]) => {
+    const [px, py] = key.split(',').map(Number);
+    return cut(img, px * PER.w, py * PER.h);
+  });
+}
+
+// Where the grass that is not forest stands in shade, as the colour that multiplies it there.
+function shadePieces(cells) {
+  return cells.flatMap(({ x: X, y: Y }) => {
+    const img = new Img(TILE.w, TILE.h);
+    for (let ly = 0; ly < TILE.h; ly++)
+      for (let lx = 0; lx < TILE.w; lx++) {
+        if (!inCell(lx, ly)) continue;
+        const [x, y] = [X + lx, Y + ly];
+        const { u, v } = toUV(x, y);
+        if (wilds(u, v).forest) continue;
+        const level = shadeLevel(tileShade(light(u, v)), x, y);
+        if (level) img.set(lx, ly, darker([255, 255, 255], SHADES[level]));
+      }
+    return cut(img, X, Y) ?? [];
+  });
+}
+
+// The lawn's edge into the wood: per cell, how much of the floor tile shows, from the floor's share at the depth blended
+// across the cell from its corners.
+function edgePieces(cells) {
+  return cells.flatMap(({ x: X, y: Y, depth }) => {
+    if (Math.max(...depth) <= 0) return [];
+    const img = new Img(TILE.w, TILE.h);
+    for (let ly = 0; ly < TILE.h; ly++)
+      for (let lx = 0; lx < TILE.w; lx++) {
+        if (!inCell(lx, ly)) continue;
+        const { au, av } = inTile(lx, ly);
+        const d = mix(mix(depth[0], depth[1], au), mix(depth[3], depth[2], au), av);
+        const a = Math.min(1, EDGE_ALPHA * floorShare(X + lx, Y + ly, d, EDGE));
+        if (a > 0) img.set(lx, ly, [0, 0, 0, Math.round(a * 255)]);
+      }
+    const p = cut(img, X, Y);
+    return p ? [{ ...p, fx: wrap(p.x + WOOD_INSET - BLEED.x, WOOD.w), fy: wrap(p.y + WOOD_INSET - BLEED.y, WOOD.h) }] : [];
+  });
+}
+
+// What lies over the lawn in the camp's square, cut into squares of the box.
+function coverPieces(snow) {
+  const [x0, x1] = [ORIGIN.x - SIZE * HALF.w - 2, ORIGIN.x + SIZE * HALF.w + 2];
+  const [y0, y1] = [ORIGIN.y, ORIGIN.y + SIZE * TILE.h + 2];
+  const out = [];
+  for (let sy = Math.floor(y0 / PATCH) * PATCH; sy < y1; sy += PATCH)
+    for (let sx = Math.floor(x0 / PATCH) * PATCH; sx < x1; sx += PATCH) {
+      const img = new Img(PATCH, PATCH);
+      for (let y = sy; y < sy + PATCH; y++)
+        for (let x = sx; x < sx + PATCH; x++) {
+          const { u, v } = toUV(x, y);
+          if (inCourt(u, v)) img.set(x - sx, y - sy, cover(u, v, x, y, snow));
+        }
+      out.push(cut(img, sx, sy));
+    }
+  return out.filter(Boolean);
+}
+
+export function groundLayers() {
+  const cells = lawnCells();
+  const lawn = outline(cells);
+  const steps = lawnBlock();
+  const block = picture('lawn', blockIn(steps, 0, 0));
+  const [a, b] = TONES.map(toneMasks);
+  const tone = (name, img, masks, composite, clip = lawn) => ({ kind: 'repeat', name, picture: img, clip, masks, composite, when: 'day' });
+  const pieces = (name, list, when = 'day', blend = 'normal') => ({ kind: 'pieces', name, pieces: list, blend, when });
+  return [
+    tone('lawn', block, [], 'add'),
+    tone('darker', picture('darker', blockIn(steps, 0, -1)), [a.dark, b.dark], 'add'),
+    tone('lighter', picture('lighter', blockIn(steps, 0, 1)), [a.light, b.light], 'add'),
+    tone('even', block, [a.dark, b.light], 'intersect'),
+    tone('even', block, [a.light, b.dark], 'intersect'),
+    tone('flecks', picture('flecks', blockIn(steps, 1, 1)), [a.flecks, b.flecks], 'add', outline(cells.filter((c) => c.green))),
+    pieces('dry', cells.filter((c) => !c.green).map(dryCell).filter(Boolean)),
+    pieces('clover', cloverPieces(new Set(cells.map((c) => `${c.i},${c.j}`)))),
+    pieces('flowers', flowerPieces()),
+    pieces('shade', shadePieces(cells), 'any', 'multiply'),
+    { kind: 'floorThrough', name: 'edge', pieces: edgePieces(cells), when: 'day' },
+    pieces('cover', coverPieces(false)),
+    pieces('cover-snow', coverPieces(true), 'snow'),
+  ];
 }
 
