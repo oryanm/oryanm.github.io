@@ -27,6 +27,29 @@ async function withFloor(page: Page, colour: string) {
   return decodePNG(await page.screenshot());
 }
 
+// The clouds, fog and lamps repaint the whole window every frame, the ground with them. That stays cheap only while the
+// ground is plain pictures over plain pictures: a mask or a blend on any of its 1,700 pieces makes every frame dear. A
+// property that gives the ground a layer of its own would make it blur at fractional pixel ratios.
+const DEAR = { maskImage: 'none', mixBlendMode: 'normal', filter: 'none', backdropFilter: 'none', opacity: '1', transform: 'none', willChange: 'auto' };
+
+for (const weather of ['clear', 'snow']) {
+  test(`in ${weather} weather no part of the ground is masked, blended or put on a layer of its own`, async ({ page }) => {
+    await open(page, { time: 'day', weather });
+    const found = await page.evaluate((plain) => {
+      const parts = [...document.querySelectorAll('.pixel-garden .ground, .pixel-garden .ground *')];
+      const off = parts.flatMap((el) => {
+        const style = getComputedStyle(el) as unknown as Record<string, string>;
+        return Object.entries(plain)
+          .filter(([k, v]) => style[k] !== v)
+          .map(([k]) => `${el.tagName.toLowerCase()}${el.className ? '.' + el.className : ''} ${k}: ${style[k]}`);
+      });
+      return { parts: parts.length, off: [...new Set(off)] };
+    }, DEAR);
+    expect(found.parts, 'parts of the ground').toBeGreaterThan(1000);
+    expect(found.off).toEqual([]);
+  });
+}
+
 for (const { js, ...size } of CASES) {
   test.describe(js ? 'with JS' : 'with JS off', () => {
     test.use({ javaScriptEnabled: js });
