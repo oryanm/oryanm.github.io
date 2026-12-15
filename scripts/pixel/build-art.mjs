@@ -8,7 +8,7 @@ import { Img, bayer, encodePNG, encodeWebP, hullOf, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintBackWood, paintFrontWood, paintWoodFloor, paintWoodTrees, woods } from '../../art/pixel/ground.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintWoodFloor, paintWoodTrees, woods } from '../../art/pixel/ground.mjs';
 import { pieces as litter } from '../../art/pixel/litter.mjs';
 import { WORLD } from '../../src/garden/space.ts';
 import { paintClouds } from '../../art/pixel/clouds.mjs';
@@ -94,8 +94,6 @@ function paintPool(r) {
 const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 
 const backdrop = {
-  backWood: await saveSmaller('back-wood', paintBackWood()),
-  frontWood: await saveSmaller('front-wood', paintFrontWood()),
   woodFloor: await saveSmaller('wood-floor', paintWoodFloor(false)),
   woodFloorSnow: await saveSmaller('wood-floor-snow', paintWoodFloor(true)),
   woodTrees: await saveSmaller('wood-trees', paintWoodTrees()),

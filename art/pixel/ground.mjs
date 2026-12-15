@@ -20,9 +20,9 @@ import { features, world } from '../../src/garden/world.ts';
 // repeating floor tile (paintWoodFloor) lies under it all, out to every window edge. Over it, inside a box that
 // overhangs the world box by BLEED, `groundLayers` lays the lawn and the meadow out of small pictures: a repeating
 // block of grass toned in broad patches, the dry ground, clover and wildflowers, the walls' shade, the lawn's edge into
-// the wood, and the beds and aprons. The trees stand above every floor: painted into back-wood and front-wood over the
-// box, and a repeating tile of the same trees (paintWoodTrees) past it. The weather layers overhang the world box by
-// BLEED too.
+// the wood, and the beds and aprons. The trees stand above every floor: each one stamped from its own picture over the
+// box (woods), and a repeating tile of the same trees (paintWoodTrees) past it. The weather layers overhang the world box
+// by BLEED too.
 export const SIZE = world.size;
 export const BLEED = { x: 800, y: 360 };
 const W = WORLD.w + 2 * BLEED.x;
@@ -299,8 +299,8 @@ const clamp = (t, a, b) => Math.max(a, Math.min(b, t));
 
 // Forest on every side, with a clearing of meadow in front of the garden, its edges ragged past the live ring.
 // `depth` is how far into the wood a point is: past the live ring behind and beside, past the clearing's edge in front.
-// `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it is
-// painted into its own layer above them (paintFrontWood), and its crowns may overlap them.
+// `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it goes on
+// a layer of its own above them (woods().front), and its crowns may overlap them.
 // `tiled` is the wood behind and beside the garden.
 const CLEARING = 4;
 function wilds(u, v) {
@@ -563,12 +563,14 @@ const paint = (img, stamps) => {
 const plant = (img, trees) => paint(img, stamped(trees));
 
 // The painted scenery as stamps on the ground's box, in paint order: `back` behind the walls, `front` in front of the
-// garden, on its own layer drawn above every piece. Both are the same in snow.
+// garden, on its own layer drawn above every piece. Both are the same in snow. The page draws each stamp that shows as
+// an element of its own (src/renderers/pixel/Woods.astro).
 export function woods() {
   const stamps = stamped(plantings());
   return { back: stamps.filter((s) => !s.fronting), front: stamps.filter((s) => s.fronting) };
 }
 
+// Each layer painted whole, which src/renderers/pixel/woods.test.ts holds the page's stamps to.
 export const paintBackWood = () => paint(new Img(W, H), woods().back);
 export const paintFrontWood = () => paint(new Img(W, H), woods().front);
 

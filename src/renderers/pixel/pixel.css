@@ -103,13 +103,26 @@ body {
   display: none;
 }
 
-/* The painted wood behind the walls, just above the floor and under every piece. */
-.pixel-garden .back-wood {
+/* The painted woods over the ground's box, from woods.generated.ts: every tree, shrub, rock and log its own picture,
+   cut to the box. */
+.pixel-garden .woods {
   position: absolute;
   inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
-  z-index: -299999;
-  background: var(--back-wood) 0 0 / 100% 100% no-repeat;
+  clip-path: inset(0);
   pointer-events: none;
+}
+
+.pixel-garden .woods i {
+  position: absolute;
+}
+
+.pixel-garden .woods .f {
+  scale: -1 1;
+}
+
+/* The painted wood behind the walls, just above the floor and under every piece. */
+.pixel-garden .back-wood {
+  z-index: -299999;
 }
 
 /* The wood's floor, under the ground: one seamless tile, repeated out past any window edge. The ground leaves it showing
@@ -126,8 +139,8 @@ body {
   background-image: var(--wood-snow);
 }
 
-/* The wood's trees past the painted ground, above every floor. Cut away over the ground's box, where back-wood and
-   front-wood paint the same trees in order with the garden. */
+/* The wood's trees past the painted ground, above every floor. Cut away over the ground's box, where the painted woods
+   draw the same trees in order with the garden. */
 .pixel-garden .wood-trees {
   --hx: calc(4000px - var(--bx));
   --hy: calc(4000px - var(--by));
@@ -145,11 +158,7 @@ body {
 
 /* The wood in front of the garden stands in front of every piece in it, so it draws over all but a dragged one. */
 .pixel-garden .front-wood {
-  position: absolute;
-  inset: calc(-1 * var(--by)) calc(-1 * var(--bx));
   z-index: 240000;
-  background: var(--front-wood) 0 0 / 100% 100% no-repeat;
-  pointer-events: none;
 }
 
 .spr {

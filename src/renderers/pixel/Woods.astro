@@ -1,0 +1,17 @@
+---
+import { sprites, woods } from './woods.generated';
+
+// One layer of the painted woods, every stamp its own element in paint order. A sprite's class sizes the element to one
+// frame of its picture, so the first frame shows. The class comes after the style: gzipped, the page is 2 KB smaller.
+interface Props {
+  layer: keyof typeof woods;
+}
+const stamps = woods[Astro.props.layer];
+const css = [...new Set(stamps.map(([s]) => s))]
+  .map((s) => `.woods .w${s}{width:${sprites[s]!.w}px;height:${sprites[s]!.h}px;background:url("${sprites[s]!.url}") no-repeat}`)
+  .join('');
+---
+<div class={`woods ${Astro.props.layer}-wood`} aria-hidden="true">
+  <style is:inline set:html={css}></style>
+  {stamps.map(([s, x, y, flip]) => <i style={`left:${x}px;top:${y}px`} class={flip ? `w${s} f` : `w${s}`}></i>)}
+</div>
