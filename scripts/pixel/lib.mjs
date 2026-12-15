@@ -411,7 +411,7 @@ function simplify(pts) {
   return out;
 }
 
-// Deterministic value noise, tileable when `period` is given.
+// Deterministic value noise, tileable when `period` is given: one period for both axes, or [x, y].
 export function hash(x, y, s = 0) {
   let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
@@ -423,8 +423,9 @@ export function noise(x, y, s = 0, period = 0) {
   const yi = Math.floor(y);
   const fx = x - xi;
   const fy = y - yi;
-  const w = (a) => (period ? ((a % period) + period) % period : a);
-  const g = (i, j) => hash(w(xi + i), w(yi + j), s);
+  const [px, py] = Array.isArray(period) ? period : [period, period];
+  const w = (a, p) => (p ? ((a % p) + p) % p : a);
+  const g = (i, j) => hash(w(xi + i, px), w(yi + j, py), s);
   const sm = (t) => t * t * (3 - 2 * t);
   const a = g(0, 0) + (g(1, 0) - g(0, 0)) * sm(fx);
   const b = g(0, 1) + (g(1, 1) - g(0, 1)) * sm(fx);

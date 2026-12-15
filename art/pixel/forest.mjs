@@ -2,18 +2,31 @@ import { Img, hash } from './draw.mjs';
 import { tile } from './meadow.mjs';
 
 // G2 forest floor. `floor` turns a pixel of G1 grass into the wood's floor of shaded moss, soil, fallen leaves and
-// twigs, as deep as `depth` says; ground.mjs paints the forest round the garden and the repeating wood floor with it.
-// Its patterns repeat every 960×640 px, the wood tile's size. `forest` is a sample of meadow fading into the wood.
+// twigs, as deep as `depth` says; ground.mjs paints the repeating wood floor with it. Its patterns repeat every 960×640
+// px, the wood tile's size. `share` is how much of the grass the floor covers, which the lawn's edge into the wood
+// shows the wood floor by. `forest` is a sample of meadow fading into the wood.
 
 const W=960,H=640;
+const TILE={w:W,h:H};
 const mod=(x,m)=>(x%m+m)%m;
 const clamp=x=>Math.min(1,Math.max(0,x));
 const ease=x=>clamp(x)**2*(3-2*clamp(x));
 const mix=(a,b,t)=>a+(b-a)*t;
-function field(x,y,w,h,seed){
-  const u=x/w,v=y/h,i=Math.floor(u),j=Math.floor(v);
-  const r=(a,b)=>hash(mod(i+a,W/w),mod(j+b,H/h),seed);
+// Noise on cells of about w×h px, stretched to fit span.w × span.h a whole number of times, so it repeats with it.
+function field(x,y,w,h,seed,span=TILE){
+  const nx=Math.round(span.w/w),ny=Math.round(span.h/h);
+  const u=x/(span.w/nx),v=y/(span.h/ny),i=Math.floor(u),j=Math.floor(v);
+  const r=(a,b)=>hash(mod(i+a,nx),mod(j+b,ny),seed);
   return mix(mix(r(0,0),r(1,0),ease(u-i)),mix(r(0,1),r(1,1),ease(u-i)),ease(v-j));
+}
+
+// How much of the grass at (x, y) the floor covers at `depth`, in fifths: 0 bare grass, 1 all floor. Its noise repeats
+// with `span`.
+export function share(x,y,depth,span=TILE){
+  if(depth<=0)return 0;
+  const broad=field(x,y,48,32,81,span), fleck=field(x,y,5,2,76,span), patch=field(x,y,16,8,77,span);
+  const t=ease(depth+(patch-.5)*.42+(broad-.5)*.56+(fleck-.5)*.21);
+  return Math.round(5*ease(depth+4*depth*(1-depth)*(t-ease(depth))))/5;
 }
 const ramp=s=>s.split(' ').map(c=>[0,2,4].map(k=>parseInt(c.slice(k,k+2),16)));
 const moss=ramp('203728 293f30 324e35 405b39 4e693e 5f7844 728a4d 8c9b58');
@@ -53,12 +66,10 @@ scatter();
 // x and y are continuous world pixels. Depth varies from 0 at the
 // meadow edge to 1 at the start of the repeating woodland.
 export function floor(x,y,grass,depth){
-  if(depth<=0)return grass;
+  const shade=share(x,y,depth);
+  if(!shade)return grass;
   const broad=field(x,y,48,32,81), fleck=field(x,y,5,2,76);
   const patch=field(x,y,16,8,77),bank=field(x,y,32,16,78);
-  const t=ease(depth+(patch-.5)*.42+(broad-.5)*.56+(fleck-.5)*.21);
-  const shade=Math.round(5*ease(depth+4*depth*(1-depth)*(t-ease(depth))))/5;
-  if(!shade)return grass;
   const soil=bank+.32*(patch-.5)+.24*(fleck-.5)>.66;
   const light=(grass[1]-142)/27;
   const n=Math.max(0,Math.min(7,Math.round(3.4+2.6*(broad-.5)+1.4*(patch-.5)+1.1*(fleck-.5)+light*(soil?.25:.82))));
