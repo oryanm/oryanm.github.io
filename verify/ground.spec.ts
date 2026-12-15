@@ -38,16 +38,54 @@ async function withFloor(page: Page, colour: string, weather = 'clear', alone = 
 
 // The ground's box is the world box and `bleed` round it.
 const BOX = { w: WORLD.w + 2 * bleed.x, h: WORLD.h + 2 * bleed.y };
-// What the pieces shown in one weather look like on the ground's box, drawn in order from their sheets: per pixel of
-// the box, 0 where no piece lies, 1 where the top piece's pixel is solid, with its colour in `rgb`, and 2 where the top
-// piece's pixel is see-through, so its colour depends on what is under it.
-async function pieces(snow: boolean) {
+const shipped = async (url: string) => {
+  const file = new URL(`../public${url.split('?')[0]}`, import.meta.url);
+  return file.pathname.endsWith('.webp') ? decodeWebP(readFileSync(file)) : decodePNG(readFileSync(file));
+};
+
+// Which pixels of the box have their centre inside a clip polygon, by its even-odd rule. The polygon joins its loops
+// through `0 0`, which carries no unit.
+function inside(clip: string) {
+  const at = [...clip.matchAll(/(-?[\d.]+)(?:px)? (-?[\d.]+)(?:px)?/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+  const mask = new Uint8Array(BOX.w * BOX.h);
+  for (let y = 0; y < BOX.h; y++) {
+    const cuts: number[] = [];
+    for (const [n, [x1, y1]] of at.entries()) {
+      const [x2, y2] = at[(n + 1) % at.length]!;
+      if (y1 <= y + 0.5 !== y2 <= y + 0.5) cuts.push(x1 + ((y + 0.5 - y1) * (x2 - x1)) / (y2 - y1));
+    }
+    cuts.sort((a, b) => a - b);
+    for (let n = 0; n + 1 < cuts.length; n += 2) mask.fill(1, y * BOX.w + Math.max(0, Math.ceil(cuts[n]! - 0.5)), y * BOX.w + Math.min(BOX.w, Math.ceil(cuts[n + 1]! - 0.5)));
+  }
+  return mask;
+}
+
+// What the ground shown in one weather looks like on its box, its layers drawn in order from their pictures: per pixel
+// of the box, 0 where nothing lies, 1 where the top picture's pixel is solid, with its colour in `rgb`, and 2 where the
+// colour depends on what is under it: a see-through pixel, or one a clip's edge runs beside, which the page blends.
+async function drawn(snow: boolean) {
   const [kind, rgb] = [new Uint8Array(BOX.w * BOX.h), new Uint8Array(BOX.w * BOX.h * 3)];
   for (const layer of ground) {
-    if (layer.kind !== 'pieces' || (layer.when === 'snow') !== snow) continue;
+    if ((layer.when === 'snow') !== snow) continue;
+    if (layer.kind === 'repeat') {
+      // background-image lists the top picture first.
+      const [mask, pictures] = [inside(layer.clip), await Promise.all(layer.urls.map(shipped))];
+      for (let y = 0; y < BOX.h; y++)
+        for (let x = 0; x < BOX.w; x++) {
+          const o = y * BOX.w + x;
+          const edge = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => x + dx >= 0 && y + dy >= 0 && x + dx < BOX.w && y + dy < BOX.h && mask[o + dy * BOX.w + dx] !== mask[o]));
+          if (edge) kind[o] = 2;
+          if (edge || !mask[o]) continue;
+          const top = pictures.map((p) => (p.w * (y % p.h) + (x % p.w)) * 4).findIndex((i, n) => pictures[n]!.d[i + 3]);
+          if (top < 0) continue;
+          const [p, i] = [pictures[top]!, (pictures[top]!.w * (y % pictures[top]!.h) + (x % pictures[top]!.w)) * 4];
+          kind[o] = p.d[i + 3] === 255 ? 1 : 2;
+          rgb.set(p.d.subarray(i, i + 3), o * 3);
+        }
+      continue;
+    }
     for (const sheet of layer.sheets) {
-      const file = new URL(`../public${sheet.url.split('?')[0]}`, import.meta.url);
-      const img = file.pathname.endsWith('.webp') ? await decodeWebP(readFileSync(file)) : decodePNG(readFileSync(file));
+      const img = await shipped(sheet.url);
       for (const p of sheet.pieces)
         for (let y = 0; y < p.h; y++)
           for (let x = 0; x < p.w; x++) {
@@ -62,9 +100,9 @@ async function pieces(snow: boolean) {
 }
 
 for (const weather of ['clear', 'snow']) {
-  test(`in ${weather} weather every placed picture of the ground shows where the art puts it`, async ({ page }) => {
+  test(`in ${weather} weather every picture of the ground shows where the art puts it`, async ({ page }) => {
     const snow = weather === 'snow';
-    const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await pieces(snow)];
+    const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await drawn(snow)];
     const box = (await page.locator('[data-garden]').boundingBox())!;
     expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
     // The stage cuts the scene off where the footer starts.
@@ -85,9 +123,9 @@ for (const weather of ['clear', 'snow']) {
         k === 1 ? solid++ : bare++;
         if (shot.d[i] !== expected[0] || shot.d[i + 1] !== expected[1] || shot.d[i + 2] !== expected[2]) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${expected}`);
       }
-    expect(solid, 'solid pixels of the pieces in the window').toBeGreaterThan(0);
+    expect(solid, 'solid pixels of the ground in the window').toBeGreaterThan(0);
     if (snow) expect(bare, 'pixels of the camp no piece covers').toBeGreaterThan(0);
-    expect(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the pieces draw`).toEqual([]);
+    expect(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the ground's pictures draw`).toEqual([]);
   });
 }
 
