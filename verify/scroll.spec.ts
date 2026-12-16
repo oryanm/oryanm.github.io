@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
-import { scene, WORLD } from '../src/garden';
+import { scene, WORLD, type FeatureId, type ObjectId } from '../src/garden';
 import { above, footOf, near, onPage, spots } from './garden.ts';
-import { open } from './page.ts';
+import { open, still } from './page.ts';
 
 const PHONE = { width: 390, height: 844 };
 // The bonfire is 29 px below the middle of the scene. A page that opens at the scene's top shows it 78 px below.
@@ -107,4 +107,119 @@ test('a finger that drags an object moves the object and not the scene, before a
   await drag('byFire');
   expect((await swipe(page, SWIPE_PX / 2, 0)).x, 'px the scene scrolls').toBeGreaterThan(0);
   await drag('open');
+});
+
+test('what is in the middle of the window stays there when the window changes size', async ({ page }) => {
+  const fromMiddle = async () => {
+    const { width, height } = page.viewportSize()!;
+    const { x, y } = await onPage(page, scene.features.bonfire.dock);
+    return [x - width / 2, y - height / 2];
+  };
+  const stays = async (size: { width: number; height: number }, where: number[]) => {
+    await page.setViewportSize(size);
+    const off = async () => Math.max(...(await fromMiddle()).map((d, i) => Math.abs(d - where[i]!)));
+    await expect.poll(off, { message: `px the scene slips at ${size.width}×${size.height}`, timeout: 2000 }).toBeLessThanOrEqual(1);
+  };
+  const SIDEWAYS = { width: PHONE.height, height: PHONE.width };
+  await open(page, { time: 'day', weather: 'clear' });
+  const start = await fromMiddle();
+  await stays(SIDEWAYS, start);
+  await stays(PHONE, start);
+
+  await swipe(page, SWIPE_PX / 2, 0);
+  const scrolled = await fromMiddle();
+  expect(scrolled[0]! - start[0]!, 'px the swipe scrolled').toBeGreaterThan(50);
+  await stays(SIDEWAYS, scrolled);
+
+  // A window that shows the whole garden has nothing to scroll.
+  await stays({ width: 1920, height: 1080 }, start);
+  await stays(PHONE, scrolled);
+
+  // Held sideways, a phone can look further up and down than upright. Scrolling sideways while upright keeps that.
+  await stays(SIDEWAYS, scrolled);
+  await swipe(page, 0, SWIPE_PX / 2);
+  const up = await fromMiddle();
+  await page.setViewportSize(PHONE);
+  await page.waitForTimeout(200);
+  await swipe(page, -SWIPE_PX / 2, 0);
+  const across = await fromMiddle();
+  expect(up[1]! - across[1]!, 'px an upright phone falls short of the spot').toBeGreaterThan(20);
+  await stays(SIDEWAYS, [across[0]!, up[1]!]);
+});
+
+const key = (feature: FeatureId) => String(scene.featureIds.indexOf(feature) + 1);
+
+async function tabTo(page: Page, id: ObjectId) {
+  const link = page.locator(`a[data-object="${id}"]`);
+  for (let i = 0; i <= scene.objects.length && !(await link.evaluate((a) => a === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(link).toBeFocused();
+  return link;
+}
+
+// Presses with no pause between them join into one scroll.
+async function arrow(page: Page, to: 'ArrowLeft' | 'ArrowRight') {
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press(to);
+    await page.waitForTimeout(150);
+  }
+}
+
+test('the window follows an object that the keyboard moves, there and back, and the arrow keys still scroll', async ({ page }) => {
+  await open(page, { time: 'day', weather: 'clear' });
+  const man = await tabTo(page, 'about');
+  await page.keyboard.press(key('hammock'));
+  await expect(man, 'the man in the hammock').toBeInViewport({ ratio: 0.9 });
+  await arrow(page, 'ArrowRight');
+  await expect(man, 'the man once the arrow keys scroll away').not.toBeInViewport();
+
+  // The pond sends the mechanism back to where it stood, more than a phone's width away.
+  const mechanism = await tabTo(page, 'gql-tools');
+  const home = await footOf(page, 'gql-tools');
+  await page.keyboard.press(key('pond'));
+  await expect(mechanism, 'the mechanism at the pond').toBeInViewport({ ratio: 0.9 });
+  await expect.poll(() => footOf(page, 'gql-tools'), 'the mechanism goes home').toEqual(home);
+  await still(page);
+  await expect(mechanism, 'the mechanism back home').toBeInViewport({ ratio: 0.9 });
+});
+
+test('an object that goes home once the visitor has scrolled away does not pull the window back', async ({ page }) => {
+  await open(page, { time: 'day', weather: 'clear' });
+  await tabTo(page, 'gql-tools');
+  const home = await footOf(page, 'gql-tools');
+  await page.keyboard.press(key('pond'));
+  await arrow(page, 'ArrowLeft');
+  const before = await sceneAt(page);
+  await expect.poll(() => footOf(page, 'gql-tools'), 'the mechanism goes home').toEqual(home);
+  await still(page);
+  await page.waitForTimeout(300);
+  expect(await sceneAt(page), 'the scene after the mechanism went home').toEqual(before);
+});
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: PHONE.height, height: PHONE.width } });
+
+  test('the label of each object that Tab reaches, or that a key moves, shows whole', async ({ page }) => {
+    // How far the label reaches past the window's edges or under the weather line, in px.
+    const cut = (id: ObjectId) =>
+      page.locator(`a[data-object="${id}"]`).evaluate((a) => {
+        const s = getComputedStyle(a, '::after');
+        const px = (...of: string[]) => of.reduce((n, k) => n + parseFloat(s.getPropertyValue(k)), 0);
+        const r = a.getBoundingClientRect();
+        const hud = document.querySelector('.hud')!.getBoundingClientRect();
+        const [w, h] = [px('width', 'padding-left', 'padding-right'), px('height', 'padding-top', 'padding-bottom')];
+        const [left, top] = [r.left + (r.width - w) / 2, r.top - 4 - h];
+        const under = left < hud.right && left + w > hud.left ? hud.bottom - top : 0;
+        return Math.max(0, -left, left + w - innerWidth, -top, r.bottom - innerHeight, under);
+      });
+    await open(page, { time: 'day', weather: 'clear' });
+    const cuts: Record<string, number> = {};
+    for (const { id } of scene.objects) {
+      await tabTo(page, id);
+      cuts[`${id} at home`] = await cut(id);
+    }
+    await tabTo(page, 'links');
+    await page.keyboard.press(key('hammock'));
+    cuts['links by the hammock'] = await cut('links');
+    expect(Object.entries(cuts).filter(([, px]) => px > 0)).toEqual([]);
+  });
 });
