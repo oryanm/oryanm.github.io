@@ -33,7 +33,7 @@ const benchSlices = featureIds.flatMap((id) => {
   const step = (Math.max(...along) - Math.min(...along)) / SLICES;
   // Slices run left to right on screen: toward higher u along u, toward lower v along v.
   const px = (tiles: number) => (tiles * TILE.w) / 2;
-  // Cut on even columns, so a cut is a whole screen pixel at half scale too.
+  // Cut on even columns, so a cut is a whole screen pixel at 50% browser zoom too.
   const cut = (k: number) => (k === 0 ? 0 : k === SLICES ? a.frame.w : 2 * Math.round((a.pivot.x + px((k - SLICES / 2) * step)) / 2));
   return Array.from({ length: SLICES }, (_, i) => {
     const right = (i - (SLICES - 1) / 2) * step;
@@ -85,7 +85,8 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
 <Base title="The camp in the clearing">
   <script is:inline set:html={holdScript} />
   <div class="stage">
-      <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`${worldVars()};--bx:${bleed.x}px;--by:${bleed.y}px`}>
+    <div class="pan"><div class="field" style={worldVars()}>
+      <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`--bx:${bleed.x}px;--by:${bleed.y}px`}>
         <div class="wood" aria-hidden="true" style={`--wood:url("${backdrop.woodFloor}");--wood-snow:url("${backdrop.woodFloorSnow}")`}></div>
         <Ground />
         <div class="wood-trees" aria-hidden="true" style={`--wood-trees:url("${backdrop.woodTrees}")`}></div>
@@ -155,6 +156,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
         <canvas class="sky particles" width={PARTICLES.w} height={PARTICLES.h} aria-hidden="true"></canvas>
         <div class="sky flash" aria-hidden="true"></div>
       </div>
+    </div></div>
   </div>
   <script is:inline set:html={prePaintScript(scene)} />
 

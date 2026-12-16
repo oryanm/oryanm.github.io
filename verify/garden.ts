@@ -24,7 +24,7 @@ const NAVIGATION_GRACE_MS = 900;
 export const ground = (at: UV): Placement => ({ kind: 'ground', at });
 export const docked = (feature: FeatureId): Placement => ({ kind: 'docked', feature });
 
-async function onPage(page: Page, at: UV) {
+export async function onPage(page: Page, at: UV) {
   const box = (await page.locator('[data-garden]').boundingBox())!;
   const k = box.width / WORLD.w;
   const p = toScreen(at);

@@ -41,8 +41,8 @@ describe('the woods', () => {
     expect(sprites.filter((s, n) => pictures[n]!.h !== s.h || pictures[n]!.w % s.w).map((s) => s.url)).toEqual([]);
   });
 
-  // An element shows the first frame of a strip. At half scale a screen pixel spans two of the picture's, so the column
-  // past the frame could show beside its last one.
+  // An element shows the first frame of a strip. At 50% browser zoom a screen pixel spans two of the
+  // picture's, so the column past the frame could show beside its last one.
   it("leaves the columns where a strip's first frame meets its second clear", () => {
     const clear = (p: Img, x: number) => Array.from({ length: p.h }, (_, y) => p.alpha(x, y)).every((a) => !a);
     const touching = sprites.filter((s, n) => pictures[n]!.w > s.w && !(clear(pictures[n]!, s.w - 1) && clear(pictures[n]!, s.w)));

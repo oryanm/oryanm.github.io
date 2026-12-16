@@ -82,7 +82,7 @@ describe('the ground', () => {
     expect(urls.filter((u) => !existsSync(onDisk(u)))).toEqual([]);
   });
 
-  it('places every piece on even px, so none slips at half scale', () => {
+  it('places every piece on even px, so none slips at 50% browser zoom', () => {
     const odd = ground.flatMap((l) =>
       l.kind === 'repeat' ? [] : l.sheets.flatMap((s) => s.pieces.filter((p) => Object.values(p).some((n) => n % 2)).map((p) => `${s.url} ${JSON.stringify(p)}`)),
     );

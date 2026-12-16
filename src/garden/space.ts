@@ -6,7 +6,7 @@ export type Point = Readonly<{ x: number; y: number }>;
 // 2:1 dimetric tile, in world pixels at scale 1. Emitted into CSS as --tw/--th by worldVars().
 export const TILE = { w: 64, h: 32 } as const;
 
-// The fixed world box, in world pixels at scale 1. Renderers scale it to fit the stage.
+// The fixed world box, in world pixels at scale 1. Each renderer picks its scale.
 export const WORLD = { w: 1920, h: 1130, origin: { x: 960, y: 210 } } as const;
 
 // Legal ground: inside `walkable`, outside every `blocked` polygon.
