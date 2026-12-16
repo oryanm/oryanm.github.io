@@ -26,7 +26,7 @@ type ObjectSpec = Readonly<{
   id: string;
   label: string;
   sprite: string;
-  href: Href;
+  href: Href | null;
   home: UV | FeatureId; // where a new visitor finds it: a spot on the ground, or a feature it docks on
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   meets?: Readonly<Record<string, Meeting>>; // by the host's id
@@ -142,6 +142,16 @@ const objects = [
     // A green sweater when the weather turns, his t-shirt otherwise. In the tent only his boots show.
     outfit: { suffix: 'Sweater', weather: ['rain', 'storm', 'snow', 'fog'], plain: ['sleep'] },
   },
+  {
+    id: 'frog',
+    label: 'Frog',
+    sprite: 'toad',
+    href: null,
+    home: { u: 8.125, v: 17 },
+    interactions: {
+      pond: { clip: 'swim', settle: 'dock', say: 'The frog settles into the pond.' },
+    },
+  },
 ] as const satisfies readonly ObjectSpec[];
 
 export type ObjectId = (typeof objects)[number]['id'];
@@ -151,7 +161,7 @@ export type GardenObject = Readonly<{
   id: ObjectId;
   label: string;
   sprite: ObjectSprite;
-  href: Href;
+  href: Href | null;
   home: UV | FeatureId;
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   meets?: Readonly<Partial<Record<ObjectId, Meeting>>>;
@@ -209,8 +219,10 @@ export function compileScene(objs: readonly GardenObject[]): Scene {
   for (const o of objs) {
     if (byId.has(o.id)) problems.push(`object ${o.id}: duplicate id`);
     byId.set(o.id, o);
-    if (hrefs.has(o.href)) problems.push(`object ${o.id}: duplicate href ${o.href}`);
-    hrefs.add(o.href);
+    if (o.href !== null) {
+      if (hrefs.has(o.href)) problems.push(`object ${o.id}: duplicate href ${o.href}`);
+      hrefs.add(o.href);
+    }
     if (typeof o.home === 'string') {
       // a saved docked placement reads back only where the object has a docking rule, so a home must have one too
       if (o.interactions[o.home]?.settle !== 'dock') problems.push(`object ${o.id}: home is a feature it does not dock on`);

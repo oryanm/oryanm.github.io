@@ -75,7 +75,7 @@ export function restingClip(id: ObjectId, feature: FeatureId | undefined): strin
 }
 
 // The pose an object holds at its placement in `layout`: with a host, its clip there; with company of its own, the clip it
-// shows its guest; else its resting clip. An object being lifted (`lifted`) has left its host and its hammock already.
+// shows its guest; else its resting clip. An object being lifted (`lifted`) has left its host, hammock or pond already.
 export function poseIn(layout: Layout, id: ObjectId, lifted?: ObjectId): string {
   const p = layout[id];
   const { meets } = scene.byId.get(id)!;
@@ -85,7 +85,7 @@ export function poseIn(layout: Layout, id: ObjectId, lifted?: ObjectId): string 
     if (at.kind === 'with' && at.object === id && guest.id !== lifted) return guest.meets![id]!.hostClip;
   }
   const on = p.kind === 'docked' ? p.feature : undefined;
-  return restingClip(id, on === 'hammock' && id === lifted ? undefined : on);
+  return restingClip(id, (on === 'hammock' || on === 'pond') && id === lifted ? undefined : on);
 }
 
 // Deterministic phase offset so neighbours don't animate in lockstep.

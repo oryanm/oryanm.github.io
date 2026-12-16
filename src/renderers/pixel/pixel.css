@@ -250,8 +250,8 @@ body {
   transform: scaleX(-1);
 }
 
-/* Objects: the anchor is unclipped (focus ring), the hit layer is clipped to the alpha hull. */
-.pixel-garden a.piece {
+/* Objects: the object is unclipped (focus ring), the hit layer is clipped to the alpha hull. */
+.pixel-garden .object {
   scroll-margin: 80px 40px 40px; /* room for its label, and for the HUD above that */
   -webkit-user-drag: none;
   user-select: none;
@@ -259,29 +259,29 @@ body {
   outline: none;
 }
 
-.pixel-garden a.piece .hit {
+.pixel-garden .object .hit {
   position: absolute;
   inset: 0;
   pointer-events: auto;
   cursor: grab;
 }
 
-.pixel-garden a.piece.dragging .hit {
+.pixel-garden .object.dragging .hit {
   cursor: grabbing;
 }
 
-.pixel-garden a.piece:hover .spr,
-.pixel-garden a.piece:focus-visible .spr,
+.pixel-garden .object:hover .spr,
+.pixel-garden .object:focus-visible .spr,
 .pixel-garden .target .spr {
   filter: drop-shadow(2px 0 0 #fff2c4) drop-shadow(-2px 0 0 #fff2c4) drop-shadow(0 2px 0 #fff2c4) drop-shadow(0 -2px 0 #fff2c4);
 }
 
-.pixel-garden a.piece:focus-visible {
+.pixel-garden .object:focus-visible {
   outline: 2px dashed #fff2c4;
   outline-offset: 2px;
 }
 
-.pixel-garden a.piece::after {
+.pixel-garden .object::after {
   content: attr(data-label);
   position: absolute;
   left: 50%;
@@ -297,20 +297,20 @@ body {
   pointer-events: none;
 }
 
-.pixel-garden a.piece:hover::after,
-.pixel-garden a.piece:focus-visible::after {
+.pixel-garden .object:hover::after,
+.pixel-garden .object:focus-visible::after {
   opacity: 1;
 }
 
-.pixel-garden a.piece:is(.dragging, .carried) {
+.pixel-garden .object:is(.dragging, .carried) {
   z-index: 250000;
 }
 
-.pixel-garden a.piece.dragging::after {
+.pixel-garden .object.dragging::after {
   opacity: 0;
 }
 
-.pixel-garden a.piece:is(.dragging, .carried) .spr {
+.pixel-garden .object:is(.dragging, .carried) .spr {
   translate: 0 -8px;
 }
 

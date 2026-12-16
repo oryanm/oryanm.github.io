@@ -49,9 +49,29 @@ test('the man dragged onto the hammock docks there, naps, and stays after a relo
   expect(nap.far < nap.piece && nap.cloth < nap.piece && nap.piece < nap.near, `the man draws over the far tree and the cloth and under the near tree (${JSON.stringify(nap)})`).toBe(true);
 });
 
+test('the frog can swim, stay in the pond after reload and return to land without navigating', async ({ page }) => {
+  await open(page, day);
+  const here = page.url();
+  const frog = page.getByRole('img', { name: 'Frog' });
+  await frog.click();
+  await expect(page).toHaveURL(here);
+  await expect(page.getByRole('link', { name: 'Frog' })).toHaveCount(0);
+  const standing = await imgOf(page, 'frog');
+  await drag(page, 'frog', scene.features.pond.dock);
+  expect(near(await footOf(page, 'frog'), scene.features.pond.dock)).toBe(true);
+  const swimming = await imgOf(page, 'frog');
+  expect(swimming).not.toBe(standing);
+  await open(page, day);
+  expect(near(await footOf(page, 'frog'), scene.features.pond.dock)).toBe(true);
+  expect(await imgOf(page, 'frog')).toBe(swimming);
+  await drag(page, 'frog', spots.open);
+  expect(near(await footOf(page, 'frog'), spots.open, 0.1)).toBe(true);
+  expect(await imgOf(page, 'frog')).toBe(standing);
+});
+
 test('clicking the radio without moving it opens its link within 4 s, on the page clock and in real time', async ({ page }) => {
   // The radio links off the site, so the check answers that address itself and needs no network.
-  const href = scene.byId.get('stalker')!.href;
+  const href = scene.byId.get('stalker')!.href!;
   await page.route(href, (route) => route.fulfill({ contentType: 'text/html', body: '' }));
   await stopClock(page);
   await page.goto(gardenUrl(day));

@@ -33,7 +33,7 @@ export async function onPage(page: Page, at: UV) {
 }
 
 export const footOf = (page: Page, id: ObjectId) =>
-  page.locator(`a[data-object="${id}"]`).evaluate((a: HTMLElement) => ({ u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }));
+  page.locator(`.object[data-object="${id}"]`).evaluate((a: HTMLElement) => ({ u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }));
 
 export async function above(page: Page, id: ObjectId, lift: number) {
   const foot = await onPage(page, await footOf(page, id));
@@ -42,7 +42,7 @@ export async function above(page: Page, id: ObjectId, lift: number) {
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
-export const imgOf = (page: Page, id: ObjectId) => page.locator(`a[data-object="${id}"] .spr`).evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
+export const imgOf = (page: Page, id: ObjectId) => page.locator(`.object[data-object="${id}"] .spr`).evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
 export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
@@ -69,7 +69,7 @@ export const hammockOrder = (page: Page, id: ObjectId) =>
     const z = (el: Element) => parseFloat(getComputedStyle(el).zIndex);
     const v = (el: HTMLElement) => parseFloat(el.style.getPropertyValue('--v'));
     const [far, cloth, near] = [...document.querySelectorAll<HTMLElement>('[data-feature="hammock"]')].sort((a, b) => v(a) - v(b));
-    return { far: z(far!), cloth: z(cloth!), near: z(near!), piece: z(document.querySelector(`a[data-object="${id}"]`)!) };
+    return { far: z(far!), cloth: z(cloth!), near: z(near!), piece: z(document.querySelector(`.object[data-object="${id}"]`)!) };
   }, id);
 
 // The man's z-index, and the z-index of each bench slice whose drawn pixels his drawn pixels cover, read from the sprites.

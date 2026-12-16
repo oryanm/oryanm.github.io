@@ -1,6 +1,6 @@
 # oryanm.github.io
 
-The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and nine of its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere. The frog can be moved around the garden or dropped in the pond.
 
 A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
 
@@ -42,7 +42,7 @@ To bump pnpm, change the version in both `mise.toml` and `package.json`.
 
 | Module | Owns |
 |---|---|
-| `src/garden/definition.ts` | The registry: 9 objects, their interactions, `compileScene` |
+| `src/garden/definition.ts` | The registry: 10 objects, their interactions, `compileScene` |
 | `src/garden/world.ts` | The authored layout in tiles: the camp's ground (`courtyard`), walls, features, forest |
 | `src/garden/session.ts` | Layout, gestures, drop resolution, `localStorage`, cross-tab merge |
 | `src/garden/environment.ts` | Weather and clock at the owner's place, debug overrides |
@@ -84,30 +84,34 @@ checkArtSet(set: ArtSet): string[]       // [] means the set satisfies the contr
 
 ## Mount a renderer
 
-Render one anchor per object with the registry, so every object is a working link before JS runs:
+Render objects with a destination as anchors so the links work before JS runs. The frog has `href: null` and uses a focusable image for keyboard movement.
 
 ```astro
 ---
-import { scene, uv, worldVars, transitionName, prePaintScript } from '../../garden';
+import { scene, uv, worldVars, homeOf, standsAt, prePaintScript } from '../../garden';
 import '../../garden/projection.css';
 ---
 <div class="garden-world" data-garden style={worldVars()}>
-  {scene.objects.map((o) => (
-    <a class="piece" data-object={o.id} href={o.href} aria-label={o.label}
-       style={`${uv(o.home)};view-transition-name:${transitionName(o.id)}`}></a>
-  ))}
+  {scene.objects.map((o) => {
+    const Piece = o.href ? 'a' : 'div';
+    return (
+      <Piece class="piece object" data-object={o.id} aria-label={o.label}
+        {...(o.href ? { href: o.href } : { role: 'img', tabindex: 0 })}
+        style={uv(standsAt(scene, homeOf(o)))} />
+    );
+  })}
 </div>
 <script is:inline set:html={prePaintScript(scene)} />
 ```
 
-The pre-paint script must come after the anchors. It sets `--u/--v` on each `[data-object]` from storage before first paint.
+The pre-paint script must come after the objects. It sets `--u/--v` on each `[data-object]` from storage before first paint.
 
 Each renderer supplies its own scale rule in CSS. `projection.css` scales `.garden-world` by `--scale`, which defaults to 1. The pixel renderer's rule is in `src/renderers/pixel/pixel.css`. `.stage` is a size container, and `.pixel-garden` computes `--scale` from its width and height, so the scale is right before any script runs and with JS off. It is a whole number and at least 1. A window smaller than the garden at scale 1 scrolls over it, starting in the middle. The scale holds in browsers with container units, `round()` and `atan2()`. Elsewhere the pixel renderer falls back to 1.
 
 Then, in client JS, each renderer does these things:
 
 1. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
-2. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
+2. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press follows the link if the object has one). Send `preview` on each move, then `finish` or `cancel`.
 3. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
 4. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. While an object is `with` a host, the host shows the `hostClip` of their rule in `meets`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
 5. Subscribe with `watchEnvironment(apply)`. Map `phase`, `light`, `weather`, `particles`, and `lightning` to the look. Pass the latest `Environment` as `env` in `finish` and `arrange`, because interaction rules use `when: 'day' | 'night' | 'wet' | 'dry'`.
@@ -130,7 +134,7 @@ type SpriteArt = {
 };
 ```
 
-Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `man`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
+Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `man`, `toad`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
 
 Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whole` is `wall`, then `worn`, `broken` and `rubble`. Each is drawn along u with its near end toward the tree corner. Mirror it for segments with `axis: 'v'`. A gap in a wall is a segment that is not in `world.walls`. The log is drawn lying along u. Mirror it for a bench with `axis: 'v'`.
 
