@@ -143,7 +143,7 @@ Add these to the garden URL, `/`, to force a look:
 
 ## Weather
 
-The garden shows the weather at the place in `src/site.config.ts`. The browser calls Open-Meteo directly and caches the reading in `localStorage`. A reading is fresh for 15 minutes and usable for 6 hours. Open-Meteo data is CC BY 4.0, so the garden needs a footer credit.
+The garden shows the weather at the place in `src/site.config.ts`. The browser calls Open-Meteo directly and caches the reading in `localStorage`. A reading is fresh for 15 minutes and usable for 6 hours. Open-Meteo data is CC BY 4.0, so the site has to credit it. That credit and the tilesets' are on the about page, `src/pages/about.astro`.
 
 ## What is not in this repo
 

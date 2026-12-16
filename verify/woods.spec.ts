@@ -60,17 +60,15 @@ test.describe('in a window taller than the box', () => {
     test(`the ${layer} wood is cut at the edge of its box`, async ({ page }) => {
       const shot = await alone(page, layer);
       const garden = (await page.locator('[data-garden]').boundingBox())!;
-      const stage = (await page.locator('.stage').boundingBox())!;
       const scale = garden.width / WORLD.w;
       const [top, bottom] = [garden.y - bleed.y * scale, garden.y + garden.height + bleed.y * scale];
-      const [seenTop, seenBottom] = [Math.ceil(stage.y), Math.floor(stage.y + stage.height)];
-      expect([top - seenTop > 10, seenBottom - bottom > 10], 'the window shows past both edges').toEqual([true, true]);
+      expect([top > 10, shot.h - bottom > 10], 'the window shows past both edges').toEqual([true, true]);
       const trees = (from: number, to: number) => {
         let n = 0;
         for (let y = from; y < to; y++) for (let x = 0; x < shot.w; x++) if (FLAT.some((c, k) => shot.d[(y * shot.w + x) * 4 + k] !== c)) n++;
         return n;
       };
-      expect(trees(seenTop, Math.floor(top)) + trees(Math.ceil(bottom), seenBottom), 'pixels of trees past the box').toBe(0);
+      expect(trees(0, Math.floor(top)) + trees(Math.ceil(bottom), shot.h), 'pixels of trees past the box').toBe(0);
       const inside = layer === 'back' ? trees(Math.ceil(top), Math.ceil(top) + 10) : trees(Math.floor(bottom) - 10, Math.floor(bottom));
       expect(inside, 'pixels of trees just inside the edge').toBeGreaterThan(shot.w);
     });
@@ -101,12 +99,10 @@ for (const js of [true, false]) {
         const shot = await alone(page, layer);
         const box = (await page.locator('[data-garden]').boundingBox())!;
         expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
-        // The stage cuts the scene off where the footer starts.
-        const stage = (await page.locator('.stage').boundingBox())!;
         const wrong: string[] = [];
         let [opaque, part] = [0, 0];
-        for (let y = Math.ceil(stage.y); y < Math.floor(stage.y + stage.height); y++)
-          for (let x = Math.ceil(stage.x); x < Math.floor(stage.x + stage.width); x++) {
+        for (let y = 0; y < shot.h; y++)
+          for (let x = 0; x < shot.w; x++) {
             const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
             if (gx < 0 || gy < 0 || gx >= art.w || gy >= art.h) continue;
             const [o, i] = [gy * art.w + gx, (y * shot.w + x) * 4];
