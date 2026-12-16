@@ -105,13 +105,11 @@ for (const weather of ['clear', 'snow']) {
     const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await drawn(snow)];
     const box = (await page.locator('[data-garden]').boundingBox())!;
     expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
-    // The stage cuts the scene off where the footer starts.
-    const stage = (await page.locator('.stage').boundingBox())!;
     const flat = [0xff, 0x00, 0xff];
     const wrong: string[] = [];
     let [solid, bare] = [0, 0];
-    for (let y = Math.ceil(stage.y); y < Math.floor(stage.y + stage.height); y++)
-      for (let x = Math.ceil(stage.x); x < Math.floor(stage.x + stage.width); x++) {
+    for (let y = 0; y < shot.h; y++)
+      for (let x = 0; x < shot.w; x++) {
         const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
         if (gx < 0 || gy < 0 || gx >= BOX.w || gy >= BOX.h) continue;
         const [k, i, o] = [want.kind[gy * BOX.w + gx], (y * shot.w + x) * 4, (gy * BOX.w + gx) * 3];

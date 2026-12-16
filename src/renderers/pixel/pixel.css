@@ -7,13 +7,9 @@ body {
   height: 100%;
 }
 
-body {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-
 .stage {
   position: relative;
+  height: 100%;
   overflow: hidden;
   container-type: size;
 }
@@ -389,7 +385,7 @@ body {
   opacity: var(--flash, 0);
 }
 
-/* HUD, toast, footer */
+/* HUD, toast */
 .hud,
 .toast {
   position: fixed;
@@ -421,28 +417,6 @@ body {
 
 .toast.show {
   opacity: 1;
-}
-
-.garden-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 1rem;
-  padding: 6px 12px;
-  font: 12px/16px ui-monospace, Menlo, monospace;
-  color: #a7aaae;
-  background: #121a20;
-}
-
-.garden-foot a {
-  color: #e2cda6;
-}
-
-.garden-index {
-  display: flex;
-  gap: 2px 0.9rem;
-  flex-wrap: wrap;
 }
 
 .sr-only {
