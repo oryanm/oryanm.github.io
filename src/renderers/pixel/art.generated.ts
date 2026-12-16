@@ -64,7 +64,7 @@ export const art: ArtSet = {
       "x": 48,
       "y": 84
     },
-    "hull": "polygon(40px 2px, 40px 4px, 34px 4px, 34px 6px, 33px 6px, 33px 10px, 29px 10px, 29px 12px, 28px 12px, 28px 14px, 25px 14px, 25px 22px, 21px 22px, 21px 24px, 18px 24px, 18px 26px, 15px 26px, 15px 28px, 14px 28px, 14px 30px, 12px 30px, 12px 32px, 11px 32px, 11px 34px, 10px 34px, 10px 36px, 9px 36px, 9px 38px, 8px 38px, 8px 40px, 7px 40px, 7px 42px, 6px 42px, 6px 96px, 7px 96px, 7px 98px, 46px 98px, 46px 100px, 50px 100px, 50px 102px, 54px 102px, 54px 104px, 72px 104px, 72px 102px, 76px 102px, 76px 100px, 79px 100px, 79px 86px, 78px 86px, 78px 84px, 77px 84px, 77px 60px, 79px 60px, 79px 48px, 78px 48px, 78px 46px, 76px 46px, 76px 38px, 75px 38px, 75px 34px, 74px 34px, 74px 32px, 73px 32px, 73px 28px, 72px 28px, 72px 26px, 71px 26px, 71px 24px, 70px 24px, 70px 22px, 69px 22px, 69px 20px, 67px 20px, 67px 18px, 66px 18px, 66px 16px, 65px 16px, 65px 14px, 63px 14px, 63px 12px, 61px 12px, 61px 10px, 59px 10px, 59px 6px, 56px 6px, 56px 4px, 52px 4px, 52px 2px)",
+    "hull": "polygon(40px 2px, 40px 4px, 34px 4px, 34px 6px, 33px 6px, 33px 10px, 29px 10px, 29px 12px, 28px 12px, 28px 14px, 25px 14px, 25px 16px, 21px 16px, 21px 18px, 18px 18px, 18px 20px, 15px 20px, 15px 22px, 14px 22px, 14px 24px, 12px 24px, 12px 26px, 11px 26px, 11px 28px, 10px 28px, 10px 30px, 9px 30px, 9px 32px, 8px 32px, 8px 34px, 7px 34px, 7px 36px, 6px 36px, 6px 90px, 7px 90px, 7px 92px, 46px 92px, 46px 94px, 50px 94px, 50px 96px, 54px 96px, 54px 98px, 72px 98px, 72px 96px, 76px 96px, 76px 94px, 79px 94px, 79px 86px, 78px 86px, 78px 84px, 77px 84px, 77px 54px, 79px 54px, 79px 48px, 78px 48px, 78px 46px, 76px 46px, 76px 38px, 75px 38px, 75px 34px, 74px 34px, 74px 32px, 73px 32px, 73px 28px, 72px 28px, 72px 26px, 71px 26px, 71px 24px, 70px 24px, 70px 22px, 69px 22px, 69px 20px, 67px 20px, 67px 18px, 66px 18px, 66px 16px, 65px 16px, 65px 14px, 63px 14px, 63px 12px, 61px 12px, 61px 10px, 59px 10px, 59px 6px, 56px 6px, 56px 4px, 52px 4px, 52px 2px)",
     "clips": {
       "idle": {
         "url": "/art/pixel/door-idle.webp?v=38f7b067",
@@ -73,7 +73,7 @@ export const art: ArtSet = {
         "loop": true
       },
       "open": {
-        "url": "/art/pixel/door-open.webp?v=ad76ac7f",
+        "url": "/art/pixel/door-open.webp?v=a72fe81c",
         "frames": 20,
         "frameMs": 120,
         "loop": true
@@ -275,6 +275,20 @@ export const art: ArtSet = {
         "frames": 4,
         "frameMs": 420,
         "loop": true
+      },
+      "gaze": {
+        "url": "/art/pixel/man-gaze.webp?v=bdaeaf82",
+        "frames": 2,
+        "frameMs": 900,
+        "loop": true,
+        "hull": "polygon(75px 34px, 75px 36px, 73px 36px, 73px 38px, 71px 38px, 71px 42px, 72px 42px, 72px 48px, 73px 48px, 73px 50px, 74px 50px, 74px 52px, 75px 52px, 75px 54px, 69px 54px, 69px 56px, 68px 56px, 68px 58px, 67px 58px, 67px 66px, 68px 66px, 68px 80px, 69px 80px, 69px 82px, 70px 82px, 70px 84px, 72px 84px, 72px 88px, 73px 88px, 73px 96px, 74px 96px, 74px 98px, 73px 98px, 73px 100px, 71px 100px, 71px 104px, 72px 104px, 72px 106px, 87px 106px, 87px 104px, 88px 104px, 88px 100px, 87px 100px, 87px 96px, 88px 96px, 88px 90px, 87px 90px, 87px 76px, 88px 76px, 88px 68px, 87px 68px, 87px 66px, 88px 66px, 88px 64px, 89px 64px, 89px 54px, 87px 54px, 87px 52px, 84px 52px, 84px 50px, 85px 50px, 85px 48px, 86px 48px, 86px 44px, 87px 44px, 87px 40px, 86px 40px, 86px 36px, 83px 36px, 83px 34px)"
+      },
+      "gazeSweater": {
+        "url": "/art/pixel/man-gazeSweater.webp?v=77f0848a",
+        "frames": 2,
+        "frameMs": 900,
+        "loop": true,
+        "hull": "polygon(75px 34px, 75px 36px, 73px 36px, 73px 38px, 71px 38px, 71px 42px, 72px 42px, 72px 48px, 73px 48px, 73px 50px, 74px 50px, 74px 52px, 75px 52px, 75px 54px, 69px 54px, 69px 56px, 68px 56px, 68px 58px, 67px 58px, 67px 62px, 68px 62px, 68px 80px, 69px 80px, 69px 82px, 70px 82px, 70px 84px, 72px 84px, 72px 88px, 73px 88px, 73px 96px, 74px 96px, 74px 98px, 73px 98px, 73px 100px, 71px 100px, 71px 104px, 72px 104px, 72px 106px, 87px 106px, 87px 104px, 88px 104px, 88px 100px, 87px 100px, 87px 96px, 88px 96px, 88px 90px, 87px 90px, 87px 74px, 88px 74px, 88px 70px, 87px 70px, 87px 64px, 88px 64px, 88px 56px, 87px 56px, 87px 54px, 86px 54px, 86px 52px, 84px 52px, 84px 50px, 85px 50px, 85px 48px, 86px 48px, 86px 44px, 87px 44px, 87px 40px, 86px 40px, 86px 36px, 83px 36px, 83px 34px)"
       },
       "warmSweater": {
         "url": "/art/pixel/man-warmSweater.webp?v=088f7cc8",

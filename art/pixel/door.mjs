@@ -181,8 +181,7 @@ function draw(t, open) {
       }
     }
   }
-  // When docked, stand on the forward roots clear of the cabin's railing.
-  return open ? new Img(w, h).blit(out, 0, 6) : out;
+  return out;
 }
 
 export const door = {

@@ -3,13 +3,13 @@ import {
   pictureOf,
   scene,
   setUV,
+  targetAt,
   toGrid,
   toScreen,
   watchEnvironment,
   whereIs,
   WORLD,
   type Environment,
-  type FeatureId,
   type ObjectId,
   type Outcome,
   type Snapshot,
@@ -17,25 +17,13 @@ import {
 } from '../../garden';
 import { dissolve } from './dissolve';
 import { keepMiddle } from './pan';
-import { art, clipStyle, restingClip, shine, sortAhead } from './markup';
+import { art, clipStyle, keyStops, poseIn, shine, sortAhead } from './markup';
 import { startParticles } from './particles';
 
 const DRAG_PX = 6;
 const EFFECT_MIN_MS = 1600;
 
 type Effect = { clip: string; at?: UV; until: number };
-
-function inPoly(p: UV, poly: readonly UV[]): boolean {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i]!;
-    const b = poly[j]!;
-    if (a.v > p.v !== b.v > p.v && p.u < ((b.u - a.u) * (p.v - a.v)) / (b.v - a.v) + a.u) inside = !inside;
-  }
-  return inside;
-}
-
-const featureAt = (p: UV): FeatureId | undefined => scene.featureIds.find((f) => inPoly(p, scene.features[f].polygon));
 
 function mix(a: string, b: string, t: number): [number, number, number] {
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
@@ -95,6 +83,8 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     spr.style.animation = 'none';
     void spr.offsetWidth;
     spr.style.animation = '';
+    const hit = el.querySelector<HTMLElement>('.hit');
+    if (hit) hit.style.clipPath = art[sprite].clips[picture]?.hull ?? art[sprite].hull;
     el.style.setProperty('--sort', String(sortAhead(sprite, clip)));
     // Move the entire radio (including its hit area) behind the fire, clear of
     // Hermes on the left. Its tune frames already shift the set by (-34, -10).
@@ -112,9 +102,10 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     }
     // The warm frames put his boots 31px right and 14px below the fire's centre.
     // Move him and his hit area clear of the stones, opposite Hermes.
+    // The gaze frames put them in the same place. At the door he stands by its right jamb, clear of the view.
     if (sprite === 'man') {
-      el.style.left = clip === 'warm' ? '24px' : '';
-      el.style.top = clip === 'warm' ? '3px' : '';
+      el.style.left = clip === 'warm' ? '24px' : clip === 'gaze' ? '-9px' : '';
+      el.style.top = clip === 'warm' || clip === 'gaze' ? '3px' : '';
     }
     for (const l of lit) {
       l.style.setProperty('--k', String(shine(sprite, clip)));
@@ -151,8 +142,13 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       const on = p.kind === 'docked' ? p.feature : undefined;
       // Docked on a feature lying along v, an object is mirrored with it.
       el.classList.toggle('mirror', !!on && scene.features[on].axis === 'v');
-      const lifting = on === 'hammock' && s.gesture.kind === 'moving' && s.gesture.object === o.id;
-      const clip = live?.clip ?? restingClip(o.id, lifting ? undefined : on);
+      // On the tree house the door, and the man with it, stand on the forward roots, clear of the cabin's railing.
+      const stand = p.kind === 'with' ? s.layout[p.object] : p;
+      el.style.marginTop = stand.kind === 'docked' && stand.feature === 'treeHouse' ? '6px' : '';
+      const lifted = s.gesture.kind === 'moving' ? s.gesture.object : undefined;
+      // A dragged host carries its guest, over everything it passes.
+      el.classList.toggle('carried', p.kind === 'with' && p.object === lifted);
+      const clip = live?.clip ?? poseIn(s.layout, o.id, lifted);
       if (o.sprite === 'man') root.classList.toggle('napping', clip === 'nap');
       const picture = pictureOf(o, clip, env?.weather);
       if (shown.get(el) !== picture) play(el, o.sprite, clip, live ? iterationsFor(o.sprite, clip) : undefined, lampsOf(o.id), picture);
@@ -176,7 +172,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       later(iter * c.frames * c.frameMs, () => els.forEach((el) => play(el, sprite, 'idle', undefined, lit)));
     }
     if (!o.clip) return;
-    const restsThere = o.placement.kind === 'docked' && o.placement.feature === o.feature;
+    const restsThere = o.placement.kind === 'with' || (o.placement.kind === 'docked' && o.placement.feature === o.feature);
     if (restsThere) return; // render() shows the resting pose, which is this clip on loop
     const iter = iterationsFor(obj.sprite, o.clip);
     const c = art[obj.sprite].clips[o.clip]!;
@@ -289,7 +285,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   type Press = { id: ObjectId; pointer: number; x: number; y: number; grab: { x: number; y: number }; dragging: boolean };
   let press: Press | undefined;
   let swallowClick = false;
-  let target: FeatureId | undefined;
+  let target: string | undefined;
 
   const toWorld = (cx: number, cy: number) => {
     const r = root.getBoundingClientRect();
@@ -301,11 +297,12 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     return toGrid({ x: w.x - p.grab.x, y: w.y - p.grab.y });
   };
   // A bench draws as several slices, so a feature may have more than one element.
-  const highlight = (at?: UV) => {
-    const next = at && featureAt(at);
+  const highlight = (id: ObjectId, at?: UV) => {
+    const t = at && targetAt(scene, snapshot.layout, id, at);
+    const next = t && (t.kind === 'object' ? `a[data-object="${t.id}"]` : `[data-feature="${t.id}"]`);
     if (next === target) return;
     root.querySelectorAll('.target').forEach((el) => el.classList.remove('target'));
-    if (next) root.querySelectorAll(`[data-feature="${next}"]`).forEach((el) => el.classList.add('target'));
+    if (next) root.querySelectorAll(next).forEach((el) => el.classList.add('target'));
     target = next;
   };
 
@@ -330,7 +327,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     }
     const at = footAt(press, e.clientX, e.clientY);
     lastDrop = at;
-    highlight(at);
+    highlight(press.id, at);
     session.send({ type: 'preview', at });
   };
   const onUp = (e: PointerEvent) => {
@@ -340,7 +337,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     if (!p.dragging) return;
     swallowClick = true;
     anchors.get(p.id)!.classList.remove('dragging');
-    highlight(undefined);
+    highlight(p.id);
     lastDrop = footAt(p, e.clientX, e.clientY);
     if (env) session.send({ type: 'finish', at: lastDrop, env });
     else session.send({ type: 'cancel' });
@@ -352,7 +349,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       anchors.get(press.id)!.classList.remove('dragging');
       session.send({ type: 'cancel' });
     }
-    highlight(undefined);
+    highlight(press.id);
     press = undefined;
   };
   const onClick = (e: MouseEvent) => {
@@ -364,9 +361,9 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-object]');
     if (!a || !env) return;
     const id = a.dataset.object as ObjectId;
-    const f = /^[1-9]$/.test(e.key) && scene.featureIds[Number(e.key) - 1];
+    const to = /^[1-9]$/.test(e.key) ? keyStops(id)[Number(e.key) - 1] : undefined;
     if (e.key === '0') session.send({ type: 'reset', object: id });
-    else if (f) session.send({ type: 'arrange', object: id, to: f, env });
+    else if (to) session.send({ type: 'arrange', object: id, to, env });
     else return;
     follow(id);
   };

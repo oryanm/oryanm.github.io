@@ -11,6 +11,10 @@ export type Settle = 'dock' | 'return' | 'nudge';
 
 export type Interaction = Readonly<{ clip: string; settle: Settle; when?: EnvPredicate; say?: string }>;
 
+// Dropped on another object, the host, an object stays with it and goes where it goes. The guest shows `clip` there, and
+// the host shows `hostClip` for as long as it has company.
+export type Meeting = Readonly<{ clip: string; hostClip: string; say: string }>;
+
 // Clothes for the weather: in one of `weather`, the object shows each clip's `<clip><suffix>` picture instead, except
 // the clips in `plain`, which have none. Only the picture changes; sorting, lamps and rules go by the clip's own name.
 export type Outfit = Readonly<{ suffix: string; weather: readonly Weather[]; plain?: readonly string[] }>;
@@ -25,6 +29,7 @@ type ObjectSpec = Readonly<{
   href: Href;
   home: UV | FeatureId; // where a new visitor finds it: a spot on the ground, or a feature it docks on
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
+  meets?: Readonly<Record<string, Meeting>>; // by the host's id
   outfit?: Outfit;
   was?: readonly string[]; // former ids; a rename keeps visitors' saved positions
 }>;
@@ -93,7 +98,7 @@ const objects = [
     home: { u: 11.47, v: 13.97 },
     interactions: {
       pond: { clip: 'refuse', settle: 'return', say: 'Hermes will not wade. Bronze has standards.' },
-      bonfire: { clip: 'warm', settle: 'dock', when: 'night', say: 'Hermes warms its gears by the fire.' },
+      bonfire: { clip: 'warm', settle: 'dock', say: 'Hermes warms its gears by the fire.' },
     },
   },
   {
@@ -126,10 +131,13 @@ const objects = [
     was: ['me'],
     interactions: {
       hammock: { clip: 'nap', settle: 'dock', say: 'A nap in the hammock.' },
-      bonfire: { clip: 'warm', settle: 'dock', when: 'night', say: 'Warming up by the fire.' },
-      tent: { clip: 'sleep', settle: 'dock', when: 'night', say: 'Out like a light, boots and all.' },
+      bonfire: { clip: 'warm', settle: 'dock', say: 'Warming up by the fire.' },
+      tent: { clip: 'sleep', settle: 'dock', say: 'Out like a light, boots and all.' },
       benchLeft: { clip: 'sit', settle: 'dock', say: 'Taking a seat by the fire.' },
       benchRight: { clip: 'sit', settle: 'dock', say: 'Taking a seat by the fire.' },
+    },
+    meets: {
+      links: { clip: 'gaze', hostClip: 'open', say: 'A look at what lies beyond.' },
     },
     // A green sweater when the weather turns, his t-shirt otherwise. In the tent only his boots show.
     outfit: { suffix: 'Sweater', weather: ['rain', 'storm', 'snow', 'fog'], plain: ['sleep'] },
@@ -146,6 +154,7 @@ export type GardenObject = Readonly<{
   href: Href;
   home: UV | FeatureId;
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
+  meets?: Readonly<Partial<Record<ObjectId, Meeting>>>;
   outfit?: Outfit;
   was?: readonly string[];
 }>;
@@ -212,6 +221,13 @@ export function compileScene(objs: readonly GardenObject[]): Scene {
     }
   }
   for (const o of objs) {
+    for (const [host, rule] of Object.entries(o.meets ?? {})) {
+      const h = byId.get(host as ObjectId);
+      if (!h) problems.push(`object ${o.id}: meets unknown object ${host}`);
+      // a host stands on the ground or on a feature, so where a guest is never depends on a chain of objects
+      else if (h.meets) problems.push(`object ${o.id}: meets ${host}, which meets others itself`);
+      if (rule?.clip === 'idle' || rule?.hostClip === 'idle') problems.push(`object ${o.id}: meeting clip cannot be idle`);
+    }
     for (const alias of o.was ?? []) {
       if (byId.has(alias as ObjectId) || aliases.has(alias)) problems.push(`object ${o.id}: alias ${alias} is already taken`);
       aliases.set(alias, o.id);

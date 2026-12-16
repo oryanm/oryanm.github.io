@@ -434,6 +434,8 @@ const clip=(draw,ms,sweater=false,frames=4)=>({frames,ms,loop:true,draw:i=>draw(
 export const man={w,h,pivot,clips:{
   idle:clip(idle,340), sit:clip(sitting,420), warm:clip(warming,700,false,2), nap:clip(napping,480),
   idleSweater:clip(idle,340,true), sitSweater:clip(sitting,420,true),
+  // In the hull of all his poses he would cover the doorway, and take the door's clicks.
+  gaze:{...clip(gazing,900,false,2),ownHull:true}, gazeSweater:{...clip(gazing,900,true,2),ownHull:true},
   warmSweater:clip(warming,700,true,2), napSweater:clip(napping,480,true), sleep:clip(sleeping,520),
 }};
 
@@ -594,6 +596,31 @@ function warming(frame,sweater){
       img.d.copyWithin(start,start-w*4,start-w*4+13*4);
     }
   }
+  return img;
+}
+
+// Looking out through the open door, his back to us as by the fire. The sunset beyond lights the side the flames did.
+// The near arm hangs at his side, where the fire pose holds its hands up.
+function gazing(frame,sweater){
+  const img=repaint('warm',1,sweater,(ink)=>{
+    warmLower(ink);
+    warmHead(ink);
+    back(ink,sweater);
+  });
+  for(let y=53;y<72;y++)for(let x=56;x<72;x++)img.d[(y*w+x)*4+3]=0;
+  // A breath lifts him a pixel from the belt up.
+  if(frame===1)for(let y=34;y<75;y++)img.d.copyWithin(y*w*4,(y+1)*w*4,(y+2)*w*4);
+  const y=55-frame;
+  paint(img,68,y+10,sweater?wool:face,sweater?[
+    '143321.','143321.','143321.','143221.','143221.','143221.','143221.','143221.','133221.','134421.','122211.',
+  ]:[
+    'a54332.','a65432.','a76432.','a76432.','a76432.','a76432.','a75432.','a65432.','a65432.','a65332.','a65332.',
+  ]);
+  paint(img,68,y+21,face,['a66432.','a776432','a766432','a765432','.a65432','.a5432.','..aaa..']);
+  paint(img,67,y,sweater?wool:cotton,[
+    '....14432.','..1454332.','.14543322.','.15443322.','145443321.','145433321.',
+    ...(sweater?['.14433221.','.14433221.','.1433221..','.1433221..','.143321...']:['144433221.','144333221.','143332221.','133322211.','111111110.']),
+  ]);
   return img;
 }
 

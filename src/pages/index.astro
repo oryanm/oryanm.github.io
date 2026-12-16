@@ -2,10 +2,10 @@
 import Base from '../layouts/Base.astro';
 import Ground from '../renderers/pixel/Ground.astro';
 import Woods from '../renderers/pixel/Woods.astro';
-import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../garden';
+import { scene, worldVars, transitionName, prePaintScript, homeOf, standsAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../garden';
 import '../garden/projection.css';
 import '../renderers/pixel/pixel.css';
-import { art, extras, clipStyle, isFlat, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
+import { art, extras, clipStyle, isFlat, keyStops, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
 import { PARTICLES } from '../renderers/pixel/particles';
 import { backdrop, bleed, parts } from '../renderers/pixel/art.generated';
 
@@ -59,7 +59,7 @@ const trees = rimTrees();
 const starts = new Map(
   scene.objects.map((o) => {
     const home = homeOf(o);
-    return [o.id, { at: placementAt(scene, home), clip: restingClip(o.id, home.kind === 'docked' ? home.feature : undefined) }];
+    return [o.id, { at: standsAt(scene, home), clip: restingClip(o.id, home.kind === 'docked' ? home.feature : undefined) }];
   }),
 );
 
@@ -76,6 +76,11 @@ const ornaments: { sprite: keyof typeof extras; at: { u: number; v: number } }[]
 ];
 const treeHouseWindow = { at: scene.features.treeHouse.dock, lift: 100, radius: 1, color: '#ffc46b', flicker: false };
 const keyHelp = scene.featureIds.map((f, i) => `${i + 1} ${scene.features[f].label}`).join(', ');
+// The keys that only some objects have, for the objects they meet.
+const meetingHelp = scene.objects.flatMap((o) => {
+  const stops = keyStops(o.id).flatMap((s, i) => (typeof s === 'string' ? [] : [`${i + 1} ${scene.byId.get(s.object)!.label}`]));
+  return stops.length ? [{ id: o.id, text: `Or press ${stops.join(', ')}.` }] : [];
+});
 // Hides the stage until mount.ts shows it. The class comes from this script, so the garden still paints with JS off.
 // If mount never runs, the stage shows a turn after `load`. A picture that stalls can hold `load` back indefinitely, so
 // the stage shows after 10 s whatever is still on the way.
@@ -130,7 +135,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
           const start = starts.get(o.id)!;
           return (
             <a class="piece object" data-object={o.id} data-sprite={o.sprite} data-label={o.label} href={o.href} aria-label={o.label}
-               aria-describedby="garden-keys" draggable="false"
+               aria-describedby={['garden-keys', ...(o.meets ? [`garden-keys-${o.id}`] : [])].join(' ')} draggable="false"
                style={pieceStyle(a, start.at, `view-transition-name:${transitionName(o.id)}`)}>
               <span class="spr" style={clipStyle(a, start.clip, phase(i, 9))}></span>
               <span class="hit" style={`clip-path:${a.hull}`}></span>
@@ -164,6 +169,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
   <p class="toast" data-toast aria-hidden="true"></p>
   <p class="sr-only" aria-live="polite" data-announce></p>
   <p class="sr-only" id="garden-keys">Drag to move. With the keyboard, press {keyHelp}, or 0 to send it home.</p>
+  {meetingHelp.map((m) => <p class="sr-only" id={`garden-keys-${m.id}`}>{m.text}</p>)}
 </Base>
 
 <script>

@@ -30,7 +30,7 @@ Builds the site and screenshots one page of it in a state you name.
   --size <width>x<height>                 window size in px, default 1920x1080
   --scheme light|dark                     colour scheme, default light
   --path <path>                           page to shoot, default /
-  --place <object>=<feature or u,v>       where an object stands; repeat it for more
+  --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
 
 Example: pnpm shot --time night --weather snow --size 390x844 --place about=hammock --place stalker=4,21`;
@@ -78,20 +78,21 @@ for (const flag of ['time', 'weather']) if (inPath.has(flag)) fail(`--path ${o.p
 const objectIds: readonly string[] = scene.objects.map((ob) => ob.id);
 const featureIds: readonly string[] = scene.featureIds;
 const places = o.place.map((p): { id: ObjectId; placement: Placement } => {
-  const [, id, to] = /^([\w-]+)=(.+)$/.exec(p) ?? fail(`--place ${p} is not <object>=<feature or u,v>`);
+  const [, id, to] = /^([\w-]+)=(.+)$/.exec(p) ?? fail(`--place ${p} is not <object>=<feature, object or u,v>`);
   if (!objectIds.includes(id!)) fail(`--place ${p}: no object ${id}. Objects: ${objectIds.join(', ')}`);
   if (to!.includes(',')) {
     const uv = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(to!) ?? fail(`--place ${p}: ${to} is not two numbers u,v`);
     return { id: id as ObjectId, placement: { kind: 'ground', at: { u: Number(uv[1]), v: Number(uv[2]) } } };
   }
-  if (!featureIds.includes(to!)) fail(`--place ${p}: no feature ${to}. Features: ${featureIds.join(', ')}`);
+  if (objectIds.includes(to!)) return { id: id as ObjectId, placement: { kind: 'with', object: to as ObjectId } };
+  if (!featureIds.includes(to!)) fail(`--place ${p}: no feature or object ${to}. Features: ${featureIds.join(', ')}. Objects: ${objectIds.join(', ')}`);
   return { id: id as ObjectId, placement: { kind: 'docked', feature: to as FeatureId } };
 });
 // What the garden itself makes of the placements when the page loads: one it would not keep is left out.
 const saved = new Map(places.map(({ id, placement }) => [KEY + id, JSON.stringify(placement)]));
 const kept = readStoredPositions(scene, { getItem: (k) => saved.get(k) ?? null });
 for (const { id, placement } of places)
-  if (!kept[id]) fail(`--place ${id}=${placement.kind === 'docked' ? `${placement.feature}: ${id} does not dock on ${placement.feature}` : `${placement.at.u},${placement.at.v}: that is not open ground`}, so the garden would ignore it`);
+  if (!kept[id]) fail(`--place ${id}=${placement.kind === 'docked' ? `${placement.feature}: ${id} does not dock on ${placement.feature}` : placement.kind === 'with' ? `${placement.object}: ${id} does not meet ${placement.object}` : `${placement.at.u},${placement.at.v}: that is not open ground`}, so the garden would ignore it`);
 const out = resolve(o.out ?? `screenshots/${o.time.replace(':', '')}-${o.weather}-${o.size}.png`);
 
 const site = await serve();

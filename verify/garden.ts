@@ -23,6 +23,7 @@ const NAVIGATION_GRACE_MS = 900;
 
 export const ground = (at: UV): Placement => ({ kind: 'ground', at });
 export const docked = (feature: FeatureId): Placement => ({ kind: 'docked', feature });
+export const withHost = (object: ObjectId): Placement => ({ kind: 'with', object });
 
 export async function onPage(page: Page, at: UV) {
   const box = (await page.locator('[data-garden]').boundingBox())!;
@@ -41,7 +42,8 @@ export async function above(page: Page, id: ObjectId, lift: number) {
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
-export const manImg = (page: Page) => page.locator('a[data-object="about"] .spr').evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
+export const imgOf = (page: Page, id: ObjectId) => page.locator(`a[data-object="${id}"] .spr`).evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
+export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
