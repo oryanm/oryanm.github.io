@@ -52,10 +52,10 @@ function look(env: Environment) {
 
 export function mountPixelGarden(root: HTMLElement): () => void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const anchors = new Map<ObjectId, HTMLAnchorElement>();
+  const pieces = new Map<ObjectId, HTMLElement>();
   const lamps = new Map<ObjectId, HTMLElement[]>();
   for (const o of scene.objects) {
-    anchors.set(o.id, root.querySelector<HTMLAnchorElement>(`a[data-object="${o.id}"]`)!);
+    pieces.set(o.id, root.querySelector<HTMLElement>(`.object[data-object="${o.id}"]`)!);
     lamps.set(o.id, [...root.querySelectorAll<HTMLElement>(`.lamp[data-object="${o.id}"]`)]);
   }
   const announce = document.querySelector<HTMLElement>('[data-announce]');
@@ -132,7 +132,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     if (outcome) startOutcome(outcome);
     const now = performance.now();
     for (const o of scene.objects) {
-      const el = anchors.get(o.id)!;
+      const el = pieces.get(o.id)!;
       const fx = effects.get(o.id);
       const live = fx && fx.until > now ? fx : undefined;
       const at = live?.at ?? whereIs(scene, s, o.id);
@@ -182,7 +182,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     effects.set(o.object, { clip: o.clip, at, until: performance.now() + ms });
     later(ms + 20, () => {
       effects.delete(o.object);
-      const moving = [anchors.get(o.object)!, ...lampsOf(o.object)];
+      const moving = [pieces.get(o.object)!, ...lampsOf(o.object)];
       const followed = at && inWindow(o.object);
       for (const m of moving) m.classList.add('returning');
       render(snapshot);
@@ -194,13 +194,13 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   }
 
   function inWindow(id: ObjectId) {
-    const r = anchors.get(id)!.getBoundingClientRect();
+    const r = pieces.get(id)!.getBoundingClientRect();
     return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
   }
 
   // Scrolls the whole of an object with the keyboard's focus into the window. The browser leaves one that is partly in.
   function follow(id: ObjectId) {
-    const a = anchors.get(id)!;
+    const a = pieces.get(id)!;
     if (a.matches(':focus-visible')) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
@@ -281,7 +281,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     }
   });
 
-  // Pointer: a press under 6 px is a click (the link navigates); past that it is a drag.
+  // Pointer: a press under 6 px is a click (only links navigate); past that it is a drag.
   type Press = { id: ObjectId; pointer: number; x: number; y: number; grab: { x: number; y: number }; dragging: boolean };
   let press: Press | undefined;
   let swallowClick = false;
@@ -299,7 +299,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   // A bench draws as several slices, so a feature may have more than one element.
   const highlight = (id: ObjectId, at?: UV) => {
     const t = at && targetAt(scene, snapshot.layout, id, at);
-    const next = t && (t.kind === 'object' ? `a[data-object="${t.id}"]` : `[data-feature="${t.id}"]`);
+    const next = t && (t.kind === 'object' ? `.object[data-object="${t.id}"]` : `[data-feature="${t.id}"]`);
     if (next === target) return;
     root.querySelectorAll('.target').forEach((el) => el.classList.remove('target'));
     if (next) root.querySelectorAll(next).forEach((el) => el.classList.add('target'));
@@ -308,7 +308,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
 
   const onDown = (e: PointerEvent) => {
     if (e.button !== 0) return;
-    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-object]');
+    const a = (e.target as Element).closest<HTMLElement>('.object[data-object]');
     if (!a) return;
     const id = a.dataset.object as ObjectId;
     const foot = toScreen(whereIs(scene, snapshot, id));
@@ -322,7 +322,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
       if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) return;
       press.dragging = true;
       effects.delete(press.id);
-      anchors.get(press.id)!.classList.add('dragging');
+      pieces.get(press.id)!.classList.add('dragging');
       session.send({ type: 'begin', object: press.id });
     }
     const at = footAt(press, e.clientX, e.clientY);
@@ -336,7 +336,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     press = undefined;
     if (!p.dragging) return;
     swallowClick = true;
-    anchors.get(p.id)!.classList.remove('dragging');
+    pieces.get(p.id)!.classList.remove('dragging');
     highlight(p.id);
     lastDrop = footAt(p, e.clientX, e.clientY);
     if (env) session.send({ type: 'finish', at: lastDrop, env });
@@ -346,7 +346,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   const onCancel = (e: PointerEvent) => {
     if (!press || e.pointerId !== press.pointer) return;
     if (press.dragging) {
-      anchors.get(press.id)!.classList.remove('dragging');
+      pieces.get(press.id)!.classList.remove('dragging');
       session.send({ type: 'cancel' });
     }
     highlight(press.id);
@@ -358,7 +358,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     e.preventDefault();
   };
   const onKey = (e: KeyboardEvent) => {
-    const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-object]');
+    const a = (e.target as Element).closest?.<HTMLElement>('.object[data-object]');
     if (!a || !env) return;
     const id = a.dataset.object as ObjectId;
     const to = /^[1-9]$/.test(e.key) ? keyStops(id)[Number(e.key) - 1] : undefined;
@@ -368,7 +368,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     follow(id);
   };
   const onFocus = (e: FocusEvent) => {
-    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-object]');
+    const a = (e.target as Element).closest<HTMLElement>('.object[data-object]');
     if (a) follow(a.dataset.object as ObjectId);
   };
   const onDragStart = (e: DragEvent) => e.preventDefault();

@@ -4,10 +4,11 @@ import { homeOf, standsAt } from './session';
 import { isLegal } from './space';
 
 describe('registry', () => {
-  it('has the nine objects and eight features', () => {
+  it('has the ten objects and eight features', () => {
     expect(scene.objects.map((o) => o.id).sort()).toEqual(
-      ['about', 'blogs', 'darcula-forest', 'gql-tools', 'hermes', 'links', 'pihole', 'stalker', 'virtues'].sort(),
+      ['about', 'blogs', 'darcula-forest', 'frog', 'gql-tools', 'hermes', 'links', 'pihole', 'stalker', 'virtues'].sort(),
     );
+    expect(scene.objects.filter((o) => o.href === null).map((o) => o.id)).toEqual(['frog']);
     expect(Object.keys(scene.features).sort()).toEqual(['benchLeft', 'benchRight', 'bonfire', 'hammock', 'pond', 'tent', 'treeHouse', 'well'].sort());
   });
 

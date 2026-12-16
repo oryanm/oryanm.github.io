@@ -56,7 +56,7 @@ export const footOfEach = (page: Page, ids: ObjectId[]) =>
     (ids) =>
       Object.fromEntries(
         ids.flatMap((id) => {
-          const a = document.querySelector<HTMLElement>(`a[data-object="${id}"]`);
+          const a = document.querySelector<HTMLElement>(`.object[data-object="${id}"]`);
           return a ? [[id, { u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }]] : [];
         }),
       ) as Partial<Record<ObjectId, UV>>,

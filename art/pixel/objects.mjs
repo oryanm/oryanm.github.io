@@ -9,6 +9,7 @@ import { sapling } from './olives.mjs';
 import { withSling } from './hammock.mjs';
 import { automaton } from './hermes.mjs';
 import { radio } from './radio.mjs';
+import { toad } from './toad.mjs';
 
 const clip = (n, ms, draw, loop) => ({ frames: n, ms, loop, draw: (i) => draw(i, n) });
 
@@ -30,6 +31,7 @@ export const objects = {
   antikythera,
   // by the fire and at the door he stands beside his pivot, and the warm and gaze strips are drawn there
   man: dressedMan(),
+  toad,
 };
 
 // The man's poses from art/pixel/man.mjs. The standing, seated and tent clips go in as drawn, the standing one with its

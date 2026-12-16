@@ -310,6 +310,32 @@ export const art: ArtSet = {
       }
     }
   },
+  "toad": {
+    "frame": {
+      "w": 54,
+      "h": 40
+    },
+    "pivot": {
+      "x": 26,
+      "y": 24
+    },
+    "hull": "polygon(35px 2px, 35px 4px, 20px 4px, 20px 6px, 16px 6px, 16px 8px, 14px 8px, 14px 10px, 12px 10px, 12px 12px, 10px 12px, 10px 14px, 8px 14px, 8px 16px, 7px 16px, 7px 18px, 6px 18px, 6px 20px, 5px 20px, 5px 22px, 6px 22px, 6px 24px, 7px 24px, 7px 28px, 16px 28px, 16px 30px, 18px 30px, 18px 32px, 17px 32px, 17px 34px, 27px 34px, 27px 32px, 29px 32px, 29px 30px, 45px 30px, 45px 28px, 49px 28px, 49px 26px, 50px 26px, 50px 24px, 46px 24px, 46px 22px, 45px 22px, 45px 18px, 44px 18px, 44px 16px, 43px 16px, 43px 6px, 41px 6px, 41px 4px, 39px 4px, 39px 2px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/toad-idle.webp?v=f8ea5865",
+        "frames": 1,
+        "frameMs": 1000,
+        "loop": true
+      },
+      "swim": {
+        "url": "/art/pixel/toad-swim.webp?v=2e2a770d",
+        "frames": 1,
+        "frameMs": 1000,
+        "loop": true,
+        "hull": "polygon(26px 4px, 26px 6px, 10px 6px, 10px 8px, 7px 8px, 7px 10px, 5px 10px, 5px 12px, 3px 12px, 3px 14px, 2px 14px, 2px 18px, 0px 18px, 0px 20px, 2px 20px, 2px 22px, 11px 22px, 11px 24px, 31px 24px, 31px 22px, 40px 22px, 40px 20px, 42px 20px, 42px 18px, 40px 18px, 40px 16px, 35px 16px, 35px 14px, 34px 14px, 34px 12px, 35px 12px, 35px 8px, 34px 8px, 34px 6px, 32px 6px, 32px 4px)"
+      }
+    }
+  },
   "pond": {
     "frame": {
       "w": 168,

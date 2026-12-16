@@ -482,7 +482,7 @@ describe('pre-paint', () => {
     expect(readStoredPositions(scene, storageHub(stored).tab().storage!)).toEqual({ hermes: { u: 6, v: 3 }, about: scene.features.hammock.dock });
   });
 
-  it('the inline script applies stored positions to [data-object] anchors', () => {
+  it('the inline script applies stored positions to [data-object] elements', () => {
     const styles = new Map<string, Map<string, string>>();
     const fakeDocument = {
       querySelectorAll: (sel: string) => {

@@ -38,7 +38,7 @@ async function swipe(page: Page, dx: number, dy: number) {
       const [left, right] = [edge + Math.max(0, -dx), innerWidth - edge - Math.max(0, dx)];
       const [top, bottom] = [edge + Math.max(0, -dy), innerHeight - edge - Math.max(0, dy)];
       const free = [];
-      for (let y = top; y <= bottom; y += 10) for (let x = left; x <= right; x += 10) if (!document.elementFromPoint(x, y)?.closest('a')) free.push({ x, y });
+      for (let y = top; y <= bottom; y += 10) for (let x = left; x <= right; x += 10) if (!document.elementFromPoint(x, y)?.closest('.object')) free.push({ x, y });
       const off = (p: { x: number; y: number }) => Math.hypot(p.x - innerWidth / 2, p.y - innerHeight / 2);
       return free.sort((a, b) => off(a) - off(b))[0];
     },
@@ -67,12 +67,12 @@ for (const js of [true, false]) {
       expect(way, `how far each swipe moved the scene: ${JSON.stringify(moved)}`).toEqual({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
     });
 
-    test('every link comes under the finger by swiping', async ({ page }) => {
+    test('every object comes under the finger by swiping', async ({ page }) => {
       const missed: string[] = [];
       for (const { id } of scene.objects) {
-        const link = page.locator(`a[data-object="${id}"]`);
+        const piece = page.locator(`.object[data-object="${id}"]`);
         const toMiddle = async () => {
-          const box = (await link.boundingBox())!;
+          const box = (await piece.boundingBox())!;
           return { x: PHONE.width / 2 - (box.x + box.width / 2), y: PHONE.height / 2 - (box.y + box.height / 2) };
         };
         const step = (d: number) => Math.max(-SWIPE_PX, Math.min(SWIPE_PX, d));
@@ -82,14 +82,14 @@ for (const js of [true, false]) {
           if (!moved.x && !moved.y) break;
           d = await toMiddle();
         }
-        const touched = await link.evaluate((a) => {
+        const touched = await piece.evaluate((a) => {
           const r = a.getBoundingClientRect();
-          for (let y = r.top; y < r.bottom; y += 4) for (let x = r.left; x < r.right; x += 4) if (document.elementFromPoint(x, y)?.closest('a') === a) return true;
+          for (let y = r.top; y < r.bottom; y += 4) for (let x = r.left; x < r.right; x += 4) if (document.elementFromPoint(x, y)?.closest('.object') === a) return true;
           return false;
         });
         if (!touched) missed.push(`${id}, ${Math.round(-d.x)}, ${Math.round(-d.y)} px from the middle`);
       }
-      expect(missed, 'links no finger can touch').toEqual([]);
+      expect(missed, 'objects no finger can touch').toEqual([]);
     });
   });
 }
@@ -150,10 +150,10 @@ test('what is in the middle of the window stays there when the window changes si
 const key = (feature: FeatureId) => String(scene.featureIds.indexOf(feature) + 1);
 
 async function tabTo(page: Page, id: ObjectId) {
-  const link = page.locator(`a[data-object="${id}"]`);
-  for (let i = 0; i <= scene.objects.length && !(await link.evaluate((a) => a === document.activeElement)); i++) await page.keyboard.press('Tab');
-  await expect(link).toBeFocused();
-  return link;
+  const piece = page.locator(`.object[data-object="${id}"]`);
+  for (let i = 0; i <= scene.objects.length && !(await piece.evaluate((a) => a === document.activeElement)); i++) await page.keyboard.press('Tab');
+  await expect(piece).toBeFocused();
+  return piece;
 }
 
 // Presses with no pause between them join into one scroll.
@@ -184,10 +184,15 @@ test('the window follows an object that the keyboard moves, there and back, and 
 
 test('an object that goes home once the visitor has scrolled away does not pull the window back', async ({ page }) => {
   await open(page, { time: 'day', weather: 'clear' });
-  await tabTo(page, 'gql-tools');
+  const mechanism = await tabTo(page, 'gql-tools');
   const home = await footOf(page, 'gql-tools');
   await page.keyboard.press(key('pond'));
-  await arrow(page, 'ArrowLeft');
+  await expect(mechanism).toBeInViewport({ ratio: 0.9 });
+  // Scroll away in one gesture before the mechanism starts its trip home.
+  await page.mouse.move(PHONE.width / 2, PHONE.height / 2);
+  await page.mouse.wheel(-2 * PHONE.width, 0);
+  await expect(mechanism).not.toBeInViewport();
+  expect(await footOf(page, 'gql-tools')).not.toEqual(home);
   const before = await sceneAt(page);
   await expect.poll(() => footOf(page, 'gql-tools'), 'the mechanism goes home').toEqual(home);
   await still(page);
@@ -201,7 +206,7 @@ test.describe('on a phone held sideways', () => {
   test('the label of each object that Tab reaches, or that a key moves, shows whole', async ({ page }) => {
     // How far the label reaches past the window's edges or under the weather line, in px.
     const cut = (id: ObjectId) =>
-      page.locator(`a[data-object="${id}"]`).evaluate((a) => {
+      page.locator(`.object[data-object="${id}"]`).evaluate((a) => {
         const s = getComputedStyle(a, '::after');
         const px = (...of: string[]) => of.reduce((n, k) => n + parseFloat(s.getPropertyValue(k)), 0);
         const r = a.getBoundingClientRect();

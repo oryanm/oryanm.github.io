@@ -221,7 +221,7 @@ export function readStoredPositions(scene: Scene, storage: Pick<Storage, 'getIte
   return Object.fromEntries(Object.entries(stored).map(([id, s]) => [id, s.at]));
 }
 
-// An inline <script> body that applies saved positions to [data-object] anchors before first paint.
+// An inline <script> body that applies saved positions to [data-object] elements before first paint.
 // Place it after the garden markup: <script is:inline set:html={prePaintScript(scene)} />
 export function prePaintScript(scene: Scene): string {
   return `(function(){try{var s=(${readStored.toString()})(${JSON.stringify(storedTable(scene))},localStorage,${inPolygon.toString()});for(var id in s){var at=s[id].at;document.querySelectorAll('[data-object="'+id+'"]').forEach(function(el){el.style.setProperty('--u',String(at.u));el.style.setProperty('--v',String(at.v));});}}catch(e){}})();`;

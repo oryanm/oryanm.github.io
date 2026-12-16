@@ -133,13 +133,15 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
         {scene.objects.map((o, i) => {
           const a = art[o.sprite];
           const start = starts.get(o.id)!;
+          const Piece = o.href ? 'a' : 'div';
           return (
-            <a class="piece object" data-object={o.id} data-sprite={o.sprite} data-label={o.label} href={o.href} aria-label={o.label}
+            <Piece class="piece object" data-object={o.id} data-sprite={o.sprite} data-label={o.label} aria-label={o.label}
+               {...(o.href ? { href: o.href } : { role: 'img', tabindex: 0 })}
                aria-describedby={['garden-keys', ...(o.meets ? [`garden-keys-${o.id}`] : [])].join(' ')} draggable="false"
                style={pieceStyle(a, start.at, `view-transition-name:${transitionName(o.id)}`)}>
               <span class="spr" style={clipStyle(a, start.clip, phase(i, 9))}></span>
               <span class="hit" style={`clip-path:${a.hull}`}></span>
-            </a>
+            </Piece>
           );
         })}
 
