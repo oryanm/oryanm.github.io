@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const SMALL = { width: 800, height: 600 };
-const LARGE = { width: 1920, height: 1080 };
+const LARGE = { width: 3840, height: 2160 };
 // The opening is a 400 ms dissolve on the page clock. f2ecfd5's was a 700 ms CSS transition, in real time.
 const OPENING_PAGE_MS = 1000;
 const OPENING_REAL_MS = 2000;

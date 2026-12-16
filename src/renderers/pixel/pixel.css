@@ -14,6 +14,56 @@ body {
   container-type: size;
 }
 
+.pan {
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  animation: start-centred 100ms;
+}
+
+.pan::-webkit-scrollbar {
+  display: none;
+}
+
+/* Nothing scrolls sideways at this width, so a trackpad swipe still goes back a page. */
+@container (width >= 1600px) {
+  .pan {
+    overscroll-behavior-x: auto;
+  }
+}
+
+/* What .pan scrolls over: the window, or at least the world at scale 1 less the outer forest that --crop lets a window
+   cut off, up to 1/6 of it. The least size is even, so the world's centre lands on a whole pixel. `clip`, since `hidden`
+   would make the field the scroller its middle snaps to. */
+.field {
+  --crop: 1.2;
+  position: relative;
+  overflow: clip;
+  height: 100%;
+  min-width: round(up, var(--world-w) * 1px / var(--crop), 2px);
+  min-height: round(up, var(--world-h) * 1px / var(--crop), 2px);
+}
+
+/* The page opens on this dot: .pan snaps to it until start-centred ends, then scrolls freely. Chrome ignores an empty
+   dot, and snaps along an axis only if the dot starts in view on the other one, so it needs scroll-initial-target too. */
+.field::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 1px);
+  top: calc(50% - 1px);
+  width: 2px;
+  height: 2px;
+  scroll-snap-align: center;
+  scroll-initial-target: nearest;
+}
+
+@keyframes start-centred {
+  from, to {
+    scroll-snap-type: both mandatory;
+  }
+}
+
 .garden-hold .stage {
   opacity: 0;
 }
@@ -27,10 +77,10 @@ body {
   pointer-events: none;
 }
 
-/* The world is centred on the stage. The wood's tiles run past every window edge; the ground overhangs the box by
+/* The world is centred on the field. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers. */
 .pixel-garden {
-  --scale: 0.5;
+  --scale: 1;
   --backdrop: #1a232b;
   position: absolute;
   left: 50%;
@@ -42,19 +92,15 @@ body {
   box-shadow: 0 0 0 4000px var(--backdrop);
 }
 
-/* --crop lets the outer forest be cropped, up to 1/6 of the world, rather than drop a whole scale step. tan(atan2())
-   turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is added before
-   rounding down. A browser that skips this block keeps --scale at 0.5, so the whole world shows, small on a desktop and
-   as on a modern phone. Only a browser with round() and no container units gets here with a working garden, since the
-   pieces below need round() to be placed at all. */
+/* tan(atan2()) turns two lengths into their ratio. In WebKit it lands just under an exact whole ratio, so 0.0001 is
+   added before rounding down. A browser that skips this block keeps --scale at 1. */
 @supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
   .pixel-garden {
-    --crop: 1.2;
     --fit: min(
       tan(atan2(100cqw * var(--crop), var(--world-w) * 1px)),
       tan(atan2(100cqh * var(--crop), var(--world-h) * 1px))
     );
-    --scale: max(0.5, round(down, var(--fit) + 0.0001, 1));
+    --scale: max(1, round(down, var(--fit) + 0.0001, 1));
   }
 }
 
@@ -166,11 +212,10 @@ body {
 }
 
 /* Where the ground's box covers the whole stage the tile is all cut away, so it isn't downloaded. A query can't read
-   --scale, so each line is the stage sizes that one scale covers, at 0.5, 1 and 2: from the least that --fit gives that
-   scale, up to the box's size at it. A size no line names loads the tile. */
+   --scale, so each line is the stage sizes that one scale covers, at 1 and 2: from the least that gives that scale, up to
+   the box's size at it. A size no line names loads the tile. */
 @supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
-  @container ((width <= 1760px) and (height <= 925px))
-    or ((1600px <= width <= 3520px) and (942px <= height <= 1850px))
+  @container ((width <= 3520px) and (height <= 1850px))
     or ((3200px <= width <= 7040px) and (1884px <= height <= 3700px)) {
     .pixel-garden .wood-trees {
       display: none;
@@ -207,6 +252,7 @@ body {
 
 /* Objects: the anchor is unclipped (focus ring), the hit layer is clipped to the alpha hull. */
 .pixel-garden a.piece {
+  scroll-margin: 80px 40px 40px; /* room for its label, and for the HUD above that */
   -webkit-user-drag: none;
   user-select: none;
   touch-action: none;
@@ -411,6 +457,7 @@ body {
   box-shadow: 0 0 0 2px #1d1a24, 3px 3px 0 2px #1d1a24;
   padding: 4px 10px;
   margin: 0;
+  pointer-events: none;
 }
 
 .hud {

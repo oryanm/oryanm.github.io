@@ -16,6 +16,7 @@ import {
   type UV,
 } from '../../garden';
 import { dissolve } from './dissolve';
+import { keepMiddle } from './pan';
 import { art, clipStyle, restingClip, shine, sortAhead } from './markup';
 import { startParticles } from './particles';
 
@@ -186,12 +187,25 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     later(ms + 20, () => {
       effects.delete(o.object);
       const moving = [anchors.get(o.object)!, ...lampsOf(o.object)];
+      const followed = at && inWindow(o.object);
       for (const m of moving) m.classList.add('returning');
       render(snapshot);
       later(500, () => {
         for (const m of moving) m.classList.remove('returning');
+        if (followed) follow(o.object);
       });
     });
+  }
+
+  function inWindow(id: ObjectId) {
+    const r = anchors.get(id)!.getBoundingClientRect();
+    return r.right > 0 && r.bottom > 0 && r.left < innerWidth && r.top < innerHeight;
+  }
+
+  // Scrolls the whole of an object with the keyboard's focus into the window. The browser leaves one that is partly in.
+  function follow(id: ObjectId) {
+    const a = anchors.get(id)!;
+    if (a.matches(':focus-visible')) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   const isReturn = (o: Outcome) => {
@@ -350,9 +364,15 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[data-object]');
     if (!a || !env) return;
     const id = a.dataset.object as ObjectId;
+    const f = /^[1-9]$/.test(e.key) && scene.featureIds[Number(e.key) - 1];
     if (e.key === '0') session.send({ type: 'reset', object: id });
-    const f = scene.featureIds[Number(e.key) - 1];
-    if (f && /^[1-9]$/.test(e.key)) session.send({ type: 'arrange', object: id, to: f, env });
+    else if (f) session.send({ type: 'arrange', object: id, to: f, env });
+    else return;
+    follow(id);
+  };
+  const onFocus = (e: FocusEvent) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-object]');
+    if (a) follow(a.dataset.object as ObjectId);
   };
   const onDragStart = (e: DragEvent) => e.preventDefault();
   const onVisible = () => {
@@ -365,10 +385,13 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   root.addEventListener('pointercancel', onCancel);
   root.addEventListener('click', onClick, true);
   root.addEventListener('keydown', onKey);
+  root.addEventListener('focusin', onFocus);
   root.addEventListener('dragstart', onDragStart);
   document.addEventListener('visibilitychange', onVisible);
+  const stopPan = keepMiddle(root.closest<HTMLElement>('.pan')!);
 
   return () => {
+    stopPan();
     stopEnv();
     session.dispose();
     particles.stop();
@@ -381,6 +404,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     root.removeEventListener('pointercancel', onCancel);
     root.removeEventListener('click', onClick, true);
     root.removeEventListener('keydown', onKey);
+    root.removeEventListener('focusin', onFocus);
     root.removeEventListener('dragstart', onDragStart);
     document.removeEventListener('visibilitychange', onVisible);
   };

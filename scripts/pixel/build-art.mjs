@@ -105,7 +105,7 @@ const backdrop = {
 };
 
 // The ground's layers, each picture saved under ground/. A layer's pieces are packed onto sheets of at most SHEET px a
-// side, each GAP px from the next and on even px, so the half-scale page never blends one into its neighbour.
+// side, each GAP px from the next and on even px, so a browser at 50% zoom never blends one into its neighbour.
 const SHEET = 512;
 const GAP = 2;
 async function groundSheets(name, pieces) {

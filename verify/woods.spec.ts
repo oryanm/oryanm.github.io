@@ -53,7 +53,7 @@ function blendedOnTop(stamps: Stamp[], { w, h }: Picture) {
 }
 
 // Sizes on either side of the edges of the CSS ranges that leave the tile out.
-for (const [width, height] of [[390, 844], [1760, 925], [1761, 925], [820, 1180], [1920, 941], [1920, 942], [3520, 1850], [3521, 1850], [3840, 2160]] as const)
+for (const [width, height] of [[390, 844], [3520, 1850], [3521, 1850], [3520, 1851], [3199, 1884], [3200, 1883], [3200, 1884], [3840, 2160]] as const)
   test(`at ${width}×${height} the repeating tile of trees loads only if the window shows past the woods' box`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const asked: string[] = [];
@@ -65,9 +65,8 @@ for (const [width, height] of [[390, 844], [1760, 925], [1761, 925], [820, 1180]
     expect(asked.includes(backdrop.woodTrees.split('?')[0]!), `the tile is asked for at scale ${scale}`).toBe(past);
   });
 
-// A tablet held upright shows the top and bottom of the woods' box, where the repeating tile takes over.
 test.describe('in a window taller than the box', () => {
-  test.use({ viewport: { width: 820, height: 1180 } });
+  test.use({ viewport: { width: 820, height: 1950 } });
 
   for (const layer of ['back', 'front'] as const) {
     test(`the ${layer} wood is cut at the edge of its box`, async ({ page }) => {
