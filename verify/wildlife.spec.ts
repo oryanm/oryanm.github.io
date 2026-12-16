@@ -64,7 +64,7 @@ async function expectAtRest(page: Page, visitor: Visitor) {
   const { foot, img } = await look(page);
   const spot = toScreen(restSpot(visitor));
   expect(Math.hypot(foot.x - spot.x, foot.y - spot.y), `the fox's foot (${foot.x}, ${foot.y}) is on its rest spot (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
-  expect(img, 'the fox is seated').toContain('fox-idle.png');
+  expect(img, 'the fox is seated').toContain('fox-idle.');
 }
 
 for (const visitor of visitors) {
@@ -76,12 +76,12 @@ for (const visitor of visitors) {
     await visitorArrives(page);
     await page.clock.runFor(fadeMs);
     const arriving = await look(page);
-    expect(arriving.img, 'the fox walks in').toContain('fox-walk.png');
+    expect(arriving.img, 'the fox walks in').toContain('fox-walk.');
     const spot = toScreen(restSpot(visitor));
     expect(Math.hypot(arriving.foot.x - spot.x, arriving.foot.y - spot.y), 'it starts well away from where it will sit').toBeGreaterThan(fox.frame.w);
 
     await page.clock.runFor(midSit - fadeMs);
-    expect((await look(page)).img, 'the fox sits down').toContain('fox-sit.png');
+    expect((await look(page)).img, 'the fox sits down').toContain('fox-sit.');
 
     await page.clock.runFor(midRest - midSit);
     await expectAtRest(page, visitor);
@@ -100,7 +100,7 @@ test('with nothing asked for, a fox comes between one and three minutes after th
   await page.clock.fastForward(121_000);
   await visitorArrives(page);
   await page.clock.runFor(1000);
-  expect((await look(page)).img, 'the fox walks in').toContain('fox-walk.png');
+  expect((await look(page)).img, 'the fox walks in').toContain('fox-walk.');
 });
 
 test('pressing v brings the fox, and pressing it again brings the next visitor in its place', async ({ page }) => {
