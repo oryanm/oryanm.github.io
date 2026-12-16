@@ -8,6 +8,7 @@ import { bushSmall } from './bush-small.mjs';
 import { crate } from './crate.mjs';
 import { fern } from './fern.mjs';
 import { flowerBush } from './flower-bush.mjs';
+import { fox } from './fox.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
 import { statue, statueLyre, statueOwl } from './statues.mjs';
@@ -256,4 +257,5 @@ export const extras = {
   urn,
   crate,
   basket,
+  fox,
 };
