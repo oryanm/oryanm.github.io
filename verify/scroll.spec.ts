@@ -184,10 +184,15 @@ test('the window follows an object that the keyboard moves, there and back, and 
 
 test('an object that goes home once the visitor has scrolled away does not pull the window back', async ({ page }) => {
   await open(page, { time: 'day', weather: 'clear' });
-  await tabTo(page, 'gql-tools');
+  const mechanism = await tabTo(page, 'gql-tools');
   const home = await footOf(page, 'gql-tools');
   await page.keyboard.press(key('pond'));
-  await arrow(page, 'ArrowLeft');
+  await expect(mechanism).toBeInViewport({ ratio: 0.9 });
+  // Scroll away in one gesture before the mechanism starts its trip home.
+  await page.mouse.move(PHONE.width / 2, PHONE.height / 2);
+  await page.mouse.wheel(-2 * PHONE.width, 0);
+  await expect(mechanism).not.toBeInViewport();
+  expect(await footOf(page, 'gql-tools')).not.toEqual(home);
   const before = await sceneAt(page);
   await expect.poll(() => footOf(page, 'gql-tools'), 'the mechanism goes home').toEqual(home);
   await still(page);
