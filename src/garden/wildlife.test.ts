@@ -16,7 +16,7 @@ const LEAVES = WALK_IN + SIT + STAY + SIT + WALK_OUT;
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
 
-const foxClips = { idle: { frames: 1, frameMs: 1000 }, walk: { frames: 16, frameMs: 60 } };
+const foxClips = { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, sit: { frames: 14, frameMs: 70 } };
 const named = visitors.map((v) => [`${v.species.id}:${v.haunt.id}`, v] as const);
 
 describe('a visit', () => {

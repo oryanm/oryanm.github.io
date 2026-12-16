@@ -6,7 +6,8 @@ export const fox = fromStrips('fox', {
   h: 56,
   pivot: [32, 42],
   clips: {
-    idle: { frames: 1, ms: 1000, loop: true },
+    idle: { frames: 60, ms: 100, loop: true },
     walk: { frames: 16, ms: 60, loop: true },
+    sit: { frames: 14, ms: 70, loop: false },
   },
 });

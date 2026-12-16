@@ -1208,19 +1208,25 @@ export const extras = {
       "x": 32,
       "y": 42
     },
-    "hull": "polygon(27px 6px, 27px 8px, 25px 8px, 25px 14px, 18px 14px, 18px 16px, 17px 16px, 17px 18px, 16px 18px, 16px 24px, 14px 24px, 14px 26px, 13px 26px, 13px 30px, 12px 30px, 12px 34px, 19px 34px, 19px 38px, 18px 38px, 18px 40px, 17px 40px, 17px 42px, 16px 42px, 16px 44px, 15px 44px, 15px 48px, 19px 48px, 19px 50px, 38px 50px, 38px 48px, 42px 48px, 42px 46px, 45px 46px, 45px 44px, 46px 44px, 46px 42px, 47px 42px, 47px 38px, 49px 38px, 49px 32px, 58px 32px, 58px 30px, 60px 30px, 60px 28px, 61px 28px, 61px 26px, 62px 26px, 62px 20px, 59px 20px, 59px 18px, 37px 18px, 37px 14px, 36px 14px, 36px 12px, 35px 12px, 35px 10px, 29px 10px, 29px 8px, 28px 8px, 28px 6px)",
+    "hull": "polygon(19px 10px, 19px 12px, 17px 12px, 17px 14px, 16px 14px, 16px 18px, 15px 18px, 15px 20px, 14px 20px, 14px 22px, 13px 22px, 13px 24px, 12px 24px, 12px 28px, 11px 28px, 11px 32px, 10px 32px, 10px 34px, 11px 34px, 11px 36px, 15px 36px, 15px 38px, 17px 38px, 17px 42px, 16px 42px, 16px 44px, 12px 44px, 12px 50px, 13px 50px, 13px 52px, 16px 52px, 16px 54px, 45px 54px, 45px 56px, 46px 56px, 46px 54px, 48px 54px, 48px 52px, 49px 52px, 49px 48px, 61px 48px, 61px 46px, 60px 46px, 60px 44px, 59px 44px, 59px 42px, 61px 42px, 61px 40px, 63px 40px, 63px 38px, 62px 38px, 62px 36px, 60px 36px, 60px 34px, 59px 34px, 59px 32px, 58px 32px, 58px 30px, 60px 30px, 60px 28px, 61px 28px, 61px 26px, 62px 26px, 62px 20px, 59px 20px, 59px 18px, 32px 18px, 32px 16px, 30px 16px, 30px 14px, 23px 14px, 23px 12px, 22px 12px, 22px 10px)",
     "clips": {
       "idle": {
-        "url": "/art/pixel/fox-idle.webp?v=5fdc0e09",
-        "frames": 1,
-        "frameMs": 1000,
+        "url": "/art/pixel/fox-idle.webp?v=943370a5",
+        "frames": 60,
+        "frameMs": 100,
         "loop": true
       },
       "walk": {
-        "url": "/art/pixel/fox-walk.webp?v=805eadb6",
+        "url": "/art/pixel/fox-walk.webp?v=4f4abe79",
         "frames": 16,
         "frameMs": 60,
         "loop": true
+      },
+      "sit": {
+        "url": "/art/pixel/fox-sit.webp?v=ede223c4",
+        "frames": 14,
+        "frameMs": 70,
+        "loop": false
       }
     }
   }

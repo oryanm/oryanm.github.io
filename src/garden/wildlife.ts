@@ -37,6 +37,7 @@ export const wildlife: readonly Species[] = [
     label: 'fox',
     sprite: 'fox',
     stride: 0.625,
+    settle: 'sit',
     stayMs: TIMING.foxStay,
     haunts: [
       // in past the far end of the left wall, in front of the boulder there, and out under the front trees
