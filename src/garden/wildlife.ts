@@ -6,7 +6,7 @@ import type { UV } from './space';
 const TIMING = {
   first: [60_000, 180_000], // from the page's start to the first visitor
   gap: [120_000, 360_000], // from one visitor's leaving to the next one's arrival
-  foxStay: [20_000, 45_000],
+  foxStay: [20_000, 45_000], // rounded to whole loops of its idle clip
   fade: 900,
 } as const;
 
@@ -26,7 +26,9 @@ export type Species = Readonly<{
   label: string;
   sprite: string;
   stride?: number; // tiles one loop of the walk clip covers; absent for an animal that never walks
-  settle?: string; // the clip that takes it from standing to resting, played backwards to get up
+  // The clip that takes it from standing to resting, played backwards to get up. Its first frame is the pose the walk
+  // clip begins on, and its last is the idle clip's first.
+  settle?: string;
   stayMs: readonly [number, number];
   haunts: readonly Haunt[];
 }>;
@@ -43,7 +45,7 @@ export const wildlife: readonly Species[] = [
       // in past the far end of the left wall, in front of the boulder there, and out under the front trees
       { id: 'left-gap', from: { u: -2.7, v: 24.1 }, steps: [{ walk: 'u', loops: 6 }, 'rest', { walk: 'v', loops: 7 }] },
       // in through the gap in the right wall, and out past the right edge
-      { id: 'right-gap', from: { u: 21.35, v: -2.2 }, steps: [{ walk: 'v', loops: 5 }, 'rest', { walk: 'u', loops: 8 }] },
+      { id: 'right-gap', from: { u: 21.6, v: -2.2 }, steps: [{ walk: 'v', loops: 5 }, 'rest', { walk: 'u', loops: 8 }] },
       // in through the same gap and far across the camp, and out under the trees on the right. The one a phone shows: at
       // 390 px wide the others are off the sides.
       { id: 'clearing', from: { u: 21.35, v: -2.2 }, steps: [{ walk: 'v', loops: 22 }, 'rest', { walk: 'u', loops: 8 }] },
@@ -95,7 +97,8 @@ export function planVisit(species: Species, haunt: Haunt, clips: Readonly<Record
   let mirror = false;
   let now = 0;
   const add = (clip: string, { frames, frameMs }: ClipTiming, loops: number, to = at, backwards = false) => {
-    const end = now + loops * frames * frameMs;
+    // Backwards, a clip stops a frame short: its first frame is the pose the next walk begins on.
+    const end = now + (loops * frames - (backwards ? 1 : 0)) * frameMs;
     beats.push({ clip, frames, frameMs, start: now, end, from: at, to, mirror, backwards });
     at = to;
     now = end;

@@ -14,8 +14,11 @@ const { fox } = extras;
 // A summoned visitor rests for the least time its species does, so the beats of its visit are known.
 function beats({ species, haunt }: Visitor) {
   const { beats, durationMs, fadeMs } = planVisit(species, haunt, fox.clips, { stayMs: species.stayMs[0], still: false });
-  const rest = beats.find((b) => b.clip === 'idle')!;
-  return { midRest: (rest.start + rest.end) / 2, durationMs, fadeMs };
+  const mid = (clip: string) => {
+    const b = beats.find((b) => b.clip === clip)!;
+    return (b.start + b.end) / 2;
+  };
+  return { midSit: mid(species.settle!), midRest: mid('idle'), durationMs, fadeMs };
 }
 
 const piece = (page: Page) => page.locator('[data-visitor="fox"]');
@@ -66,8 +69,8 @@ async function expectAtRest(page: Page, visitor: Visitor) {
 
 for (const visitor of visitors) {
   const { haunt } = visitor;
-  test(`with ?visit=fox:${haunt.id} the fox walks in, sits at the rest spot and is then gone`, async ({ page }) => {
-    const { midRest, durationMs, fadeMs } = beats(visitor);
+  test(`with ?visit=fox:${haunt.id} the fox walks in, sits down, rests at the rest spot and is then gone`, async ({ page }) => {
+    const { midSit, midRest, durationMs, fadeMs } = beats(visitor);
     await stopClock(page);
     await page.goto(gardenUrl({ ...day, visit: `fox:${haunt.id}` }));
     await visitorArrives(page);
@@ -77,7 +80,10 @@ for (const visitor of visitors) {
     const spot = toScreen(restSpot(visitor));
     expect(Math.hypot(arriving.foot.x - spot.x, arriving.foot.y - spot.y), 'it starts well away from where it will sit').toBeGreaterThan(fox.frame.w);
 
-    await page.clock.runFor(midRest - fadeMs);
+    await page.clock.runFor(midSit - fadeMs);
+    expect((await look(page)).img, 'the fox sits down').toContain('fox-sit.png');
+
+    await page.clock.runFor(midRest - midSit);
     await expectAtRest(page, visitor);
     expect(await pixelsSeen(page), 'pixels of the seated fox a visitor can see').toBeGreaterThan(SEEN_AT_LEAST);
 

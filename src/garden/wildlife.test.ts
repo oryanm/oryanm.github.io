@@ -11,7 +11,8 @@ const WALK_IN = 800;
 const SIT = 300;
 const STAY = 2000;
 const WALK_OUT = 400;
-const LEAVES = WALK_IN + SIT + STAY + SIT + WALK_OUT;
+const GET_UP = 200;
+const LEAVES = WALK_IN + SIT + STAY + GET_UP + WALK_OUT;
 
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
@@ -20,14 +21,14 @@ const foxClips = { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frame
 const named = visitors.map((v) => [`${v.species.id}:${v.haunt.id}`, v] as const);
 
 describe('a visit', () => {
-  it('plays walk, settle, rest, settle backwards, walk', () => {
+  it('plays walk, settle, rest, settle backwards to the frame before the walk pose, walk', () => {
     const played: string[] = [];
     for (let t = 0; t < LEAVES; t += 50) {
       const { clip, frame } = pose(t);
       if (played.at(-1) !== `${clip} ${frame}`) played.push(`${clip} ${frame}`);
     }
     const walk = ['walk 0', 'walk 1', 'walk 2', 'walk 3'];
-    expect(played).toEqual([...walk, ...walk, 'sit 0', 'sit 1', 'sit 2', 'idle 0', 'idle 1', 'idle 0', 'idle 1', 'sit 2', 'sit 1', 'sit 0', ...walk]);
+    expect(played).toEqual([...walk, ...walk, 'sit 0', 'sit 1', 'sit 2', 'idle 0', 'idle 1', 'idle 0', 'idle 1', 'sit 2', 'sit 1', ...walk]);
   });
 
   it('moves a walk by a share of its stride on each new frame, and not between frames', () => {
