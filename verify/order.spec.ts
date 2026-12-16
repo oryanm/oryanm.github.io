@@ -31,7 +31,7 @@ for (const weather of ['clear', 'rain']) {
       const mirror = axis === 'v';
       const justPastNearSide = (k: 'u' | 'v') => Math.max(...polygon.map((p) => p[k])) + 0.001;
       const front: UV = axis === 'v' ? { u: justPastNearSide('u'), v: dock.v } : { u: dock.u, v: justPastNearSide('v') };
-      const dressed = (clip: string) => `man-${clip}${weather === 'rain' ? 'Sweater' : ''}.png`;
+      const dressed = (clip: string) => `man-${clip}${weather === 'rain' ? 'Sweater' : ''}.`;
       const pose = async () => ({ img: await manImg(page), mirror: await page.locator('a[data-object="about"]').evaluate((a) => a.classList.contains('mirror')) });
 
       await seed(page, query, { about: ground(spots.open) });

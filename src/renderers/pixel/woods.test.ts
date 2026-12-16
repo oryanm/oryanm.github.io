@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { paintBackWood, paintFrontWood } from '../../../art/pixel/ground.mjs';
-import { Img, decodePNG } from '../../../scripts/pixel/lib.mjs';
+import { Img, decodePicture } from '../../../scripts/pixel/lib.mjs';
 import { sprites, woods, type WoodsRun } from './woods.generated';
 
 const MOST_PX = 512;
 
-const pictures = sprites.map((s) => decodePNG(readFileSync(new URL(`../../../public${s.url.split('?')[0]}`, import.meta.url))) as Img);
+const pictures = (await Promise.all(sprites.map((s) => decodePicture(readFileSync(new URL(`../../../public${s.url.split('?')[0]}`, import.meta.url)))))) as Img[];
 const firsts = pictures.map((p, n) => {
   const { w, h } = sprites[n]!;
   const frame = new Img(w, h);

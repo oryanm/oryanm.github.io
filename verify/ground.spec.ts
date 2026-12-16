@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { decodePNG, decodeWebP } from '../scripts/pixel/lib.mjs';
+import { decodePicture, decodePNG } from '../scripts/pixel/lib.mjs';
 import { scene, toGrid, WORLD } from '../src/garden';
 import { bleed } from '../src/renderers/pixel/art.generated.ts';
 import { ground } from '../src/renderers/pixel/ground.generated.ts';
@@ -38,10 +38,7 @@ async function withFloor(page: Page, colour: string, weather = 'clear', alone = 
 
 // The ground's box is the world box and `bleed` round it.
 const BOX = { w: WORLD.w + 2 * bleed.x, h: WORLD.h + 2 * bleed.y };
-const shipped = async (url: string) => {
-  const file = new URL(`../public${url.split('?')[0]}`, import.meta.url);
-  return file.pathname.endsWith('.webp') ? decodeWebP(readFileSync(file)) : decodePNG(readFileSync(file));
-};
+const shipped = async (url: string) => decodePicture(readFileSync(new URL(`../public${url.split('?')[0]}`, import.meta.url)));
 
 // Which pixels of the box have their centre inside a clip polygon, by its even-odd rule. The polygon joins its loops
 // through `0 0`, which carries no unit.

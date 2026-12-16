@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { paintBackWood, paintFrontWood, woods } from '../art/pixel/ground.mjs';
 import { decodePNG } from '../scripts/pixel/lib.mjs';
 import { WORLD } from '../src/garden';
-import { bleed } from '../src/renderers/pixel/art.generated.ts';
+import { backdrop, bleed } from '../src/renderers/pixel/art.generated.ts';
 import { sprites } from '../src/renderers/pixel/woods.generated.ts';
 import { open } from './page.ts';
 
@@ -51,6 +51,19 @@ function blendedOnTop(stamps: Stamp[], { w, h }: Picture) {
   }
   return blended;
 }
+
+// Sizes on either side of the edges of the CSS ranges that leave the tile out.
+for (const [width, height] of [[390, 844], [1760, 925], [1761, 925], [820, 1180], [1920, 941], [1920, 942], [3520, 1850], [3521, 1850], [3840, 2160]] as const)
+  test(`at ${width}×${height} the repeating tile of trees loads only if the window shows past the woods' box`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const asked: string[] = [];
+    page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+    await open(page, { time: 'day', weather: 'clear' });
+    const garden = (await page.locator('[data-garden]').boundingBox())!;
+    const scale = garden.width / WORLD.w;
+    const past = width > (WORLD.w + 2 * bleed.x) * scale || height > (WORLD.h + 2 * bleed.y) * scale;
+    expect(asked.includes(backdrop.woodTrees.split('?')[0]!), `the tile is asked for at scale ${scale}`).toBe(past);
+  });
 
 // A tablet held upright shows the top and bottom of the woods' box, where the repeating tile takes over.
 test.describe('in a window taller than the box', () => {

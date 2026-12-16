@@ -165,6 +165,19 @@ body {
   pointer-events: none;
 }
 
+/* Where the ground's box covers the whole stage the tile is all cut away, so it isn't downloaded. A query can't read
+   --scale, so each line is the stage sizes that one scale covers, at 0.5, 1 and 2: from the least that --fit gives that
+   scale, up to the box's size at it. A size no line names loads the tile. */
+@supports (scale: round(down, tan(atan2(100cqw, 1px)), 1)) {
+  @container ((width <= 1760px) and (height <= 925px))
+    or ((1600px <= width <= 3520px) and (942px <= height <= 1850px))
+    or ((3200px <= width <= 7040px) and (1884px <= height <= 3700px)) {
+    .pixel-garden .wood-trees {
+      display: none;
+    }
+  }
+}
+
 /* The wood in front of the garden stands in front of every piece in it, so it draws over all but a dragged one. */
 .pixel-garden .front-wood {
   z-index: 240000;
