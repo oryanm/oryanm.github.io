@@ -8,7 +8,9 @@ import { Img, bayer, encodePNG, encodeWebP, hullOf, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintBackWood, paintFrontWood, paintWoodFloor, paintWoodTrees } from '../../art/pixel/ground.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintWoodFloor, paintWoodTrees, woods } from '../../art/pixel/ground.mjs';
+import { pieces as litter } from '../../art/pixel/litter.mjs';
+import { WORLD } from '../../src/garden/space.ts';
 import { paintClouds } from '../../art/pixel/clouds.mjs';
 import { paintFog } from '../../art/pixel/fog.mjs';
 import { features } from '../../art/pixel/features.mjs';
@@ -22,6 +24,7 @@ const outDir = join(root, 'public/art/pixel');
 const URL_BASE = '/art/pixel';
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(join(outDir, 'ground'), { recursive: true });
+mkdirSync(join(outDir, 'litter'), { recursive: true });
 
 function write(file, bytes) {
   writeFileSync(join(outDir, file), bytes);
@@ -37,6 +40,7 @@ async function saveSmaller(name, img) {
 }
 
 const sheet = [];
+const idleStrip = new Map();
 
 function build(name, spec) {
   const all = [];
@@ -48,6 +52,7 @@ function build(name, spec) {
     clips[clipName] = { url: save(`${name}-${clipName}`, strip(frames)), frames: c.frames, frameMs: c.ms, loop: c.loop };
     sheet.push({ name: `${name}.${clipName}`, frames });
   }
+  if (clips.idle) idleStrip.set(spec, clips.idle.url);
   return {
     frame: { w: spec.w * ART, h: spec.h * ART },
     pivot: { x: spec.pivot[0] * ART, y: spec.pivot[1] * ART },
@@ -88,8 +93,6 @@ function paintPool(r) {
 const pools = Object.fromEntries(POOL_RADII.map((r) => [r, paintPool(r)]));
 
 const backdrop = {
-  backWood: await saveSmaller('back-wood', paintBackWood()),
-  frontWood: await saveSmaller('front-wood', paintFrontWood()),
   woodFloor: await saveSmaller('wood-floor', paintWoodFloor(false)),
   woodFloorSnow: await saveSmaller('wood-floor-snow', paintWoodFloor(true)),
   woodTrees: await saveSmaller('wood-trees', paintWoodTrees()),
@@ -160,6 +163,93 @@ export type GroundLayer =
 
 export const ground: readonly GroundLayer[] = [
 ${ground.map(layerTs).join('')}];
+`,
+);
+
+// The woods' stamps draw from their sprites' idle strips. The litter has no strip, so it gets a picture of its one frame.
+const litterNames = new Map(Object.entries(litter).flatMap(([kind, list]) => list.map((spec, i) => [spec, `${kind}-${i}`])));
+const stills = new Map();
+const stillOf = (spec) => stills.get(spec) ?? stills.set(spec, spec.clips.idle.draw(0)).get(spec);
+const woodsSprites = [];
+const spriteIndex = new Map();
+function woodsSprite(spec) {
+  if (!spriteIndex.has(spec)) {
+    if (!idleStrip.has(spec) && !litterNames.has(spec)) throw new Error(`woods: a ${spec.w}×${spec.h} sprite has no picture`);
+    const url = idleStrip.get(spec) ?? save(`litter/${litterNames.get(spec)}`, stillOf(spec));
+    spriteIndex.set(spec, woodsSprites.push({ url, w: spec.w, h: spec.h }) - 1);
+  }
+  return spriteIndex.get(spec);
+}
+// The stamps that show: those with a pixel on the box that no opaque pixel of a later stamp covers.
+const BOX = { w: WORLD.w + 2 * BLEED.x, h: WORLD.h + 2 * BLEED.y };
+function showing(stamps) {
+  const sealed = new Uint8Array(BOX.w * BOX.h);
+  const shows = stamps.map(({ spec, x: X, y: Y, flip }) => ({ spec, X, Y, flip, any: false }));
+  for (const s of [...shows].reverse()) {
+    const f = stillOf(s.spec);
+    for (let y = 0; y < f.h; y++)
+      for (let x = 0; x < f.w; x++) {
+        const [a, px, py] = [f.alpha(x, y), s.X + (s.flip ? f.w - 1 - x : x), s.Y + y];
+        if (!a || px < 0 || py < 0 || px >= BOX.w || py >= BOX.h || sealed[py * BOX.w + px]) continue;
+        s.any = true;
+        if (a === 255) sealed[py * BOX.w + px] = 1;
+      }
+  }
+  return shows.filter((s) => s.any);
+}
+// The stamps in runs that are all mirrored or all not, so the page mirrors a run as one element. Each stamp comes after
+// every earlier stamp whose box it overlaps, so the layer paints as before. A run takes every stamp of its kind that is
+// free to draw, which keeps the runs few.
+function runs(stamps) {
+  const box = stamps.map(({ spec, X, Y }) => ({ x: X, y: Y, w: spec.w, h: spec.h }));
+  const kind = stamps.map((s) => (s.flip ? 1 : 0));
+  const waiting = stamps.map(() => 0);
+  const after = stamps.map(() => []);
+  for (let j = 0; j < stamps.length; j++)
+    for (let i = 0; i < j; i++) {
+      const [a, b] = [box[i], box[j]];
+      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) {
+        waiting[j]++;
+        after[i].push(j);
+      }
+    }
+  const free = [[], []];
+  for (let i = 0; i < stamps.length; i++) if (!waiting[i]) free[kind[i]].push(i);
+  const out = [];
+  let k = free[0].length ? 0 : 1;
+  while (free[0].length || free[1].length) {
+    if (!free[k].length) k ^= 1;
+    const run = [];
+    while (free[k].length) {
+      // in list order within the run, which the page's HTML gzips best in
+      const at = free[k].indexOf(Math.min(...free[k]));
+      const [i] = free[k].splice(at, 1);
+      run.push([woodsSprite(stamps[i].spec), stamps[i].X, stamps[i].Y]);
+      for (const j of after[i]) if (!--waiting[j]) free[kind[j]].push(j);
+    }
+    out.push({ flip: k === 1, stamps: run });
+    k ^= 1;
+  }
+  return out;
+}
+const placed = Object.entries(woods()).map(([layer, stamps]) => [layer, runs(showing(stamps))]);
+writeFileSync(
+  join(root, 'src/renderers/pixel/woods.generated.ts'),
+  `// Generated by scripts/pixel/build-art.mjs. Do not edit; rerun the script.
+
+// Every stamp of woods() in art/pixel/ground.mjs that shows. It draws the first frame of its sprite's picture.
+export type WoodsSprite = { url: string; w: number; h: number };
+// [sprite, x, y]: the sprite's index in \`sprites\`, and its frame's corner in px from the corner of the ground's box, which
+// overhangs the world box by \`bleed\`.
+export type WoodsStamp = readonly [sprite: number, x: number, y: number];
+// Stamps that are all mirrored or all not. Each layer lists its runs, and each run its stamps, in paint order.
+export type WoodsRun = { flip: boolean; stamps: readonly WoodsStamp[] };
+
+export const sprites: readonly WoodsSprite[] = [
+${woodsSprites.map((s) => `  { url: ${JSON.stringify(s.url)}, w: ${s.w}, h: ${s.h} },\n`).join('')}];
+
+export const woods: Readonly<Record<'back' | 'front', readonly WoodsRun[]>> = {
+${placed.map(([layer, list]) => `  ${layer}: [\n${list.map((r) => `    { flip: ${r.flip}, stamps: [\n${r.stamps.map((s) => `      ${JSON.stringify(s)},\n`).join('')}    ] },\n`).join('')}  ],\n`).join('')}};
 `,
 );
 

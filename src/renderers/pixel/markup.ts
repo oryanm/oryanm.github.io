@@ -77,7 +77,7 @@ const SIZE = scene.world.size;
 
 // The live rim: the core's ring of trees, swaying. The wood's trees stand behind the back walls and at the two side
 // corners; one row of low shrubs and the odd tall one lines the front, so the garden stays in view. Everything past
-// it, the clearing's shrubs and the wood around it, is painted into the ground.
+// it, the clearing's shrubs and the wood around it, stands still in the painted woods (Woods.astro).
 export function rimTrees(): { p: UV; i: number; a: SpriteArt; layer: number }[] {
   const pastFront = (p: UV) => inFront(p) && Math.max(p.u, p.v) - SIZE > liveFront;
   return scene.world.forest.trees.flatMap((p, i) => (pastFront(p) ? [] : [{ p, i, ...forestPick(p, i) }]));

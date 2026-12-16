@@ -1,0 +1,27 @@
+---
+import { sprites, woods } from './woods.generated';
+
+// One layer of the painted woods, every stamp its own element, run by run in paint order. Margins place a stamp, since a
+// positioned element would paint as a layer of its own. The class comes after the style because the page gzips 2 KB
+// smaller that way.
+// A run is only as tall as its stamps: with mirrored runs as tall as the woods' box, Chrome left trees out at 5120x1910.
+interface Props {
+  layer: keyof typeof woods;
+}
+const runs = woods[Astro.props.layer].map(({ flip, stamps }) => {
+  const top = Math.min(...stamps.map(([, , y]) => y));
+  const bottom = Math.max(...stamps.map(([s, , y]) => y + sprites[s]!.h));
+  return { flip, stamps, top, height: bottom - top };
+});
+const css = [...new Set(runs.flatMap((r) => r.stamps.map(([s]) => s)))]
+  .map((s) => `.woods .w${s}{width:${sprites[s]!.w}px;height:${sprites[s]!.h}px;background:url("${sprites[s]!.url}") no-repeat}`)
+  .join('');
+---
+<div class={`woods ${Astro.props.layer}-wood`} aria-hidden="true">
+  <style is:inline set:html={css}></style>
+  {runs.map(({ flip, stamps, top, height }) => (
+    <div class={flip ? 'f' : undefined} style={`top:${top}px;height:${height}px`}>
+      {stamps.map(([s, x, y]) => <i style={`margin:${y - top}px ${x}px`} class={`w${s}`}></i>)}
+    </div>
+  ))}
+</div>

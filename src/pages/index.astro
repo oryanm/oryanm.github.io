@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Ground from '../renderers/pixel/Ground.astro';
+import Woods from '../renderers/pixel/Woods.astro';
 import { scene, worldVars, transitionName, prePaintScript, homeOf, placementAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../garden';
 import '../garden/projection.css';
 import '../renderers/pixel/pixel.css';
@@ -88,7 +89,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
         <div class="wood" aria-hidden="true" style={`--wood:url("${backdrop.woodFloor}");--wood-snow:url("${backdrop.woodFloorSnow}")`}></div>
         <Ground />
         <div class="wood-trees" aria-hidden="true" style={`--wood-trees:url("${backdrop.woodTrees}")`}></div>
-        <div class="back-wood" aria-hidden="true" style={`--back-wood:url("${backdrop.backWood}")`}></div>
+        <Woods layer="back" />
 
         {trees.map((t) => (
           <div class="piece scenery" aria-hidden="true" style={pieceStyle(t.a, t.p, `--layer:${t.layer}`)}>
@@ -136,7 +137,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
           );
         })}
 
-        <div class="front-wood" aria-hidden="true" style={`--front-wood:url("${backdrop.frontWood}")`}></div>
+        <Woods layer="front" />
         <div class="sky clouds" aria-hidden="true" style={`--clouds:url("${backdrop.clouds}")`}></div>
         {['desat', 'tint'].map((layer) => (
           <div class={`sky ${layer}`} aria-hidden="true">

@@ -20,9 +20,9 @@ import { features, world } from '../../src/garden/world.ts';
 // repeating floor tile (paintWoodFloor) lies under it all, out to every window edge. Over it, inside a box that
 // overhangs the world box by BLEED, `groundLayers` lays the lawn and the meadow out of small pictures: a repeating
 // block of grass toned in broad patches, the dry ground, clover and wildflowers, the walls' shade, the lawn's edge into
-// the wood, and the beds and aprons. The trees stand above every floor: painted into back-wood and front-wood over the
-// box, and a repeating tile of the same trees (paintWoodTrees) past it. The weather layers overhang the world box by
-// BLEED too.
+// the wood, and the beds and aprons. The trees stand above every floor: each one stamped from its own picture over the
+// box (woods), and a repeating tile of the same trees (paintWoodTrees) past it. The weather layers overhang the world box
+// by BLEED too.
 export const SIZE = world.size;
 export const BLEED = { x: 800, y: 360 };
 const W = WORLD.w + 2 * BLEED.x;
@@ -299,8 +299,8 @@ const clamp = (t, a, b) => Math.max(a, Math.min(b, t));
 
 // Forest on every side, with a clearing of meadow in front of the garden, its edges ragged past the live ring.
 // `depth` is how far into the wood a point is: past the live ring behind and beside, past the clearing's edge in front.
-// `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it is
-// painted into its own layer above them (paintFrontWood), and its crowns may overlap them.
+// `fronting` is the wood in front of the garden: every tree in it stands in front of the garden's pieces, so it goes on
+// a layer of its own above them (woods().front), and its crowns may overlap them.
 // `tiled` is the wood behind and beside the garden.
 const CLEARING = 4;
 function wilds(u, v) {
@@ -549,23 +549,28 @@ function stillOf(spec) {
   return frames.get(spec);
 }
 
-// Paint sprites' first frames with their feet at (x, y), back to front.
-function plant(img, trees) {
-  for (const { x, y, spec, flip } of trees.sort((a, b) => a.y - b.y))
-    img.blit(stillOf(spec), Math.round(x - spec.pivot[0]), Math.round(y - spec.pivot[1]), { flip });
-}
+// Sprites with their feet at (x, y) as stamps with their corner at (x, y), back to front.
+const stamped = (trees) =>
+  [...trees].sort((a, b) => a.y - b.y).map(({ x, y, spec, flip, fronting }) => ({ spec, x: Math.round(x - spec.pivot[0]), y: Math.round(y - spec.pivot[1]), flip, fronting }));
 
-// Painted scenery behind the walls (front = false) or in front of the garden (front = true). It is the same in snow.
-function paintScenery(front) {
-  const img = new Img(W, H);
-  plant(img, plantings().filter((p) => p.fronting === front));
+const paint = (img, stamps) => {
+  for (const { spec, x, y, flip } of stamps) img.blit(stillOf(spec), x, y, { flip });
   return img;
+};
+
+// Paint sprites' first frames with their feet at (x, y), back to front.
+const plant = (img, trees) => paint(img, stamped(trees));
+
+// The painted scenery as stamps on the ground's box, in paint order: `back` behind the walls, `front` in front of the
+// garden. Both are the same in snow.
+export function woods() {
+  const stamps = stamped(plantings());
+  return { back: stamps.filter((s) => !s.fronting), front: stamps.filter((s) => s.fronting) };
 }
 
-export const paintBackWood = () => paintScenery(false);
-
-// The wood in front of the garden, on its own layer drawn above every piece.
-export const paintFrontWood = () => paintScenery(true);
+// Each layer painted whole, which src/renderers/pixel/woods.test.ts holds the page's stamps to.
+export const paintBackWood = () => paint(new Img(W, H), woods().back);
+export const paintFrontWood = () => paint(new Img(W, H), woods().front);
 
 // The wood past the image: a seamless floor tile under everything, and a tile of trees (about one per 32×32 px) above
 // every floor. The trees are painted three tiles wide and high so crowns that cross an edge wrap, then cropped to the
