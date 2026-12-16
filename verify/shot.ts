@@ -4,8 +4,9 @@ import { registerHooks } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { browser } from '../playwright.config.ts';
-import type { FeatureId, ObjectId, Placement } from '../src/garden';
-import { footOfEach, gardenUrl, KEY, settled, store } from './page.ts';
+import type { FeatureId, ObjectId, Placement, SpriteArt, Visitor } from '../src/garden';
+import { extras } from '../src/renderers/pixel/art.generated.ts';
+import { footOfEach, gardenUrl, KEY, settled, stopClock, store, visitorArrives } from './page.ts';
 import { serve } from './serve.ts';
 
 // src/garden imports its modules without the .ts extension, which Node does not resolve on its own.
@@ -19,7 +20,7 @@ registerHooks({
     }
   },
 });
-const { parseOverride, readStoredPositions, scene, uv } = await import('../src/garden/index.ts');
+const { parseOverride, parseVisit, planVisit, readStoredPositions, scene, uv, visitors } = await import('../src/garden/index.ts');
 
 const USAGE = `Usage: pnpm shot [flags]
 
@@ -32,6 +33,8 @@ Builds the site and screenshots one page of it in a state you name.
   --path <path>                           page to shoot, default /
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
+  --visit <species[:haunt]>               an animal to bring in, such as fox; alone it comes to its first haunt
+  --at <seconds>                          how far into its visit to shoot, default the middle of its rest
 
 Example: pnpm shot --time night --weather snow --size 390x844 --place about=hammock --place stalker=4,21`;
 
@@ -53,6 +56,8 @@ function options() {
         path: { type: 'string', default: '/' },
         place: { type: 'string', multiple: true, default: [] },
         out: { type: 'string' },
+        visit: { type: 'string' },
+        at: { type: 'string' },
         help: { type: 'boolean', short: 'h' },
       },
     }).values;
@@ -73,7 +78,18 @@ const size = /^(\d+)x(\d+)$/.exec(o.size) ?? fail(`--size ${o.size} is not <widt
 if (o.scheme !== 'light' && o.scheme !== 'dark') fail(`--scheme ${o.scheme} is not light or dark`);
 if (!o.path.startsWith('/') || o.path.startsWith('//')) fail(`--path ${o.path} is not a path on the site, such as / or /blog/`);
 const inPath = new URL(o.path, 'http://site').searchParams;
-for (const flag of ['time', 'weather']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
+for (const flag of ['time', 'weather', 'visit']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
+
+const visitor = o.visit === undefined ? undefined : parseVisit(`?${new URLSearchParams({ visit: o.visit })}`);
+if (o.visit !== undefined && !visitor) fail(`--visit ${o.visit} is not an animal the garden knows. Animals: ${visitors.map((v) => `${v.species.id}:${v.haunt.id}`).join(', ')}`);
+if (o.visit !== undefined && new URL(o.path, 'http://site').pathname !== '/') fail(`--visit brings an animal into the garden, and --path ${o.path} is another page`);
+if (o.at !== undefined && o.visit === undefined) fail('--at needs --visit');
+function midRest({ species, haunt }: Visitor): number {
+  const { clips } = (extras as Readonly<Record<string, SpriteArt>>)[species.sprite]!;
+  const rest = planVisit(species, haunt, clips, { stayMs: species.stayMs[0], still: false }).beats.find((b) => b.clip === 'idle')!;
+  return (rest.start + rest.end) / 2000;
+}
+const at = o.at === undefined ? (visitor ? midRest(visitor) : 0) : Number(/^\d+(\.\d+)?$/.exec(o.at)?.[0] ?? fail(`--at ${o.at} is not a number of seconds`));
 
 const objectIds: readonly string[] = scene.objects.map((ob) => ob.id);
 const featureIds: readonly string[] = scene.featureIds;
@@ -99,7 +115,8 @@ const site = await serve();
 const chrome = await chromium.launch(browser);
 try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
-  const url = gardenUrl({ time: o.time, weather: o.weather }, site.url, o.path);
+  if (o.visit) await stopClock(page);
+  const url = gardenUrl({ time: o.time, weather: o.weather, visit: o.visit }, site.url, o.path);
   const response = await page.goto(url);
   if (!response?.ok()) throw new Error(`--path ${o.path}: the site answered ${response?.status()}, so there is no page to shoot`);
   if (places.length) {
@@ -108,6 +125,11 @@ try {
     const drawn = await footOfEach(page, places.map((p) => p.id));
     for (const { id } of places)
       if (!drawn[id] || uv(drawn[id]) !== uv(kept[id]!)) throw new Error(`--place ${id}: the page drew it at ${JSON.stringify(drawn[id])}, not at ${JSON.stringify(kept[id])}`);
+  }
+  if (o.visit) {
+    await visitorArrives(page);
+    await page.clock.runFor(at * 1000);
+    if (!(await page.locator('[data-visitor]').count())) throw new Error(`--at ${at}: the visit is over by then`);
   }
   await settled(page);
   mkdirSync(dirname(out), { recursive: true });
