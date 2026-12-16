@@ -272,7 +272,7 @@ body {
 
 .pixel-garden a.piece:hover .spr,
 .pixel-garden a.piece:focus-visible .spr,
-.pixel-garden .feature.target .spr {
+.pixel-garden .target .spr {
   filter: drop-shadow(2px 0 0 #fff2c4) drop-shadow(-2px 0 0 #fff2c4) drop-shadow(0 2px 0 #fff2c4) drop-shadow(0 -2px 0 #fff2c4);
 }
 
@@ -302,7 +302,7 @@ body {
   opacity: 1;
 }
 
-.pixel-garden a.piece.dragging {
+.pixel-garden a.piece:is(.dragging, .carried) {
   z-index: 250000;
 }
 
@@ -310,7 +310,7 @@ body {
   opacity: 0;
 }
 
-.pixel-garden a.piece.dragging .spr {
+.pixel-garden a.piece:is(.dragging, .carried) .spr {
   translate: 0 -8px;
 }
 

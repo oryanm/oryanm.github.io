@@ -46,8 +46,8 @@ async function build(name, spec) {
   for (const [clipName, c] of Object.entries(spec.clips)) {
     const frames = Array.from({ length: c.frames }, (_, i) => c.draw(i));
     for (const fr of frames) if (fr.w !== spec.w || fr.h !== spec.h) throw new Error(`${name}.${clipName}: frame is ${fr.w}×${fr.h}, expected ${spec.w}×${spec.h}`);
-    all.push(...frames);
-    clips[clipName] = { url: await saveSmaller(`${name}-${clipName}`, strip(frames)), frames: c.frames, frameMs: c.ms, loop: c.loop };
+    if (!c.ownHull) all.push(...frames);
+    clips[clipName] = { url: await saveSmaller(`${name}-${clipName}`, strip(frames)), frames: c.frames, frameMs: c.ms, loop: c.loop, ...(c.ownHull && { hull: hullOf(frames, ART) }) };
     sheet.push({ name: `${name}.${clipName}`, frames });
   }
   if (clips.idle) idleStrip.set(spec, clips.idle.url);

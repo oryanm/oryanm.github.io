@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileScene, pictureOf, scene, type GardenObject } from './definition';
-import { homeOf, placementAt } from './session';
+import { homeOf, standsAt } from './session';
 import { isLegal } from './space';
 
 describe('registry', () => {
@@ -68,8 +68,15 @@ describe('compileScene', () => {
     expect(() => compileScene(with_(0, { home: 'pond' }))).toThrow(/blogs: home is a feature it does not dock on/);
   });
 
+  it('rejects meeting an object that is not there, or one that meets others itself', () => {
+    const rule = { clip: 'gaze', hostClip: 'open', say: '' };
+    const man = base.findIndex((o) => o.id === 'about');
+    expect(() => compileScene(with_(man, { meets: { ghost: rule } as GardenObject['meets'] }))).toThrow(/about: meets unknown object ghost/);
+    expect(() => compileScene(with_(0, { meets: { about: rule } }))).toThrow(/blogs: meets about, which meets others itself/);
+  });
+
   it('rejects overlapping homes', () => {
-    const first = placementAt(scene, homeOf(base[0]!));
+    const first = standsAt(scene, homeOf(base[0]!));
     expect(() => compileScene(with_(1, { home: { u: first.u + 0.5, v: first.v } }))).toThrow(/homes overlap/);
   });
 

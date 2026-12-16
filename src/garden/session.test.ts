@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { scene, type ObjectId } from './definition';
-import { deriveEnvironment, type Override } from './environment';
-import { homeOf, openSession, prePaintScript, readStoredPositions, resolveDrop, whereIs, type Outcome, type Placement, type SessionDeps, type Snapshot } from './session';
+import { deriveEnvironment, type Environment, type Override } from './environment';
+import { homeOf, openSession, prePaintScript, readStoredPositions, resolveDrop, standsAt, whereIs, type Layout, type Outcome, type Placement, type SessionDeps, type Snapshot } from './session';
 import { inPolygon, isLegal, toScreen, type UV } from './space';
 
 const place = { label: 'Test', lat: 0, lon: 0, timeZone: 'UTC' };
@@ -11,6 +11,8 @@ const night = env({ time: 'night', weather: 'clear' });
 const rain = env({ time: 'day', weather: 'rain' });
 
 const home = (id: ObjectId): Placement => homeOf(scene.byId.get(id)!);
+const homes = Object.fromEntries(scene.objects.map((o) => [o.id, homeOf(o)])) as Layout;
+const drop = (e: Environment, id: ObjectId, origin: Placement, at: UV, layout = homes) => resolveDrop(scene, layout, e, id, origin, at);
 const insideOf = (f: keyof typeof scene.features) => scene.features[f].dock;
 
 // localStorage shared by "tabs": a write in one tab fires `storage` in every other tab, like the browser.
@@ -60,14 +62,14 @@ function open(deps: SessionDeps) {
 describe('resolveDrop', () => {
   it('open ground: the object stays where it was dropped', () => {
     const at = { u: 6, v: 3 };
-    const { placement, outcome } = resolveDrop(scene, day, 'virtues', home('virtues'), at);
+    const { placement, outcome } = drop(day, 'virtues', home('virtues'), at);
     expect(placement).toEqual({ kind: 'ground', at });
     expect(outcome).toMatchObject({ object: 'virtues', featureReaction: 'none' });
     expect(outcome.clip).toBeUndefined();
   });
 
   it('outside the walls: the object lands on the nearest legal ground', () => {
-    const { placement } = resolveDrop(scene, day, 'virtues', home('virtues'), { u: -2, v: 6 });
+    const { placement } = drop(day, 'virtues', home('virtues'), { u: -2, v: 6 });
     expect(placement.kind).toBe('ground');
     if (placement.kind === 'ground') expect(isLegal(scene.ground, placement.at)).toBe(true);
   });
@@ -75,7 +77,7 @@ describe('resolveDrop', () => {
   it.each(['benchLeft', 'benchRight'] as const)('only the man sits: the book dropped on %s lands on legal ground beside it', (bench) => {
     const at = insideOf(bench);
     expect(isLegal(scene.ground, at)).toBe(false);
-    const { placement, outcome } = resolveDrop(scene, day, 'virtues', home('virtues'), at);
+    const { placement, outcome } = drop(day, 'virtues', home('virtues'), at);
     expect(outcome).toMatchObject({ feature: bench, featureReaction: 'none', message: 'Virtues set down beside the ' + scene.features[bench].label + '.' });
     expect(outcome.clip).toBeUndefined();
     expect(placement.kind).toBe('ground');
@@ -88,20 +90,20 @@ describe('resolveDrop', () => {
 
   it.each(['benchLeft', 'benchRight'] as const)('the man sits on %s by day and by night', (bench) => {
     for (const e of [day, night]) {
-      const { placement, outcome } = resolveDrop(scene, e, 'about', home('about'), insideOf(bench));
+      const { placement, outcome } = drop(e, 'about', home('about'), insideOf(bench));
       expect(placement).toEqual({ kind: 'docked', feature: bench });
       expect(outcome).toMatchObject({ clip: 'sit', feature: bench, featureReaction: 'none', message: 'Taking a seat by the fire.' });
     }
   });
 
   it('rule with settle dock: the man in the hammock docks and both animate', () => {
-    const { placement, outcome } = resolveDrop(scene, day, 'about', home('about'), insideOf('hammock'));
+    const { placement, outcome } = drop(day, 'about', home('about'), insideOf('hammock'));
     expect(placement).toEqual({ kind: 'docked', feature: 'hammock' });
     expect(outcome).toMatchObject({ clip: 'nap', feature: 'hammock', featureReaction: 'sway', message: 'A nap in the hammock.' });
   });
 
   it('the book has no rule on the hammock: the hammock sways and the book lands beside it', () => {
-    const { placement, outcome } = resolveDrop(scene, day, 'virtues', home('virtues'), insideOf('hammock'));
+    const { placement, outcome } = drop(day, 'virtues', home('virtues'), insideOf('hammock'));
     expect(outcome).toMatchObject({ feature: 'hammock', featureReaction: 'sway' });
     expect(outcome.clip).toBeUndefined();
     expect(placement.kind).toBe('ground');
@@ -110,13 +112,13 @@ describe('resolveDrop', () => {
 
   it('rule with settle return: radio in the pond fizzes and goes back to where it was picked up', () => {
     const origin: Placement = { kind: 'ground', at: { u: 6, v: 4 } };
-    const { placement, outcome } = resolveDrop(scene, day, 'stalker', origin, insideOf('pond'));
+    const { placement, outcome } = drop(day, 'stalker', origin, insideOf('pond'));
     expect(placement).toEqual(origin);
     expect(outcome).toMatchObject({ clip: 'fizz', featureReaction: 'ripple' });
   });
 
   it('rule with settle nudge: the sapling drinks and stays beside the pond', () => {
-    const { placement, outcome } = resolveDrop(scene, day, 'darcula-forest', home('darcula-forest'), insideOf('pond'));
+    const { placement, outcome } = drop(day, 'darcula-forest', home('darcula-forest'), insideOf('pond'));
     expect(outcome.clip).toBe('drink');
     expect(placement.kind).toBe('ground');
     if (placement.kind === 'ground') {
@@ -126,38 +128,39 @@ describe('resolveDrop', () => {
     }
   });
 
-  it('`when` gates the rule: the man warms at the fire at night; by day the fire only flares and he lands beside it', () => {
-    expect(resolveDrop(scene, night, 'about', home('about'), insideOf('bonfire')).placement).toEqual({ kind: 'docked', feature: 'bonfire' });
-    const { placement, outcome } = resolveDrop(scene, day, 'about', home('about'), insideOf('bonfire'));
+  it('`when` gates the rule: the radio tunes in at the fire at night; by day the fire only flares and it lands beside it', () => {
+    expect(drop(night, 'stalker', home('stalker'), insideOf('bonfire')).placement).toEqual({ kind: 'docked', feature: 'bonfire' });
+    const { placement, outcome } = drop(day, 'stalker', home('stalker'), insideOf('bonfire'));
     expect(outcome).toMatchObject({ feature: 'bonfire', featureReaction: 'flare' });
     expect(outcome.clip).toBeUndefined();
     expect(placement.kind === 'ground' && !inPolygon(placement.at, scene.features.bonfire.polygon)).toBe(true);
   });
 
-  it('the man turns in at the tent at night; by day the tent only sways and he lands beside it', () => {
-    const turnIn = resolveDrop(scene, night, 'about', home('about'), insideOf('tent'));
-    expect(turnIn.placement).toEqual({ kind: 'docked', feature: 'tent' });
-    expect(turnIn.outcome).toMatchObject({ clip: 'sleep', feature: 'tent', featureReaction: 'sway', message: 'Out like a light, boots and all.' });
-    const { placement, outcome } = resolveDrop(scene, day, 'about', home('about'), insideOf('tent'));
-    expect(outcome).toMatchObject({ feature: 'tent', featureReaction: 'sway' });
-    expect(outcome.clip).toBeUndefined();
-    expect(placement.kind).toBe('ground');
-    if (placement.kind === 'ground') {
-      expect(isLegal(scene.ground, placement.at)).toBe(true);
-      expect(inPolygon(placement.at, scene.features.tent.polygon)).toBe(false);
-      expect(Math.hypot(placement.at.u - insideOf('tent').u, placement.at.v - insideOf('tent').v)).toBeLessThan(1);
+  it.each(['about', 'hermes'] as const)('%s warms at the fire by day and by night', (id) => {
+    for (const e of [day, night]) {
+      const { placement, outcome } = drop(e, id, home(id), insideOf('bonfire'));
+      expect(placement).toEqual({ kind: 'docked', feature: 'bonfire' });
+      expect(outcome).toMatchObject({ clip: 'warm', feature: 'bonfire', featureReaction: 'flare' });
+    }
+  });
+
+  it('the man turns in at the tent by day and by night', () => {
+    for (const e of [day, night]) {
+      const { placement, outcome } = drop(e, 'about', home('about'), insideOf('tent'));
+      expect(placement).toEqual({ kind: 'docked', feature: 'tent' });
+      expect(outcome).toMatchObject({ clip: 'sleep', feature: 'tent', featureReaction: 'sway', message: 'Out like a light, boots and all.' });
     }
   });
 
   it('`dry` gates the singe: papers on the bonfire singe when dry, not in the rain', () => {
-    expect(resolveDrop(scene, day, 'blogs', home('blogs'), insideOf('bonfire')).outcome.clip).toBe('singe');
-    expect(resolveDrop(scene, rain, 'blogs', home('blogs'), insideOf('bonfire')).outcome.clip).toBeUndefined();
+    expect(drop(day, 'blogs', home('blogs'), insideOf('bonfire')).outcome.clip).toBe('singe');
+    expect(drop(rain, 'blogs', home('blogs'), insideOf('bonfire')).outcome.clip).toBeUndefined();
   });
 
   it('no rule on a feature: the feature reacts and the object is nudged just off its edge', () => {
     const well = scene.features.well.dock;
     const at = { u: well.u + 0.5, v: well.v + 0.2 };
-    const { placement, outcome } = resolveDrop(scene, day, 'virtues', home('virtues'), at);
+    const { placement, outcome } = drop(day, 'virtues', home('virtues'), at);
     expect(outcome).toMatchObject({ feature: 'well', featureReaction: 'draw' });
     expect(placement.kind).toBe('ground');
     if (placement.kind === 'ground') {
@@ -167,9 +170,79 @@ describe('resolveDrop', () => {
   });
 
   it('is deterministic: the same drop resolves to the same placement', () => {
-    const a = resolveDrop(scene, day, 'hermes', home('hermes'), { u: scene.features.well.dock.u + 0.2, v: scene.features.well.dock.v - 0.4 });
-    const b = resolveDrop(scene, day, 'hermes', home('hermes'), { u: scene.features.well.dock.u + 0.2, v: scene.features.well.dock.v - 0.4 });
+    const a = drop(day, 'hermes', home('hermes'), { u: scene.features.well.dock.u + 0.2, v: scene.features.well.dock.v - 0.4 });
+    const b = drop(day, 'hermes', home('hermes'), { u: scene.features.well.dock.u + 0.2, v: scene.features.well.dock.v - 0.4 });
     expect(a).toEqual(b);
+  });
+});
+
+describe('the man at the door', () => {
+  const doorHome = standsAt(scene, homeOf(scene.byId.get('links')!));
+  const withDoor: Placement = { kind: 'with', object: 'links' };
+  const moved: UV = { u: 9, v: 19 };
+
+  it('dropped on the door, he stays with it', () => {
+    const { placement, outcome } = drop(day, 'about', home('about'), doorHome);
+    expect(placement).toEqual(withDoor);
+    expect(outcome).toMatchObject({ clip: 'gaze', host: 'links', featureReaction: 'none' });
+  });
+
+  it('the door takes drops where it stands now, not where it started', () => {
+    const layout: Layout = { ...homes, links: { kind: 'ground', at: moved } };
+    expect(drop(day, 'about', home('about'), moved, layout).placement).toEqual(withDoor);
+    expect(drop(day, 'about', home('about'), doorHome, layout).placement).toEqual({ kind: 'ground', at: doorHome });
+  });
+
+  it('a door parked beside the bench leaves the bench its drops and its key', () => {
+    const { dock } = scene.features.benchLeft;
+    const beside = { u: dock.u - 0.4, v: dock.v };
+    expect(isLegal(scene.ground, beside)).toBe(true);
+    const layout: Layout = { ...homes, links: { kind: 'ground', at: beside } };
+    expect(drop(day, 'about', home('about'), dock, layout).placement).toEqual({ kind: 'docked', feature: 'benchLeft' });
+    expect(drop(day, 'about', home('about'), beside, layout).placement).toEqual(withDoor);
+    const { session, layout: now } = open(storageHub().tab());
+    session.send({ type: 'arrange', object: 'links', to: beside, env: day });
+    session.send({ type: 'arrange', object: 'about', to: 'benchLeft', env: day });
+    expect(now().about).toEqual({ kind: 'docked', feature: 'benchLeft' });
+  });
+
+  it('only the man meets the door: the book dropped on it stands where it was dropped', () => {
+    expect(drop(day, 'virtues', home('virtues'), doorHome).placement).toEqual({ kind: 'ground', at: doorHome });
+  });
+
+  it('he goes where the door goes: while it is dragged, once it lands, and onto the tree house', () => {
+    const { session } = open(storageHub().tab());
+    const him = () => whereIs(scene, session.read(), 'about');
+    session.send({ type: 'arrange', object: 'about', to: { object: 'links' }, env: day });
+    expect(him()).toEqual(doorHome);
+    session.send({ type: 'begin', object: 'links' });
+    session.send({ type: 'preview', at: moved });
+    expect(him()).toEqual(moved);
+    session.send({ type: 'cancel' });
+    expect(him()).toEqual(doorHome);
+    session.send({ type: 'arrange', object: 'links', to: 'treeHouse', env: day });
+    expect(him()).toEqual(scene.features.treeHouse.dock);
+  });
+
+  it('picked up from the door and put back, he is with it again; dropped elsewhere, he is not', () => {
+    const { session, layout } = open(storageHub().tab());
+    session.send({ type: 'arrange', object: 'about', to: { object: 'links' }, env: day });
+    session.send({ type: 'begin', object: 'about' });
+    session.send({ type: 'preview', at: moved });
+    session.send({ type: 'cancel' });
+    expect(layout().about).toEqual(withDoor);
+    session.send({ type: 'arrange', object: 'about', to: moved, env: day });
+    expect(layout().about).toEqual({ kind: 'ground', at: moved });
+  });
+
+  it('is stored, and is drawn at the door wherever the door is stored', () => {
+    const hub = storageHub();
+    const { session } = open(hub.tab());
+    session.send({ type: 'arrange', object: 'about', to: { object: 'links' }, env: day });
+    expect(open(hub.tab()).layout().about).toEqual(withDoor);
+    expect(readStoredPositions(scene, hub.tab().storage!)).toEqual({ about: doorHome });
+    session.send({ type: 'arrange', object: 'links', to: moved, env: day });
+    expect(readStoredPositions(scene, hub.tab().storage!)).toEqual({ about: moved, links: moved });
   });
 });
 
@@ -285,6 +358,8 @@ describe('decoding stored placements', () => {
     ['a spot outside the walls', JSON.stringify({ kind: 'ground', at: { u: -2, v: 4 } })],
     ['a spot on a bench', JSON.stringify({ kind: 'ground', at: scene.features.benchLeft.dock })],
     ['a dock on a feature with no dock rule', JSON.stringify({ kind: 'docked', feature: 'pond' })],
+    ['company it does not keep', JSON.stringify({ kind: 'with', object: 'links' })],
+    ['company with an unknown object', JSON.stringify({ kind: 'with', object: 'ghost' })],
     ['a dock on an unknown feature', JSON.stringify({ kind: 'docked', feature: 'volcano' })],
   ])('sends the object home on %s', (_, raw) => {
     expect(read({ 'garden:v2:hermes': raw }).hermes).toEqual(home('hermes'));

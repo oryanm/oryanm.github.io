@@ -1,4 +1,4 @@
-import { scene as defaultScene, pictureOf, type FeatureSprite, type ObjectSprite, type Scene } from './definition';
+import { scene as defaultScene, pictureOf, type FeatureSprite, type ObjectId, type ObjectSprite, type Scene } from './definition';
 import type { WallWear } from './world';
 
 export const WALL_SPRITE = { whole: 'wall', worn: 'wallWorn', broken: 'wallBroken', rubble: 'wallRubble' } as const satisfies Record<WallWear, string>;
@@ -13,27 +13,29 @@ export type Clip = Readonly<{
   frames: number;
   frameMs: number;
   loop: boolean;
+  hull?: string; // the hit area in this clip, where the sprite's own would cover what it stands beside
 }>;
 
 export type SpriteArt = Readonly<{
   frame: Readonly<{ w: number; h: number }>; // displayed size in world px at scale 1
   pivot: Readonly<{ x: number; y: number }>; // the foot point inside the frame, in px; sits on the ground UV
-  hull: string; // CSS polygon() in frame px: the hit area, union of every frame's opaque pixels
+  hull: string; // CSS polygon() in frame px: the hit area, union of the opaque pixels of every clip without its own
   clips: Readonly<Record<string, Clip>>;
 }>;
 
 // What each art style must provide. Missing sprites fail the type-check; missing clips fail checkArtSet.
 export type ArtSet = Readonly<Record<SpriteName, SpriteArt>>;
 
-// Every sprite needs `idle`. Objects also need each clip their interactions play, and its picture in each outfit they
-// wear; features need their reaction clip.
+// Every sprite needs `idle`. Objects also need each clip their interactions and meetings play, and its picture in each
+// outfit they wear; features need their reaction clip.
 export function requiredClips(scene: Scene = defaultScene): Readonly<Record<SpriteName, readonly string[]>> {
   const need = new Map<SpriteName, Set<string>>();
   const add = (name: SpriteName, clip: string) => need.set(name, (need.get(name) ?? new Set(['idle'])).add(clip));
   for (const o of scene.objects) {
-    const clips = ['idle', ...Object.values(o.interactions).flatMap((rule) => (rule ? [rule.clip] : []))];
+    const clips = ['idle', ...[...Object.values(o.interactions), ...Object.values(o.meets ?? {})].flatMap((rule) => (rule ? [rule.clip] : []))];
     for (const clip of clips) for (const weather of [undefined, ...(o.outfit?.weather ?? [])]) add(o.sprite, pictureOf(o, clip, weather));
   }
+  for (const o of scene.objects) for (const [host, rule] of Object.entries(o.meets ?? {})) add(scene.byId.get(host as ObjectId)!.sprite, rule!.hostClip);
   for (const f of Object.values(scene.features)) add(f.sprite, f.reaction === 'none' ? 'idle' : f.reaction);
   for (const s of SCENERY) add(s, 'idle');
   return Object.fromEntries([...need].map(([name, clips]) => [name, [...clips]])) as Record<SpriteName, string[]>;

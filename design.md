@@ -15,7 +15,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
 
 1. **The registry is the only list, and objects own their interactions.** Everything else is derived from `definition.ts` and the features in `world.ts`, or checked against them at build: markup, text nav, keyboard arrange, badges and announcements. There is no global rules table, so finding what the book does means reading the book's entry. Features only own their closed-vocabulary ambient reaction. Effects are data: they animate and speak, and never remove, hide or permanently alter anything.
 
-2. **Placement is semantic.** A docked object stores `{kind:'docked', feature:'hammock'}`, not coordinates. If the hammock moves in the layout, the man moves with it. If a dock rule disappears, the object goes home.
+2. **Placement is semantic.** A docked object stores `{kind:'docked', feature:'hammock'}`, not coordinates. If the hammock moves in the layout, the man moves with it. If a dock rule disappears, the object goes home. An object beside another stores `{kind:'with', object:'links'}`, so the man at the door goes where the door goes. The object it stands with can't itself stand with another, so there are no chains to follow.
 
 3. **One owner for position state.** `session.ts` owns committed layout, gesture preview and storage. The DOM is output, never a second store.
    - Each object gets its own key, `garden:v2:<id>`. Two tabs moving different objects can't clobber each other, and two tabs moving the same object resolve last drop wins. `storage` events are merged at the read boundary.
@@ -28,7 +28,7 @@ The landing page is a small isometric scene: 9 draggable objects, 6 fixed featur
    - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp.
    - A long piece such as a bench has no single depth, so it draws as slices that each sort on their own.
 
-5. **Hit areas are generated from the art.** The art build computes each sprite's alpha hull, the union across its frames, and the renderer applies it as `clip-path`. Transparent pixels never steal clicks. The focus ring lives on an unclipped wrapper. Drop targets use the features' ground polygons (highest priority wins), tested at the dragged object's foot.
+5. **Hit areas are generated from the art.** The art build computes each sprite's alpha hull, the union across its frames, and one for a clip that would otherwise cover its neighbour, and the renderer applies it as `clip-path`. Transparent pixels never steal clicks. The focus ring lives on an unclipped wrapper. Drop targets use the features' ground polygons (highest priority wins), tested at the dragged object's foot. An object that the dragged one `meets` is a target too, within about a tile of its foot. It wins over a feature the dragged object has no rule on, and loses to one it has.
 
 6. **No framework.**
    - Astro renders the DOM once.

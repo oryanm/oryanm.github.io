@@ -57,7 +57,7 @@ Import from `src/garden` (the `index.ts` barrel) and `src/garden/projection.css`
 ```ts
 import {
   scene, transitionName,                                 // registry
-  openSession, whereIs, placementAt, prePaintScript,     // layout state
+  openSession, whereIs, targetAt, prePaintScript,        // layout state
   watchEnvironment, deriveEnvironment, parseOverride,    // weather and time
   TILE, WORLD, toGrid, toScreen, uv, setUV, worldVars,
   checkArtSet, requiredClips, WALL_SPRITE,
@@ -67,11 +67,13 @@ openSession(scene, onChange: (s: Snapshot, o?: Outcome) => void): Session
   // Session = { read(): Snapshot; send(c: Command): void; dispose(): void }
   // Snapshot = { layout: Record<ObjectId, Placement>; gesture: Gesture; persistent: boolean }
   // Placement = { kind: 'ground'; at: UV } | { kind: 'docked'; feature: FeatureId }
-  // Outcome = { object; placement; clip?; feature?; featureReaction; message }
+  //   | { kind: 'with'; object: ObjectId }
+  // Outcome = { object; placement; clip?; feature?; host?; featureReaction; message }
   // Command =
   //   { type: 'begin'; object } | { type: 'preview'; at: UV } | { type: 'finish'; at: UV; env }
-  //   | { type: 'cancel' } | { type: 'arrange'; object; to: FeatureId | UV; env } | { type: 'reset'; object? }
-whereIs(scene, snapshot, id): UV         // drag preview while moving, else the placement's point
+  //   | { type: 'cancel' } | { type: 'arrange'; object; to: FeatureId | UV | { object }; env } | { type: 'reset'; object? }
+whereIs(scene, snapshot, id): UV         // drag preview while moving, else the placement's point; a guest moves with its host
+targetAt(scene, layout, id, at)          // the object or feature that `id` would land on there
 watchEnvironment(cb: (e: Environment) => void): () => void
 toGrid({ x, y }): UV                     // world px (unscaled) → tiles; toScreen is the inverse
 prePaintScript(scene): string            // inline script body that applies saved positions
@@ -107,9 +109,9 @@ Then, in client JS, each renderer does these things:
 1. Open the session with `openSession(scene, render)`. Dispose it on `pagehide`.
 2. Turn pointer input into commands. Convert the pointer to unscaled world pixels, then call `toGrid`. Subtract the grab offset so `at` is the object's foot. Send `begin` after 6 px of movement (a shorter press is a click, so the link navigates). Send `preview` on each move, then `finish` or `cancel`.
 3. Draw from the snapshot. Put each object at `whereIs(scene, snapshot, id)`. With CSS, call `setUV(el, at)`. On a canvas, use `toScreen(at)`.
-4. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
+4. Play each `Outcome`. The object plays `clip` and the feature plays `featureReaction`. While an object is `with` a host, the host shows the `hostClip` of their rule in `meets`. Announce `message` in an `aria-live` region. Effects never move anything; the snapshot is already final.
 5. Subscribe with `watchEnvironment(apply)`. Map `phase`, `light`, `weather`, `particles`, and `lightning` to the look. Pass the latest `Environment` as `env` in `finish` and `arrange`, because interaction rules use `when: 'day' | 'night' | 'wet' | 'dry'`.
-6. Offer keyboard arrange. For a focused object, list `scene.featureIds` and send `{ type: 'arrange', object, to: featureId, env }`.
+6. Offer keyboard arrange. For a focused object, list `scene.featureIds` and send `{ type: 'arrange', object, to: featureId, env }`. List the objects it `meets` after them, and send `to: { object }`.
 
 ## Projection and depth
 
@@ -124,7 +126,7 @@ type SpriteArt = {
   frame: { w; h };      // displayed size in world px at scale 1
   pivot: { x; y };      // foot point inside the frame
   hull: string;         // CSS polygon() in frame px, the hit area
-  clips: Record<string, { url; frames; frameMs; loop }>;  // each url is a horizontal strip
+  clips: Record<string, { url; frames; frameMs; loop; hull? }>;  // each url is a horizontal strip
 };
 ```
 

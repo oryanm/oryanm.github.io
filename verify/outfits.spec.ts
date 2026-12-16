@@ -1,6 +1,6 @@
 import { expect, test, type Request, type Route } from '@playwright/test';
 import type { Placement } from '../src/garden';
-import { docked, ground, manImg, spots } from './garden.ts';
+import { docked, ground, manImg, spots, withHost } from './garden.ts';
 import { gardenUrl, seed, stopClock, store } from './page.ts';
 
 const ARRIVES_WITHIN_MS = 5000;
@@ -12,6 +12,7 @@ const poses: [string, string, Placement | null, string][] = [
   ['on the right bench', 'day', docked('benchRight'), 'sit'],
   ['in the hammock', 'day', docked('hammock'), 'nap'],
   ['at the fire', 'night', docked('bonfire'), 'warm'],
+  ['at the door', 'day', withHost('links'), 'gaze'],
   ['in the tent', 'night', null, 'sleep'],
 ];
 for (const weather of ['clear', 'rain']) {

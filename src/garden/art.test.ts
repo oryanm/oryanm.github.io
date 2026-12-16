@@ -17,7 +17,11 @@ describe('requiredClips', () => {
   });
 
   it('asks the man for his sweater picture of every clip but sleep', () => {
-    expect([...requiredClips().man].sort()).toEqual(['idle', 'idleSweater', 'nap', 'napSweater', 'sit', 'sitSweater', 'sleep', 'warm', 'warmSweater']);
+    expect([...requiredClips().man].sort()).toEqual(['gaze', 'gazeSweater', 'idle', 'idleSweater', 'nap', 'napSweater', 'sit', 'sitSweater', 'sleep', 'warm', 'warmSweater']);
+  });
+
+  it('asks the door for the clip it shows while the man is with it', () => {
+    expect(requiredClips().door).toContain('open');
   });
 
   it('asks each feature for idle plus its reaction', () => {

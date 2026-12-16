@@ -2,11 +2,11 @@
 // boundary.test.ts enforces it.
 
 export { pictureOf, scene, transitionName } from './definition';
-export type { EnvPredicate, Feature, FeatureId, FeatureReaction, FeatureSprite, GardenObject, Interaction, Light, ObjectId, Scene, Settle } from './definition';
+export type { EnvPredicate, Feature, FeatureId, FeatureReaction, FeatureSprite, GardenObject, Interaction, Light, Meeting, ObjectId, Scene, Settle } from './definition';
 export type { WallSegment, WallWear, World } from './world';
 
-export { openSession, whereIs, homeOf, placementAt, readStoredPositions, prePaintScript } from './session';
-export type { Command, Gesture, Layout, Outcome, Placement, Session, Snapshot } from './session';
+export { openSession, whereIs, homeOf, standsAt, targetAt, readStoredPositions, prePaintScript } from './session';
+export type { Command, Gesture, Layout, Outcome, Placement, Session, Snapshot, Target } from './session';
 
 export { watchEnvironment, deriveEnvironment, parseOverride } from './environment';
 export type { Environment, Override, ParticleKind, Phase, Weather } from './environment';

@@ -1,4 +1,4 @@
-import { scene, uv, type FeatureId, type Light, type ObjectId, type SpriteArt, type SpriteName, type UV } from '../../garden';
+import { scene, uv, type FeatureId, type Layout, type Light, type ObjectId, type SpriteArt, type SpriteName, type UV } from '../../garden';
 import { art, extras, flat, flora, frontDepth, liveFront, pools } from './art.generated';
 
 export type PieceKind = 'object' | 'feature' | 'wall' | 'tree' | 'extra';
@@ -43,9 +43,10 @@ export const shine = (sprite: SpriteName, clip: string): number => {
 // How far in front of its foot a pose sorts (--sort), in hundredths of a tile. Seated, the man's foot is on the bench's
 // centre line, and of the bench slices his body covers the furthest ahead sorts 12 ahead of that line, so he sorts 13
 // ahead. A piece set just in front of the bench sorts 25 ahead, so this must stay below that. In the hammock his foot
-// is on its dock, where its cloth sorts, so he sorts 1 ahead of the cloth and stays well behind its near tree.
+// is on its dock, where its cloth sorts, so he sorts 1 ahead of the cloth and stays well behind its near tree. At the
+// door he shares its foot and is drawn 17 px below it, which is 106 hundredths of a tile nearer.
 const sorting: Partial<Record<SpriteName, Record<string, number>>> = {
-  man: { sit: 13, nap: 1 },
+  man: { sit: 13, nap: 1, gaze: 106 },
   radio: { tune: -1 },
 };
 
@@ -58,6 +59,12 @@ export function lampStyle(l: Lamp, at: UV, k: number): string {
   return `${uv(at)};--px:${p.w / 2};--py:${p.h / 2 + l.lift};width:${p.w}px;height:${p.h}px;--pool:url("${p.url}");--c:${l.color};--k:${k}`;
 }
 
+// Where each number key sends an object: 1 up for the features, then the objects it meets.
+export const keyStops = (id: ObjectId): readonly (FeatureId | { object: ObjectId })[] => [
+  ...scene.featureIds,
+  ...(Object.keys(scene.byId.get(id)!.meets ?? {}) as ObjectId[]).map((object) => ({ object })),
+];
+
 export const isFlat = (id: FeatureId) => flat.includes(id);
 
 // The pose an object holds when it rests on a feature: its interaction clip there, if that interaction docks.
@@ -65,6 +72,20 @@ export function restingClip(id: ObjectId, feature: FeatureId | undefined): strin
   if (!feature) return 'idle';
   const rule = scene.byId.get(id)?.interactions[feature];
   return rule && rule.settle === 'dock' ? rule.clip : 'idle';
+}
+
+// The pose an object holds at its placement in `layout`: with a host, its clip there; with company of its own, the clip it
+// shows its guest; else its resting clip. An object being lifted (`lifted`) has left its host and its hammock already.
+export function poseIn(layout: Layout, id: ObjectId, lifted?: ObjectId): string {
+  const p = layout[id];
+  const { meets } = scene.byId.get(id)!;
+  if (p.kind === 'with') return (id !== lifted && meets?.[p.object]?.clip) || 'idle';
+  for (const guest of scene.objects) {
+    const at = layout[guest.id];
+    if (at.kind === 'with' && at.object === id && guest.id !== lifted) return guest.meets![id]!.hostClip;
+  }
+  const on = p.kind === 'docked' ? p.feature : undefined;
+  return restingClip(id, on === 'hammock' && id === lifted ? undefined : on);
 }
 
 // Deterministic phase offset so neighbours don't animate in lockstep.
