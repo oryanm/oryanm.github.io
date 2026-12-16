@@ -37,14 +37,14 @@ test('the man dragged onto the hammock docks there, naps, and stays after a relo
   });
   expect(await stored(page, 'about'), 'the man is stored docked in the hammock').toEqual(docked('hammock'));
   expect(await page.locator('[data-announce]').textContent(), 'drop announces its message').toBe('A nap in the hammock.');
-  expect(await manImg(page), 'the man naps in the hammock').toContain('man-nap.png');
+  expect(await manImg(page), 'the man naps in the hammock').toContain('man-nap.');
   const swaying = await page.locator('[data-feature="hammock"] .spr').evaluateAll((s) => s.map((el) => (el as HTMLElement).style.getPropertyValue('--img')));
   expect(swaying.length === 3 && swaying.every((img) => img.includes('hammock-sway')), `every part of the hammock sways together on the drop (${swaying})`).toBe(true);
   expect(new URL(page.url()).pathname, 'a drag past 6 px does not navigate').toBe('/');
 
   await open(page, day);
   expect(near(await footOf(page, 'about'), hammock.dock), 'the man is still in the hammock after reload').toBe(true);
-  expect(await manImg(page), 'the man naps on after reload').toContain('man-nap.png');
+  expect(await manImg(page), 'the man naps on after reload').toContain('man-nap.');
   const nap = await hammockOrder(page, 'about');
   expect(nap.far < nap.piece && nap.cloth < nap.piece && nap.piece < nap.near, `the man draws over the far tree and the cloth and under the near tree (${JSON.stringify(nap)})`).toBe(true);
 });
@@ -76,7 +76,7 @@ test('by night the man dropped on the tent turns in, and sleeps on after a reloa
   await seed(page, night, { about: ground(spots.open) });
   await drag(page, 'about', tent.dock);
   expect(await stored(page, 'about'), 'by night the man docks on the tent, his home, so no spot is stored').toBeNull();
-  expect(await manImg(page), 'the man sleeps in the tent at night').toContain('man-sleep.png');
+  expect(await manImg(page), 'the man sleeps in the tent at night').toContain('man-sleep.');
   await open(page, night);
-  expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.png');
+  expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.');
 });

@@ -48,6 +48,9 @@ export async function decodeWebP(buf) {
   return img;
 }
 
+// A PNG or a WebP, told apart by its first bytes.
+export const decodePicture = (buf) => (buf.readUInt32BE(0) === 0x89504e47 ? decodePNG(buf) : decodeWebP(buf));
+
 // Indexed (colour type 3) when the image has at most 256 RGBA colours, truecolour otherwise.
 export function encodePNG(img) {
   const { w, h, d } = img;

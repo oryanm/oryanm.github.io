@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { groundLayers, WOOD_INSET } from '../../../art/pixel/ground.mjs';
-import { decodePNG, decodeWebP } from '../../../scripts/pixel/lib.mjs';
+import { decodePicture } from '../../../scripts/pixel/lib.mjs';
 import { WORLD } from '../../garden';
 import { bleed } from './art.generated';
 import { ground } from './ground.generated';
@@ -13,10 +13,7 @@ const onDisk = (url: string) => new URL(`../../../public${url.split('?')[0]}`, i
 const css = readFileSync(new URL('./pixel.css', import.meta.url), 'utf8');
 
 type Picture = { w: number; h: number; d: Uint8Array };
-async function shipped(url: string): Promise<Picture> {
-  const bytes = readFileSync(onDisk(url));
-  return url.split('?')[0]!.endsWith('.webp') ? decodeWebP(bytes) : decodePNG(bytes);
-}
+const shipped = async (url: string): Promise<Picture> => decodePicture(readFileSync(onDisk(url)));
 
 // A layer's pieces drawn on the ground's box.
 const [W, H] = [WORLD.w + 2 * bleed.x, WORLD.h + 2 * bleed.y];
@@ -45,8 +42,7 @@ describe('the ground', () => {
     expect(files.size).toBeGreaterThan(0);
     const sizes = await Promise.all(
       [...files].map(async (file) => {
-        const bytes = readFileSync(new URL(file));
-        const { w, h } = file.endsWith('.webp') ? await decodeWebP(bytes) : decodePNG(bytes);
+        const { w, h } = await decodePicture(readFileSync(new URL(file)));
         return { file: file.slice(file.lastIndexOf('/public/')), w, h };
       }),
     );
