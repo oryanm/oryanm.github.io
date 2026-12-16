@@ -33,6 +33,7 @@ The landing page is a small isometric scene: 10 draggable objects, 6 fixed featu
 6. **No framework.**
    - Astro renders the DOM once.
    - Idle loops are CSS `steps()`.
+   - Visiting animals are the exception to both: JS adds each one when it comes and draws its frames from the pure timeline in `wildlife.ts`. Nothing loads for them until then.
    - Weather particles and embers draw on one canvas, whose loop stops while the page is hidden.
    - Reduced motion shows still frames and no particles; announcements still fire.
 

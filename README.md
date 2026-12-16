@@ -49,6 +49,7 @@ To bump pnpm, change the version in both `mise.toml` and `package.json`.
 | `src/garden/space.ts` | Projection, legality, CSS helpers |
 | `src/garden/art.ts` | The art contract each style must satisfy |
 | `src/garden/projection.css` | Forward projection and depth from `--u/--v` |
+| `src/garden/wildlife.ts` | The animals that visit: where each one goes, when the next comes, and how it looks at each moment |
 
 Import from `src/garden` (the `index.ts` barrel) and `src/garden/projection.css` only. `boundary.test.ts` fails on any other import from outside `src/garden`.
 
@@ -138,14 +139,31 @@ Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stum
 
 Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whole` is `wall`, then `worn`, `broken` and `rubble`. Each is drawn along u with its near end toward the tree corner. Mirror it for segments with `axis: 'v'`. A gap in a wall is a segment that is not in `world.walls`. The log is drawn lying along u. Mirror it for a bench with `axis: 'v'`.
 
+## Visiting animals
+
+An animal comes in at the forest's edge, rests for a while, walks off and fades out. The fox is the only species so far. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
+
+Press `v` on the garden to bring the next visitor now, in place of any that is there. Each press moves on through every species and haunt in the order of the table. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. `pnpm shot --visit fox:right-gap --at 15` shoots the garden 15 seconds into one.
+
+Animals are not garden objects. They can't be dragged or linked, nothing about them is saved, and `ArtSet` does not list them. `src/garden/wildlife.ts` holds a table, `wildlife`, with each species and its haunts. A haunt is a starting point and a list of steps, which are walks toward +u or +v and one rest. `planVisit` turns a haunt into a timeline, and `poseAt(visit, ms)` gives the position, clip, frame, mirroring and opacity at any moment. Draw only from `poseAt`. Under reduced motion, pass `still: true`, and the animal fades in at its rest spot and holds one frame.
+
+A walk is a whole number of loops of the walk clip, so the place where an animal rests follows from its starting point, its `stride` and its loops. `restSpot` computes it.
+
+To add a species, do the following:
+
+1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks.
+2. If it has a clip that takes it from standing to resting, name that clip in `settle`. The clip plays backwards when the animal gets up.
+3. Add its row to `wildlife`, then shoot each haunt at its start, its rest and its end.
+
 ## Debug parameters
 
 Add these to the garden URL, `/`, to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
+- `&visit=fox` or `&visit=fox:<haunt id>` brings an animal once the stage shows. A species alone comes to its first haunt.
 
-`watchEnvironment` reads them and reports `source: 'debug'`.
+`watchEnvironment` reads the time and the weather, and reports `source: 'debug'`.
 
 ## Weather
 
