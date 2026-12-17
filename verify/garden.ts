@@ -13,10 +13,11 @@ export const spots = {
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
 } satisfies Record<string, UV>;
 
+export const isOpen = (at: UV) => 'pihole' in readStoredPositions(scene, { getItem: (k) => (k === `${KEY}pihole` ? JSON.stringify({ kind: 'ground', at }) : null) });
+
 for (const name of ['open', 'meadow', 'byFire'] as const) {
   const at = spots[name];
-  const kept = readStoredPositions(scene, { getItem: (k) => (k === `${KEY}pihole` ? JSON.stringify({ kind: 'ground', at }) : null) });
-  if (!kept.pihole) throw new Error(`spots.${name} in verify/garden.ts, (${at.u}, ${at.v}), is no longer open ground. Move it to a spot the garden lets a piece stand on.`);
+  if (!isOpen(at)) throw new Error(`spots.${name} in verify/garden.ts, (${at.u}, ${at.v}), is no longer open ground. Move it to a spot the garden lets a piece stand on.`);
 }
 
 const NAVIGATION_GRACE_MS = 900;
