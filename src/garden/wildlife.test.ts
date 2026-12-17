@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { scene } from './definition';
-import { inPolygon } from './space';
-import { nextVisit, parseVisit, planVisit, poseAt, restSpot, visitors, wildlife, type Haunt, type Pose, type Species } from './wildlife';
+import { toScreen, WORLD, type UV } from './space';
+import { hauntOf, nextVisit, parseVisit, planVisit, poseAt, restSpot, ROAM, wildlife, type Footprint, type Haunt, type Pose, type Species } from './wildlife';
+import { world } from './world';
 
 // A made-up badger that walks in along u, sits down, gets up and leaves along v. One walk loop is 4 frames and 1 tile.
 const sett: Haunt = { id: 'sett', from: { u: 2, v: 5 }, steps: [{ walk: 'u', loops: 2 }, 'rest', { walk: 'v', loops: 1 }] };
-const badger: Species = { id: 'badger', label: 'badger', sprite: 'badger', stride: 1, settle: 'sit', stayMs: [1000, 2000], haunts: [sett] };
+const badger: Species = { id: 'badger', label: 'badger', sprite: 'badger', stride: 1, settle: 'sit', stayMs: [1000, 2000] };
 const clips = { idle: { frames: 2, frameMs: 500 }, walk: { frames: 4, frameMs: 100 }, sit: { frames: 3, frameMs: 100 } };
 const WALK_IN = 800;
 const SIT = 300;
@@ -17,8 +17,8 @@ const LEAVES = WALK_IN + SIT + STAY + GET_UP + WALK_OUT;
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
 
+const fox = wildlife[0]!;
 const foxClips = { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, sit: { frames: 14, frameMs: 70 } };
-const named = visitors.map((v) => [`${v.species.id}:${v.haunt.id}`, v] as const);
 
 describe('a visit', () => {
   it('plays walk, settle, rest, settle backwards to the frame before the walk pose, walk', () => {
@@ -38,7 +38,7 @@ describe('a visit', () => {
   it('rests where the walk in ends and leaves from there', () => {
     for (const t of [WALK_IN, WALK_IN + SIT, WALK_IN + SIT + STAY, LEAVES - WALK_OUT]) expect(pose(t).at).toEqual({ u: 4, v: 5 });
     expect(pose(LEAVES - 1).at).toEqual({ u: 4, v: 5.75 });
-    expect(restSpot({ species: badger, haunt: sett })).toEqual({ u: 4, v: 5 });
+    expect(restSpot(badger, sett)).toEqual({ u: 4, v: 5 });
   });
 
   it('is mirrored while it heads toward +u and while it rests after that', () => {
@@ -78,28 +78,74 @@ describe('a visit', () => {
   });
 });
 
-describe('the wildlife table', () => {
-  it.each(named)('%s rests exactly once', (_, { haunt }) => {
-    expect(haunt.steps.filter((s) => s === 'rest')).toHaveLength(1);
+describe('a path through the forest', () => {
+  // A made-up wood: a thing half a tile wide every 1.7 tiles over the whole world box.
+  const wood: Footprint[] = [];
+  for (let u = -20; u <= 48; u += 1.7) for (let v = -20; v <= 48; v += 1.7) wood.push({ at: { u, v }, radius: 0.25 });
+
+  const paths = Array.from({ length: 300 }, (_, seed) => {
+    const haunt = hauntOf({ species: fox, seed }, wood);
+    const visit = planVisit(fox, haunt, foxClips, { stayMs: 6000, still: false });
+    const stood: UV[] = [];
+    for (let t = 0; t < visit.durationMs; t += 10) stood.push(poseAt(visit, t)!.at);
+    return { seed, haunt, stood };
+  });
+  const everywhere = paths.flatMap(({ seed, stood }) => stood.map((at) => ({ seed, at })));
+  const apart = (a: UV, b: UV) => Math.hypot(a.u - b.u, a.v - b.v);
+  const FLOAT = 1e-9;
+
+  it('is never inside the camp, nor within its margin', () => {
+    const inCamp = ({ at: { u, v } }: { at: UV }) => Math.min(u, v) > -ROAM.camp + FLOAT && Math.max(u, v) < world.size + ROAM.camp - FLOAT;
+    expect(everywhere.filter(inCamp)).toEqual([]);
   });
 
-  it.each(named)('%s rests clear of every feature', (_, visitor) => {
-    const at = restSpot(visitor);
-    expect(scene.featureIds.filter((f) => inPolygon(at, scene.features[f].polygon))).toEqual([]);
+  it('stays in the part of the forest that a desktop window shows', () => {
+    const isOut = ({ at }: { at: UV }) => {
+      const { x, y } = toScreen(at);
+      return Math.min(x, y, WORLD.w - x, WORLD.h - y) < ROAM.edge - FLOAT;
+    };
+    expect(everywhere.filter(isOut)).toEqual([]);
   });
 
-  it.each(named)('%s never jumps: it moves by at most one walk frame at a time', (_, { species, haunt }) => {
-    const steps = new Set<string>();
-    const v = planVisit(species, haunt, foxClips, { stayMs: species.stayMs[0], still: false });
-    for (let t = 1; t < v.durationMs; t++) {
-      const [a, b] = [poseAt(v, t - 1)!.at, poseAt(v, t)!.at];
-      steps.add((b.u - a.u + b.v - a.v).toFixed(4));
-    }
-    expect([...steps].sort()).toEqual(['0.0000', (species.stride! / foxClips.walk.frames).toFixed(4)]);
+  it('keeps off the walls, the live trees and whatever is in its way', () => {
+    const along = (a: UV, b: UV) => Array.from({ length: 21 }, (_, k) => ({ u: a.u + ((b.u - a.u) * k) / 20, v: a.v + ((b.v - a.v) * k) / 20 }));
+    const things = [
+      ...world.walls.flatMap(({ from, to }) => along(from, to)).map((at) => ({ at, clear: ROAM.wall })),
+      ...world.forest.trees.map((at) => ({ at, clear: ROAM.tree })),
+      ...wood.map(({ at, radius }) => ({ at, clear: radius + ROAM.berth })),
+    ];
+    const hits = paths.flatMap(({ seed, stood }) => {
+      const near = things.filter(({ at }) => apart(at, stood[0]!) < 10);
+      return stood.filter((at) => near.some((thing) => apart(at, thing.at) < thing.clear - FLOAT)).map((at) => ({ seed, at }));
+    });
+    expect(hits).toEqual([]);
   });
 
-  it('gives every haunt of a species its own id', () => {
-    for (const s of wildlife) expect(new Set(s.haunts.map((h) => h.id)).size).toBe(s.haunts.length);
+  it('is a short walk in, one rest and a short walk out', () => {
+    const short = { walk: expect.stringMatching(/^[uv]$/), loops: expect.toSatisfy((n: number) => ROAM.loops.includes(n as 3)) };
+    for (const { haunt } of paths) expect(haunt.steps).toEqual([short, 'rest', short]);
+  });
+
+  it('never jumps: the fox moves by at most one walk frame at a time', () => {
+    const steps = new Set(paths.flatMap(({ stood }) => stood.slice(1).map((b, k) => (b.u - stood[k]!.u + b.v - stood[k]!.v).toFixed(4))));
+    expect([...steps].sort()).toEqual(['0.0000', (fox.stride! / foxClips.walk.frames).toFixed(4)]);
+  });
+
+  it('is the same every time for one seed, and rests on every side of the camp over many', () => {
+    for (const { seed, haunt } of paths.slice(0, 20)) expect(hauntOf({ species: fox, seed }, wood)).toEqual(haunt);
+    const sides = paths.map(({ haunt }) => {
+      const { u, v } = restSpot(fox, haunt);
+      return `${u < 0 ? 'before' : u > world.size ? 'past' : 'along'} ${v < 0 ? 'before' : v > world.size ? 'past' : 'along'}`;
+    });
+    expect(sides).toEqual(expect.arrayContaining(['along before', 'along past', 'before along', 'past along']));
+  });
+
+  it('is a rest alone for an animal that never walks', () => {
+    expect(hauntOf({ species: { ...fox, stride: undefined }, seed: 1 }, wood).steps).toEqual(['rest']);
+  });
+
+  it('is refused when there is no room for one', () => {
+    expect(() => hauntOf({ species: fox, seed: 1 }, [{ at: { u: 12, v: 12 }, radius: 100 }])).toThrow(/no clear path for a fox/);
   });
 });
 
@@ -112,26 +158,28 @@ describe('nextVisit', () => {
   ])('first=%s waits from %i to %i ms and keeps the fox for 20 to 45 s', (first, least, most) => {
     for (const roll of rolls) {
       const next = nextVisit(() => roll, first);
-      expect(visitors).toContainEqual({ species: next.species, haunt: next.haunt });
+      expect(next.species).toBe(fox);
       expect(next.afterMs).toBeCloseTo(least + roll * (most - least));
       expect(next.stayMs).toBeCloseTo(20_000 + roll * 25_000);
     }
   });
 
-  it('can choose every haunt', () => {
-    const chosen = new Set(Array.from({ length: 100 }, (_, i) => nextVisit(() => i / 100, true).haunt));
-    expect(chosen.size).toBe(visitors.length);
+  it('gives a visit a seed of its own', () => {
+    const seeds = new Set(Array.from({ length: 100 }, (_, i) => nextVisit(() => i / 100, true).seed));
+    expect(seeds.size).toBe(100);
   });
 });
 
 describe('parseVisit', () => {
-  it('reads a species, at its first haunt, or a species and a haunt', () => {
-    const [first, second] = wildlife[0]!.haunts;
-    expect(parseVisit('?visit=fox')?.haunt).toBe(first);
-    expect(parseVisit(`?time=night&visit=fox:${second!.id}`)?.haunt).toBe(second);
+  const half = () => 0.5;
+
+  it('reads a species and a seed, or a species alone with a fresh seed', () => {
+    expect(parseVisit('?time=night&visit=fox:7', half)).toEqual({ species: fox, seed: 7 });
+    expect(parseVisit('?visit=fox:0', half)).toEqual({ species: fox, seed: 0 });
+    expect(parseVisit('?visit=fox', half)).toEqual({ species: fox, seed: 50_000 });
   });
 
-  it.each(['', '?visit=', '?visit=heron', '?visit=fox:', '?visit=fox:moon', '?visit=:left-gap', '?visit=fox:left-gap:x'])('takes %j as no visit', (search) => {
-    expect(parseVisit(search)).toBeUndefined();
+  it.each(['', '?visit=', '?visit=heron', '?visit=heron:7', '?visit=fox:', '?visit=fox:left-gap', '?visit=fox:-1', '?visit=fox:1.5', '?visit=:7', '?visit=fox:7:x'])('takes %j as no visit', (search) => {
+    expect(parseVisit(search, half)).toBeUndefined();
   });
 });
