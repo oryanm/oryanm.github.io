@@ -318,6 +318,28 @@ body {
   transition: translate 420ms steps(7);
 }
 
+/* ?mark: the box round a visiting animal. It draws over the night and the weather too, so it is as bright at night. */
+.pixel-garden .piece.visitor-mark {
+  z-index: 300010;
+  outline: 2px dashed #fff2c4;
+  outline-offset: 2px;
+  pointer-events: none;
+}
+
+.pixel-garden .piece.visitor-mark::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  translate: -50% -4px;
+  white-space: nowrap;
+  padding: 2px 6px;
+  font: 700 12px/1.2 ui-monospace, Menlo, monospace;
+  color: #1d1a24;
+  background: #e6e2d5;
+  box-shadow: 0 0 0 2px #1d1a24, 2px 2px 0 2px #1d1a24;
+}
+
 /* Lighting and weather layers, above every piece. */
 .pixel-garden .sky {
   position: absolute;

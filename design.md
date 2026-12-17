@@ -27,12 +27,14 @@ The landing page is a small isometric scene: 10 draggable objects, 6 fixed featu
 4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. The core's `projection.css` computes `translate` from them and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. The pixel renderer's `pixel.css` replaces that `translate` with its own copy, rounded to whole pixels. JS keeps the projection as `toScreen` and its inverse `toGrid` for pointer input. `space.test.ts` checks `projection.css` against `toScreen`, and no test reads the renderer's copy.
    - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp.
    - A long piece such as a bench has no single depth, so it draws as slices that each sort on their own.
+   - Each layer of the painted woods is one stacking context, which keeps its thousands of pictures out of every repaint, so nothing can sort between two of its trees. A visiting animal draws over the layer, with the shape of each nearer tree cut out of it.
 
 5. **Hit areas are generated from the art.** The art build computes each sprite's alpha hull, the union across its frames, and one for a clip that would otherwise cover its neighbour, and the renderer applies it as `clip-path`. Transparent pixels never steal clicks. The focus ring lives on an unclipped wrapper. Drop targets use the features' ground polygons (highest priority wins), tested at the dragged object's foot. An object that the dragged one `meets` is a target too, within about a tile of its foot. It wins over a feature the dragged object has no rule on, and loses to one it has.
 
 6. **No framework.**
    - Astro renders the DOM once.
    - Idle loops are CSS `steps()`.
+   - Visiting animals are the exception to both: JS adds each one when it comes and draws its frames on a canvas from the pure timeline in `wildlife.ts`. Their pictures, their drawing code and the list of the woods' trees load only then.
    - Weather particles and embers draw on one canvas, whose loop stops while the page is hidden.
    - Reduced motion shows still frames and no particles; announcements still fire.
 
