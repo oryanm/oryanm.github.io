@@ -6,7 +6,7 @@ import { gardenUrl, settled, stopClock, visitorArrives } from './page.ts';
 
 const day = { time: 'day', weather: 'clear' };
 // The seated fox draws 722 pixels, its shadow included. Each seed's fox rests in a different kind of place.
-const IN_THE_OPEN = 40; // in the meadow just past the camp's right edge, with nothing nearer: all of it shows
+const IN_THE_OPEN = 33; // in a gap in the back wood behind the right wall, with next to nothing nearer: nearly all of it shows
 const BEHIND_THE_WALL = 21; // past the far end of the right wall, among the live trees
 const IN_THE_FRONT_WOOD = 125; // deep in the front wood, over a tree behind it and under nearer ones: more than half of it shows
 const UNDER_THE_CANOPY = 36; // deep in the front wood, where the nearer trees hide all of it
@@ -14,6 +14,11 @@ const SEEN_AT_LEAST: Readonly<Record<number, number>> = { [IN_THE_OPEN]: 500, [I
 const HIDDEN_BELOW = 20;
 // Watched this often, a fox that walks is caught in many places on its way.
 const LOOK_EVERY_MS = 250;
+// Tiles of meadow past each of the camp's two open edges, up to the first trees. No wall marks those edges, so a fox
+// there looks as if it were in the camp.
+const MEADOW = 2;
+// Before the fox kept out of the meadow, each of these seeds rested in it.
+const ONCE_IN_THE_MEADOW = [40, 168, 371];
 
 const { fox } = extras;
 const species = wildlife.find((s) => s.id === 'fox')!;
@@ -136,15 +141,15 @@ test('trees nearer than the fox hide it', async ({ page }) => {
   expect(await pixelsSeen(page), 'pixels of the fox that show over the trees').toBeLessThan(HIDDEN_BELOW);
 });
 
-test('the fox never sets foot in the camp', async ({ page }) => {
+test('the fox never sets foot in the camp, nor in the meadow past its two open edges', async ({ page }) => {
   await stopClock(page);
-  for (const seed of [0, 1, 2, 3, 4, 5]) {
+  for (const seed of [0, 1, 2, 3, 4, 5, ...ONCE_IN_THE_MEADOW]) {
     const { durationMs } = known(seed);
     await page.goto(gardenUrl({ ...day, visit: `fox:${seed}` }));
     await visitorArrives(page);
     for (let t = 0; t < durationMs - LOOK_EVERY_MS; t += LOOK_EVERY_MS) {
       const { u, v } = toGrid(await footOf(page));
-      expect(Math.min(u, v) > 0 && Math.max(u, v) < scene.world.size, `fox:${seed} stands in the camp at (${u.toFixed(2)}, ${v.toFixed(2)}), ${t} ms into its visit`).toBe(false);
+      expect(Math.min(u, v) > 0 && Math.max(u, v) < scene.world.size + MEADOW, `fox:${seed} stands in the camp or its meadow at (${u.toFixed(2)}, ${v.toFixed(2)}), ${t} ms into its visit`).toBe(false);
       await page.clock.runFor(LOOK_EVERY_MS);
     }
   }

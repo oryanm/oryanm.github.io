@@ -14,6 +14,7 @@ const TIMING = {
 // Where an animal may go. Distances are in tiles unless marked px.
 export const ROAM = {
   camp: 0.1, // clear of the camp's square
+  meadow: 2, // past each of the camp's two open edges, the meadow up to the first trees: it reads as part of the camp
   edge: 64, // px inside the world box, the part of the forest that a 1920x1080 window shows
   wall: 0.35, // clear of a wall's line
   tree: 0.35, // clear of the middle of a live tree's foot
@@ -59,7 +60,8 @@ const span = (a: UV, b: UV): Box => ({ u0: Math.min(a.u, b.u), v0: Math.min(a.v,
 const gap = (a: Box, b: Box) => Math.hypot(Math.max(0, a.u0 - b.u1, b.u0 - a.u1), Math.max(0, a.v0 - b.v1, b.v0 - a.v1));
 
 // What the core itself puts in an animal's way, and how far clear of it to keep.
-const camp = { box: span({ u: 0, v: 0 }, { u: world.size, v: world.size }), clear: ROAM.camp };
+// No wall marks the camp's two front edges, so its meadow counts as the camp.
+const camp = { box: span({ u: 0, v: 0 }, { u: world.size + ROAM.meadow, v: world.size + ROAM.meadow }), clear: ROAM.camp };
 const standing: readonly Readonly<{ box: Box; clear: number }>[] = [
   camp,
   ...world.walls.map(({ from, to }) => ({ box: span(from, to), clear: ROAM.wall })),

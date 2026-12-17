@@ -94,8 +94,8 @@ describe('a path through the forest', () => {
   const apart = (a: UV, b: UV) => Math.hypot(a.u - b.u, a.v - b.v);
   const FLOAT = 1e-9;
 
-  it('is never inside the camp, nor within its margin', () => {
-    const inCamp = ({ at: { u, v } }: { at: UV }) => Math.min(u, v) > -ROAM.camp + FLOAT && Math.max(u, v) < world.size + ROAM.camp - FLOAT;
+  it('is never inside the camp, nor in the meadow past its two open edges, nor within its margin', () => {
+    const inCamp = ({ at: { u, v } }: { at: UV }) => Math.min(u, v) > -ROAM.camp + FLOAT && Math.max(u, v) < world.size + ROAM.meadow + ROAM.camp - FLOAT;
     expect(everywhere.filter(inCamp)).toEqual([]);
   });
 
