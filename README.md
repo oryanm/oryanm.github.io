@@ -155,7 +155,7 @@ A walk is a whole number of loops of the walk clip, so the place where an animal
 
 To add a species, do the following:
 
-1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks.
+1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's strips are built from a 3D model, as `.claude/skills/blender-sprite/SKILL.md` tells.
 2. If it has a clip that takes it from standing to resting, name that clip in `settle`. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
 3. Add its row to `wildlife`, then shoot a few seeds on each side of the camp, at rest and on the way.
 

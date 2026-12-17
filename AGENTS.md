@@ -17,6 +17,10 @@ Run `pnpm check` before you push. It runs the type check, `vitest`, the build an
 
 To show a change to the person who asked for it, send the screenshots or the PR's link. Don't hand them a command to run.
 
+## Make a sprite from a 3D model
+
+`.claude/skills/blender-sprite/SKILL.md` tells how to sculpt an object or an animal in Blender and turn it into a sprite, or into the strips of a walk, a sit and an idle. The fox's strips are built from `examples/fox-clips/` in that folder. Claude Code loads the file as a skill. Any other agent reads it and follows it.
+
 ## Rules
 
 A row marked "judgment" has no full check behind it. Where its cell names a partial check, that check catches only what the cell says.
