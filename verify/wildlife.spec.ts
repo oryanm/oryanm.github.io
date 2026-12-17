@@ -35,6 +35,10 @@ function known(seed: number) {
 }
 
 const piece = (page: Page) => page.locator('[data-visitor="fox"]');
+// The box that ?mark draws round the fox, by the label it shows.
+const markOf = (page: Page, seed: number) => page.locator(`[data-label="fox:${seed}"]`);
+const MARK_REACH = 6; // px past its box that the dashed line is drawn
+const MARK_SEEN_AT_LEAST = 150; // of about 270 pixels of dashes
 
 // Where the fox's foot is, in px of the world box.
 async function footOf(page: Page) {
@@ -76,14 +80,16 @@ const clipsShown = (page: Page) =>
       { clips: fox.clips, pivot: fox.pivot.x, enough: 50 },
     );
 
-// How many pixels of the page the fox changes: its box with it drawn, against the same box with it hidden.
-async function pixelsSeen(page: Page) {
-  const clip = (await piece(page).boundingBox())!;
+// How many pixels of the page `of` changes, the fox unless another is named: its box and `reach` px round it with it
+// drawn, against the same with it hidden.
+async function pixelsSeen(page: Page, of = piece(page), reach = 0) {
+  const box = (await of.boundingBox())!;
+  const clip = { x: box.x - reach, y: box.y - reach, width: box.width + 2 * reach, height: box.height + 2 * reach };
   const shoot = async () => (await page.screenshot({ clip, animations: 'disabled' })).toString('base64');
   const shown = await shoot();
-  await piece(page).evaluate((el) => (el.style.visibility = 'hidden'));
+  await of.evaluate((el) => (el.style.visibility = 'hidden'));
   const hidden = await shoot();
-  await piece(page).evaluate((el) => (el.style.visibility = ''));
+  await of.evaluate((el) => (el.style.visibility = ''));
   return page.evaluate(
     async (pngs) => {
       const [a, b] = await Promise.all(
@@ -139,6 +145,25 @@ test('trees nearer than the fox hide it', async ({ page }) => {
   await page.clock.runFor(midRest);
   await expectOnSpot(page, spot);
   expect(await pixelsSeen(page), 'pixels of the fox that show over the trees').toBeLessThan(HIDDEN_BELOW);
+});
+
+test('with &mark a dashed box follows the fox and shows where the trees hide it, and without &mark there is none', async ({ page }) => {
+  const seed = UNDER_THE_CANOPY;
+  const { midRest, fadeMs } = known(seed);
+  const mark = markOf(page, seed);
+  await stopClock(page);
+  await page.goto(gardenUrl({ ...day, visit: `fox:${seed}`, mark: '1' }));
+  await visitorArrives(page);
+  for (const [ms, when] of [[fadeMs, 'on its way in'], [midRest - fadeMs, 'at rest']] as const) {
+    await page.clock.runFor(ms);
+    expect(await mark.boundingBox(), `the box is the fox's own ${when}`).toEqual(await piece(page).boundingBox());
+  }
+  expect(await pixelsSeen(page), 'pixels of the fox that show over the trees').toBeLessThan(HIDDEN_BELOW);
+  expect(await pixelsSeen(page, mark, MARK_REACH), 'pixels of the dashed box a visitor can see').toBeGreaterThan(MARK_SEEN_AT_LEAST);
+
+  await page.goto(gardenUrl({ ...day, visit: `fox:${seed}` }));
+  await visitorArrives(page);
+  await expect(mark, 'no box without &mark').toHaveCount(0);
 });
 
 test('the fox never sets foot in the camp, nor in the meadow past its two open edges', async ({ page }) => {

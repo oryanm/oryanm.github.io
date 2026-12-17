@@ -166,6 +166,7 @@ Add these to the garden URL, `/`, to force a look:
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
 - `&visit=fox` or `&visit=fox:<seed>` brings an animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
+- `&mark` draws a dashed box round every visiting animal, labelled with its species and seed. Nothing hides the box, so it finds an animal that the trees hide. It marks the ones `v` brings and the ones that come by themselves too.
 
 `watchEnvironment` reads the time and the weather, and reports `source: 'debug'`.
 

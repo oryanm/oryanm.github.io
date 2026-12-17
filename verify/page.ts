@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { ObjectId, Placement, UV } from '../src/garden';
 
-export type Query = { time?: string; weather?: string; visit?: string };
+export type Query = { time?: string; weather?: string; visit?: string; mark?: string };
 
 export const KEY = 'garden:v2:';
 

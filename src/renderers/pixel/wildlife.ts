@@ -7,18 +7,20 @@ const isTyping = (target: EventTarget | null) => target instanceof HTMLElement &
 
 // Brings animals into the forest one at a time. `summon` brings one now, any animal on a fresh path unless one is named,
 // in place of any on the stage. A summoned one rests for the least time its species does, so its whole visit is known
-// beforehand. Pressing v summons, and so does ?visit once the stage is shown.
+// beforehand. Pressing v summons, and so does ?visit once the stage is shown. With ?mark, each one comes with a dashed
+// box round it that nothing hides.
 export function startWildlife(root: HTMLElement, { reduced }: { reduced: { readonly matches: boolean } }): { summon: (visitor?: Visitor) => void; stop: () => void } {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
-  let onStage: HTMLElement | undefined;
+  let onStage: readonly HTMLElement[] = [];
+  const marked = new URLSearchParams(location.search).has('mark');
   let arrivals = 0; // tells a visitor that is still loading that another has taken its place
 
   function clear() {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
-    onStage?.remove();
-    onStage = undefined;
+    for (const piece of onStage) piece.remove();
+    onStage = [];
     arrivals++;
   }
 
@@ -33,7 +35,7 @@ export function startWildlife(root: HTMLElement, { reduced }: { reduced: { reado
     let prepared: Prepared;
     try {
       const { prepare } = await import('./visitor');
-      prepared = await prepare(visitor, { stayMs, still: reduced.matches });
+      prepared = await prepare(visitor, { stayMs, still: reduced.matches, marked });
     } catch (e) {
       // It stays away this time, and the next one may still come.
       console.warn(`No ${visitor.species.label} this time:`, e);
@@ -41,7 +43,7 @@ export function startWildlife(root: HTMLElement, { reduced }: { reduced: { reado
       return;
     }
     if (arrival !== arrivals) return;
-    const { visit, piece, draw } = prepared;
+    const { visit, pieces, draw } = prepared;
     const start = performance.now();
     const step = () => {
       const pose = poseAt(visit, performance.now() - start);
@@ -54,8 +56,8 @@ export function startWildlife(root: HTMLElement, { reduced }: { reduced: { reado
       frame = requestAnimationFrame(step);
     };
     step();
-    root.append(piece);
-    onStage = piece;
+    root.append(...pieces);
+    onStage = pieces;
   }
 
   const summon = (visitor = anyVisitor(Math.random)) => void arrive(visitor, visitor.species.stayMs[0]);

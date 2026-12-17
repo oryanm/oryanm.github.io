@@ -24,12 +24,14 @@ async function loadPictures(urls: Iterable<string>): Promise<Pictures> {
 // setUV writes three decimals, so this is where the page draws a piece.
 const written = ({ u, v }: UV): UV => ({ u: Math.round(u * 1000) / 1000, v: Math.round(v * 1000) / 1000 });
 
-// The piece for a visitor, and a function that draws a pose on it and writes only what changed. It has no CSS animation
-// or transition: each frame comes from the pose.
+// The pieces for a visitor, and a function that draws a pose on them and writes only what changed. They have no CSS
+// animation or transition: each frame comes from the pose.
 // The piece sorts with the live trees by its depth. A layer of the painted woods is one element to the page's draw
 // order, so nothing can sort between two of its trees. The animal draws over the layer instead, with the shape of each
 // nearer tree cut out of it, which looks the same.
-function makePiece({ species, seed }: Visitor, lift: number, pictures: Pictures, around: readonly Stamp[]) {
+// With `marked`, a second piece goes with it: a dashed box with the visitor's name, drawn over everything, so that an
+// animal the trees hide can still be found.
+function makePieces({ species, seed }: Visitor, lift: number, pictures: Pictures, around: readonly Stamp[], marked: boolean) {
   const art = sprites[species.sprite]!;
   const { w, h } = art.frame;
   const pivot = { x: art.pivot.x, y: art.pivot.y + lift };
@@ -45,6 +47,13 @@ function makePiece({ species, seed }: Visitor, lift: number, pictures: Pictures,
   canvas.style.position = 'absolute';
   piece.append(canvas);
   const g = canvas.getContext('2d')!;
+  const mark = marked ? document.createElement('div') : undefined;
+  if (mark) {
+    mark.className = 'piece visitor-mark';
+    mark.dataset.label = `${species.id}:${seed}`;
+    mark.setAttribute('aria-hidden', 'true');
+    mark.setAttribute('style', pieceStyle({ ...art, pivot }, { u: 0, v: 0 }));
+  }
 
   // Draws the frame at `sx` of a strip with its corner at (x, y), or its mirror image about the column `axis`.
   const paint = (url: string, sx: number, frameW: number, x: number, y: number, axis?: number) => {
@@ -65,6 +74,7 @@ function makePiece({ species, seed }: Visitor, lift: number, pictures: Pictures,
     g.globalCompositeOperation = 'destination-out';
     for (const s of touching) if (s.foot.y > foot.y) paint(s.url, 0, s.w, s.x - x, s.y - y, s.flip ? s.x - x + s.w / 2 : undefined);
     setUV(piece, at);
+    if (mark) setUV(mark, at);
     const hidesFrontTree = touching.some((s) => s.layer === 'front' && s.foot.y <= foot.y);
     piece.style.setProperty('--layer', String(hidesFrontTree ? OVER_FRONT_WOOD : layerOutside(at)));
   }
@@ -76,13 +86,13 @@ function makePiece({ species, seed }: Visitor, lift: number, pictures: Pictures,
     if (pose.opacity !== last?.opacity) piece.style.opacity = String(pose.opacity);
     last = pose;
   };
-  return { piece, draw };
+  return { pieces: mark ? [piece, mark] : [piece], draw };
 }
 
-export type Prepared = Readonly<{ visit: Visit; piece: HTMLElement; draw: (pose: Pose) => void }>;
+export type Prepared = Readonly<{ visit: Visit; pieces: readonly HTMLElement[]; draw: (pose: Pose) => void }>;
 
 // Finds a visitor its path, and loads every picture its visit draws.
-export async function prepare(visitor: Visitor, options: Readonly<{ stayMs: number; still: boolean }>): Promise<Prepared> {
+export async function prepare(visitor: Visitor, { marked, ...options }: Readonly<{ stayMs: number; still: boolean; marked: boolean }>): Promise<Prepared> {
   const { species } = visitor;
   const art = sprites[species.sprite]!;
   const haunt = hauntOf(visitor, footprints);
@@ -92,5 +102,5 @@ export async function prepare(visitor: Visitor, options: Readonly<{ stayMs: numb
   const [x, y] = [Math.min(...ends.map((p) => p.x)) - reach.x, Math.min(...ends.map((p) => p.y)) - reach.y];
   const around = stampsIn({ x, y, w: Math.max(...ends.map((p) => p.x)) + reach.x - x, h: Math.max(...ends.map((p) => p.y)) + reach.y - y });
   const pictures = await loadPictures([...Object.values(art.clips), ...around].map((p) => p.url));
-  return { visit, ...makePiece(visitor, haunt.lift ?? 0, pictures, around) };
+  return { visit, ...makePieces(visitor, haunt.lift ?? 0, pictures, around, marked) };
 }
