@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { scene, type UV } from '../src/garden';
-import { docked, drag, drawOrder, footOf, ground, hammockOrder, manImg, near, spots, zIndex } from './garden.ts';
+import { campTrees } from '../src/renderers/pixel/markup';
+import { docked, drag, drawOrder, footOf, ground, hammockOrder, isOpen, manImg, near, spots, zIndex } from './garden.ts';
 import { open, seed, store, stored } from './page.ts';
 
 const day = { time: 'day', weather: 'clear' };
@@ -21,6 +22,21 @@ for (const [where, tree, part, ahead] of besideTrees) {
     expect(there && (ahead ? o.piece > o[part] : o.piece < o[part]), `the stump set ${where} sorts ${ahead ? 'over' : 'under'} it (${JSON.stringify({ there, ...o })})`).toBe(true);
   });
 }
+
+const STEP = 0.6;
+const steps = (at: UV) => [{ u: at.u - STEP, v: at.v }, { u: at.u + STEP, v: at.v }] as const;
+const amongTrees = campTrees.findIndex(({ at }) => steps(at).every(isOpen));
+test('in a corner of the camp, a tree draws over the stump set behind it and under the stump set in front', async ({ page }) => {
+  expect(amongTrees, 'a tree in the camp with open ground behind it and in front').toBeGreaterThanOrEqual(0);
+  const [behind, ahead] = steps(campTrees[amongTrees]!.at);
+  const tree = () => page.locator('[data-camp-tree]').nth(amongTrees).evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
+  for (const [at, over] of [[behind, false], [ahead, true]] as const) {
+    await seed(page, day, { pihole: ground(at) });
+    expect(near(await footOf(page, 'pihole'), at, 0.001), 'the stump stands where it was set').toBe(true);
+    const [stump, trunk] = [await zIndex(page, '[data-object="pihole"]'), await tree()];
+    expect(over ? stump > trunk : stump < trunk, `the stump set ${over ? 'in front of' : 'behind'} the tree draws ${over ? 'over' : 'under'} it (${JSON.stringify({ stump, trunk })})`).toBe(true);
+  }
+});
 
 const benches = ['benchLeft', 'benchRight'] as const;
 for (const weather of ['clear', 'rain']) {

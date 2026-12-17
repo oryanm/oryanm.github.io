@@ -81,7 +81,7 @@ prePaintScript(scene): string            // inline script body that applies save
 checkArtSet(set: ArtSet): string[]       // [] means the set satisfies the contract
 ```
 
-`scene` has `objects`, `features` (by id), `featureIds` (highest priority first), `world` (`courtyard`, `walls`, `forest`), and `ground`, the camp's walkable square (`world.courtyard`) less every feature's polygon. Each feature names the `sprite` it is drawn with, which is its own id except for the two benches by the fire, which are both `log`. Every position is in tiles (`UV`). The world box is `WORLD.w` by `WORLD.h` (1920 by 1130) world pixels at scale 1. The camp is 24 by 24 tiles, and the meadow of the clearing runs on past its two front edges.
+`scene` has `objects`, `features` (by id), `featureIds` (highest priority first), `world` (`courtyard`, `walls`, `forest`), and `ground`, the camp's walkable square (`world.courtyard`) less every feature's polygon. Each feature names the `sprite` it is drawn with, which is its own id except for the two benches by the fire, which are both `log`. Every position is in tiles (`UV`). The world box is `WORLD.w` by `WORLD.h` (1920 by 1130) world pixels at scale 1. The camp is 24 by 24 tiles, and the meadow of the clearing runs on past its two front edges. The pixel renderer fills the two side corners and the front one with trees, so the clearing looks round. The ground under those trees stays walkable.
 
 ## Mount a renderer
 
@@ -149,7 +149,7 @@ Animals are not garden objects. They can't be dragged or linked, nothing about t
 
 `planVisit` turns a haunt into a timeline, and `poseAt(visit, ms)` gives the position, clip, frame, mirroring and opacity at any moment. Draw only from `poseAt`. Under reduced motion, pass `still: true`, and the animal fades in at its rest spot and holds one frame.
 
-The pixel renderer passes the foot of every tree, shrub, rock and log in the woods, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer.
+The pixel renderer passes the foot of every tree, shrub, rock and log outside the camp's square, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer.
 
 A walk is a whole number of loops of the walk clip, so the place where an animal rests follows from its starting point, its `stride` and its loops. `restSpot` computes it.
 

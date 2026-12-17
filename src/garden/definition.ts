@@ -52,7 +52,7 @@ const objects = [
     label: 'Links',
     sprite: 'door',
     href: '/links/',
-    home: { u: 20.75, v: 1.88 },
+    home: { u: 19.75, v: 2.2 },
     interactions: {
       treeHouse: { clip: 'open', settle: 'dock', say: 'The door fits the tree house.' },
     },

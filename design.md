@@ -25,7 +25,7 @@ The landing page is a small isometric scene: 10 draggable objects, 6 fixed featu
    - Storage unavailable → in-memory session plus "changes won't be saved".
 
 4. **Projection and depth live in CSS.** Each piece carries `--u/--v`. The core's `projection.css` computes `translate` from them and `z-index` from foot depth, so the no-JS page, the pre-paint script and every drag frame use one formula. The pixel renderer's `pixel.css` replaces that `translate` with its own copy, rounded to whole pixels. JS keeps the projection as `toScreen` and its inverse `toGrid` for pointer input. `space.test.ts` checks `projection.css` against `toScreen`, and no test reads the renderer's copy.
-   - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp.
+   - The walls stand only along the two back edges, so they draw behind every piece. The forest's trees draw in a layer behind the walls, or, nearer than the side corners, in a layer in front of the camp. The few trees that stand inside the camp's square, in its corners, sort by depth like any other piece.
    - A long piece such as a bench has no single depth, so it draws as slices that each sort on their own.
    - Each layer of the painted woods is one stacking context, which keeps its thousands of pictures out of every repaint, so nothing can sort between two of its trees. A visiting animal draws over the layer, with the shape of each nearer tree cut out of it.
 

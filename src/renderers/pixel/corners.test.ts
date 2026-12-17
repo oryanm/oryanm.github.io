@@ -1,0 +1,21 @@
+import { expect, it } from 'vitest';
+import { homeOf, scene, standsAt, toScreen, type SpriteArt, type UV } from '../../garden';
+import { art, campTrees } from './markup';
+import { stampsIn } from './thicket';
+
+const boxOf = ({ pivot, frame }: SpriteArt, at: UV) => {
+  const { x, y } = toScreen(at);
+  return { x: x - pivot.x, y: y - pivot.y, ...frame };
+};
+
+it("leaves every object's frame clear of the nearer trees at its home", () => {
+  expect(campTrees.length).toBeGreaterThan(0);
+  const hidden = scene.objects.filter((o) => {
+    const at = standsAt(scene, homeOf(o));
+    const box = boxOf(art[o.sprite], at);
+    const meets = (b: typeof box) => b.x < box.x + box.w && box.x < b.x + b.w && b.y < box.y + box.h && box.y < b.y + b.h;
+    const nearer = campTrees.filter((t) => t.at.u + t.at.v > at.u + at.v);
+    return stampsIn(box).some((s) => s.layer === 'front') || nearer.some((t) => meets(boxOf(t.a, t.at)));
+  });
+  expect(hidden.map((o) => o.id)).toEqual([]);
+});
