@@ -8,7 +8,7 @@ import { Img, bayer, encodePNG, encodeWebP, hullOf, strip } from './lib.mjs';
 import { ART, fromIso } from '../../art/pixel/draw.mjs';
 import { antikythera as sunAndMoon } from '../../art/pixel/antikythera-sun-and-moon.mjs';
 import { walls as solidWalls } from '../../art/pixel/walls.mjs';
-import { BLEED, FRONT_DEPTH, LIVE_FRONT, groundLayers, paintWoodFloor, paintWoodTrees, woods } from '../../art/pixel/ground.mjs';
+import { BLEED, FRONT_DEPTH, LIVE_FRONT, campTrees, groundLayers, paintWoodFloor, paintWoodTrees, woods } from '../../art/pixel/ground.mjs';
 import { pieces as litter } from '../../art/pixel/litter.mjs';
 import { WORLD } from '../../src/garden/space.ts';
 import { paintClouds } from '../../art/pixel/clouds.mjs';
@@ -303,6 +303,9 @@ export const extras = ${JSON.stringify(extra, null, 2)} satisfies Record<string,
 // Who stands round the camp, by sprite name in art and extras: the forest, the front corners' tree, and the low
 // and tall shrubs of the clearing.
 export const flora: Readonly<{ wood: readonly string[]; sapling: string; low: readonly string[]; tall: readonly string[] }> = ${JSON.stringify(flora, null, 2)};
+
+// The trees and shrubs in the corners of the camp's square, by sprite name. They sort with the garden's pieces.
+export const campTrees: readonly Readonly<{ sprite: string; at: Readonly<{ u: number; v: number }> }>[] = ${JSON.stringify(campTrees(), null, 2)};
 
 // Light pools for the night light map, by radius in tiles; w and h are world px at scale 1.
 export const pools: Readonly<Record<string, { url: string; w: number; h: number }>> = ${JSON.stringify(pools, null, 2)};

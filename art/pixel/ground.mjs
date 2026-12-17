@@ -29,7 +29,7 @@ const W = WORLD.w + 2 * BLEED.x;
 const H = WORLD.h + 2 * BLEED.y;
 const ORIGIN = { x: WORLD.origin.x + BLEED.x, y: WORLD.origin.y + BLEED.y };
 const HALF = { w: TILE.w / 2, h: TILE.h / 2 };
-// Live trees stand up to this far outside the camp's square (the core's forest ring); painted ones start past it.
+// Live trees stand up to this far outside the camp's square (the core's forest ring).
 const LIVE = -world.forest.outer[0].u + 0.4;
 // In front, only the ring's first row is live; past it the shrubs are painted so they sort with the painted wood.
 export const LIVE_FRONT = 2.4;
@@ -312,12 +312,22 @@ function wilds(u, v) {
   const [back, front] = [behind - LIVE, ahead - edge];
   const forest = behind > -side || ahead > edge;
   const nearer = u + v > SIZE + FRONT_DEPTH;
-  return { forest, behind, ahead, side, edge, depth: Math.max(back, front), tiled: forest && !nearer, fronting: forest && nearer };
+  return { forest, behind, ahead, side, edge, depth: Math.max(back, front), nearer, tiled: forest && !nearer, fronting: forest && nearer };
 }
 
 // The wood's floor is full this many tiles past the live ring behind and beside the garden, and this many past the
 // clearing's edge in front.
 const PAINTED_FLOOR = 1.8;
+
+const CLEARING_RADIUS_TILES = 14.3;
+const HALF_CROWN_TILES = 0.5;
+const isPastClearing = (u, v, liftPx = 0) => {
+  const lift = liftPx / TILE.h;
+  return Math.hypot(u - lift - SIZE / 2, v - lift - SIZE / 2) > CLEARING_RADIUS_TILES + HALF_CROWN_TILES;
+};
+const isTreeHouseCorner = (u, v) => u + v < SIZE / 2;
+const inWoodedCorner = (u, v) => u > 0 && v > 0 && isPastClearing(u, v) && !isTreeHouseCorner(u, v);
+const inRightCorner = (u, v) => u - v > SIZE / 2;
 
 // The front of the live ring: low shrubs just past the garden's front edges.
 export const inFront = (u, v) => (u > SIZE + 0.3 && v > -0.3) || (v > SIZE + 0.3 && u > -0.3);
@@ -473,6 +483,7 @@ function cover(u, v, x, y, snow) {
 const named = (n) => ({ ...scenery, ...extras })[n];
 const FOREST = flora.wood.map(named);
 const LOW = flora.low.map(named);
+const SPRUCES = flora.wood.filter((n) => n.startsWith('spruce')).map(named);
 const TALL = flora.tall.map(named);
 const pick = (list, r) => list[Math.min(list.length - 1, Math.floor(r * list.length))];
 
@@ -504,16 +515,27 @@ function plantings() {
 }
 
 // The rocks and fallen wood of litter.mjs, each where its placement puts it. They are painted on the back wood's
-// layer, under every live sprite, so only the flat ones stand inside the courtyard.
+// layer, under every live sprite, so only low ones stand in the camp's square.
 const litter = () =>
   placements.map(([kind, i, u, v]) => ({ x: ORIGIN.x + (u - v) * HALF.w, y: ORIGIN.y + (u + v) * HALF.h, spec: pieces[kind][i], flip: false, fronting: false }));
 
-// Whether the ground paints what stands at (u, v): everything outside the live ring, and in front of the garden
-// everything past its first row.
+// Whether the ground paints the wood at (u, v): everything outside the live ring, and in front of the garden
+// everything past its first row. The corners' trees go by inWoodedCorner instead.
 const painted = (u, v, ahead) => {
   const ring = u >= -LIVE && v >= -LIVE && u <= SIZE + LIVE && v <= SIZE + LIVE;
   return !ring || (inFront(u, v) && ahead > LIVE_FRONT);
 };
+
+const LEAFY_SHARE_OF_HEIGHT = 0.85;
+const NON_SPRUCES_KEPT = 0.5;
+const RIGHT_CORNER_LEFT_BARE = 0.45;
+function cornerPick({ spec }, tree, u, v, cx, cy) {
+  const fits = (s) => isPastClearing(u, v, s.pivot[1] * LEAFY_SHARE_OF_HEIGHT);
+  if (!tree) return fits(spec) ? spec : null;
+  if (inRightCorner(u, v) && hash(cx, cy, 145) < RIGHT_CORNER_LEFT_BARE) return null;
+  if (fits(spec) && (SPRUCES.includes(spec) || hash(cx, cy, 148) < NON_SPRUCES_KEPT)) return spec;
+  return pick(SPRUCES.filter(fits), hash(cx, cy, 144)) ?? null;
+}
 
 // The wood's trees and shrubs over the image, in the 32×32 px cells of the wood tile's grid. In the bleed they are the
 // wood tile's own, so the image and the tile past its edge are one wood; inside the world box each cell has its own,
@@ -533,8 +555,12 @@ function forestTrees() {
         if (!t) continue;
         const [x, y] = [ox + t.x, oy + t.y];
         const { u, v } = toUV(x, y);
-        const { forest, ahead, fronting } = wilds(u, v);
-        if (!forest || !painted(u, v, ahead)) continue;
+        const { forest, ahead, nearer, fronting } = wilds(u, v);
+        if (!forest || !painted(u, v, ahead)) {
+          const spec = inWoodedCorner(u, v) && cornerPick(t, tree, u, v, cx, cy);
+          if (spec) out.push({ ...t, x, y, spec, fronting: nearer, inCamp: inCourt(u, v) });
+          continue;
+        }
         const fits = tree && fronting ? frontSpruces(ahead) : null;
         const spec = !fits || fits.includes(t.spec) ? t.spec : (fits[Math.floor(hash(cx, cy, 144) * fits.length)] ?? FOREST.at(-1));
         out.push({ ...t, x, y, spec, fronting });
@@ -564,8 +590,13 @@ const plant = (img, trees) => paint(img, stamped(trees));
 // The painted scenery as stamps on the ground's box, in paint order: `back` behind the walls, `front` in front of the
 // garden. Both are the same in snow.
 export function woods() {
-  const stamps = stamped(plantings());
+  const stamps = stamped(plantings().filter((t) => !t.inCamp));
   return { back: stamps.filter((s) => !s.fronting), front: stamps.filter((s) => s.fronting) };
+}
+
+export function campTrees() {
+  const names = new Map(Object.entries({ ...scenery, ...extras }).map(([name, spec]) => [spec, name]));
+  return plantings().filter((t) => t.inCamp).map(({ spec, x, y }) => ({ sprite: names.get(spec), at: toUV(x, y) }));
 }
 
 // Each layer painted whole, which src/renderers/pixel/woods.test.ts holds the page's stamps to.

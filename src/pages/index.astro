@@ -5,7 +5,7 @@ import Woods from '../renderers/pixel/Woods.astro';
 import { scene, worldVars, transitionName, prePaintScript, homeOf, standsAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../garden';
 import '../garden/projection.css';
 import '../renderers/pixel/pixel.css';
-import { art, extras, clipStyle, isFlat, keyStops, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
+import { art, extras, campTrees, clipStyle, isFlat, keyStops, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from '../renderers/pixel/markup';
 import { PARTICLES } from '../renderers/pixel/particles';
 import { backdrop, bleed, parts } from '../renderers/pixel/art.generated';
 
@@ -112,6 +112,12 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
         {benchSlices.map((b) => (
           <div class={`piece feature${b.mirror ? ' mirror' : ''}`} data-feature={b.id} aria-hidden="true" style={b.style}>
             <span class="spr" style={clipStyle(b.a, 'idle')}></span>
+          </div>
+        ))}
+
+        {campTrees.map((t, i) => (
+          <div class="piece scenery" data-camp-tree aria-hidden="true" style={pieceStyle(t.a, t.at)}>
+            <span class="spr" style={clipStyle(t.a, 'idle', phase(i, 11))}></span>
           </div>
         ))}
 

@@ -1595,6 +1595,87 @@ export const flora: Readonly<{ wood: readonly string[]; sapling: string; low: re
   ]
 };
 
+// The trees and shrubs in the corners of the camp's square, by sprite name. They sort with the garden's pieces.
+export const campTrees: readonly Readonly<{ sprite: string; at: Readonly<{ u: number; v: number }> }>[] = [
+  {
+    "sprite": "spruceSmall3",
+    "at": {
+      "u": 0.049912769260117784,
+      "v": 21.498167484271107
+    }
+  },
+  {
+    "sprite": "spruceSmall3",
+    "at": {
+      "u": 0.3576715038798284,
+      "v": 23.80409161761054
+    }
+  },
+  {
+    "sprite": "spruceSmall3",
+    "at": {
+      "u": 0.5642867017013486,
+      "v": 22.993242543569067
+    }
+  },
+  {
+    "sprite": "pineSmall3",
+    "at": {
+      "u": 1.2495233166555408,
+      "v": 23.05499956101994
+    }
+  },
+  {
+    "sprite": "spruce",
+    "at": {
+      "u": 22.92398357199272,
+      "v": 1.4195015652221628
+    }
+  },
+  {
+    "sprite": "spruceSmall2",
+    "at": {
+      "u": 22.910283718520077,
+      "v": 0.5422438216337468
+    }
+  },
+  {
+    "sprite": "bushSmall",
+    "at": {
+      "u": 23.32052094800165,
+      "v": 0.23734615152934424
+    }
+  },
+  {
+    "sprite": "spruce3",
+    "at": {
+      "u": 1.3309339972911403,
+      "v": 23.915463167009875
+    }
+  },
+  {
+    "sprite": "spruceSmall",
+    "at": {
+      "u": 2.180379914207151,
+      "v": 23.82859710304183
+    }
+  },
+  {
+    "sprite": "spruce2",
+    "at": {
+      "u": 23.900433272094233,
+      "v": 2.698613821674371
+    }
+  },
+  {
+    "sprite": "bushLow",
+    "at": {
+      "u": 23.96522745424881,
+      "v": 23.185585546167566
+    }
+  }
+];
+
 // Light pools for the night light map, by radius in tiles; w and h are world px at scale 1.
 export const pools: Readonly<Record<string, { url: string; w: number; h: number }>> = {
   "1": {

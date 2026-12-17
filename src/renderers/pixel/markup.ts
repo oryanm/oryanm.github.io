@@ -1,5 +1,5 @@
 import { scene, uv, type FeatureId, type Layout, type Light, type ObjectId, type SpriteArt, type SpriteName, type UV } from '../../garden';
-import { art, extras, flat, flora, frontDepth, liveFront, pools } from './art.generated';
+import { art, campTrees as planted, extras, flat, flora, frontDepth, liveFront, pools } from './art.generated';
 
 export type PieceKind = 'object' | 'feature' | 'wall' | 'tree' | 'extra';
 
@@ -98,7 +98,8 @@ const SIZE = scene.world.size;
 
 // The live rim: the core's ring of trees, swaying. The wood's trees stand behind the back walls and at the two side
 // corners; one row of low shrubs and the odd tall one lines the front, so the garden stays in view. Everything past
-// it, the clearing's shrubs and the wood around it, stands still in the painted woods (Woods.astro).
+// it, the clearing's shrubs and the wood around it, stands still in the painted woods (Woods.astro), as do the trees
+// that fill the camp's corners, but for campTrees.
 export function rimTrees(): { p: UV; i: number; a: SpriteArt; layer: number }[] {
   const pastFront = (p: UV) => inFront(p) && Math.max(p.u, p.v) - SIZE > liveFront;
   return scene.world.forest.trees.flatMap((p, i) => (pastFront(p) ? [] : [{ p, i, ...forestPick(p, i) }]));
@@ -112,6 +113,8 @@ export const layerOutside = (p: UV): number => (inFront(p) || p.u + p.v > SIZE +
 
 const sprites: Readonly<Record<string, SpriteArt>> = { ...art, ...extras };
 const pick = (names: readonly string[], r: number): SpriteArt => sprites[names[Math.floor(r * names.length)]!]!;
+
+export const campTrees: readonly { at: UV; a: SpriteArt }[] = planted.map(({ sprite, at }) => ({ at, a: sprites[sprite]! }));
 
 function forestPick(p: UV, i: number): { a: SpriteArt; layer: number } {
   const r = phase(i, 7) / 4000;
