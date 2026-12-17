@@ -1619,7 +1619,7 @@ export const campTrees: readonly Readonly<{ sprite: string; at: Readonly<{ u: nu
     }
   },
   {
-    "sprite": "spruce3",
+    "sprite": "pineSmall3",
     "at": {
       "u": 1.2495233166555408,
       "v": 23.05499956101994

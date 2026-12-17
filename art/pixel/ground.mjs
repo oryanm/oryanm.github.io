@@ -528,13 +528,13 @@ const painted = (u, v, ahead) => {
 };
 
 const LEAFY_SHARE_OF_HEIGHT = 0.85;
-const NON_SPRUCES_KEPT = 0.2;
+const NON_SPRUCES_KEPT = 0.5;
 const RIGHT_CORNER_LEFT_BARE = 0.45;
 function cornerPick({ spec }, tree, u, v, cx, cy) {
   const fits = (s) => isPastClearing(u, v, s.pivot[1] * LEAFY_SHARE_OF_HEIGHT);
   if (!tree) return fits(spec) ? spec : null;
   if (inRightCorner(u, v) && hash(cx, cy, 145) < RIGHT_CORNER_LEFT_BARE) return null;
-  if (fits(spec) && (SPRUCES.includes(spec) || hash(cx, cy, 146) < NON_SPRUCES_KEPT)) return spec;
+  if (fits(spec) && (SPRUCES.includes(spec) || hash(cx, cy, 148) < NON_SPRUCES_KEPT)) return spec;
   return pick(SPRUCES.filter(fits), hash(cx, cy, 144)) ?? null;
 }
 
