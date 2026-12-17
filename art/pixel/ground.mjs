@@ -326,8 +326,7 @@ const isPastClearing = (u, v, liftPx = 0) => {
   return Math.hypot(u - lift - SIZE / 2, v - lift - SIZE / 2) > CLEARING_RADIUS_TILES + HALF_CROWN_TILES;
 };
 const isTreeHouseCorner = (u, v) => u + v < SIZE / 2;
-const inFrontMeadow = (u, v) => Math.max(u, v) > SIZE && Math.min(u, v) > -LIVE;
-const inWoodedCorner = (u, v) => isPastClearing(u, v) && (inFrontMeadow(u, v) || (inCourt(u, v) && !isTreeHouseCorner(u, v)));
+const inWoodedCorner = (u, v) => u > 0 && v > 0 && isPastClearing(u, v) && !isTreeHouseCorner(u, v);
 const inRightCorner = (u, v) => u - v > SIZE / 2;
 
 // The front of the live ring: low shrubs just past the garden's front edges.
