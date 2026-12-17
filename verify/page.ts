@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { ObjectId, Placement, UV } from '../src/garden';
 
-export type Query = { time?: string; weather?: string };
+export type Query = { time?: string; weather?: string; visit?: string; mark?: string };
 
 export const KEY = 'garden:v2:';
 
@@ -17,6 +17,18 @@ export async function stopClock(page: Page) {
   await page.clock.install({ time: start });
   // install leaves the clock running, and pausing behind it throws, so pause an hour ahead before any page loads
   await page.clock.pauseAt(start + 3_600_000);
+}
+
+const VISITOR_WITHIN_MS = 10_000;
+
+// With the clock stopped, runs the page a frame at a time until an animal is on the stage, so its visit is then at 0.
+// Its pictures load in real time, so the limit is real time too.
+export async function visitorArrives(page: Page) {
+  const deadline = Date.now() + VISITOR_WITHIN_MS;
+  while (!(await page.locator('[data-visitor]').count())) {
+    if (Date.now() > deadline) throw new Error(`no animal came onto the stage within ${VISITOR_WITHIN_MS / 1000} s`);
+    await page.clock.runFor(16);
+  }
 }
 
 export async function open(page: Page, query: Query) {

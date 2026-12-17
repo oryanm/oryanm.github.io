@@ -106,6 +106,10 @@ export function rimTrees(): { p: UV; i: number; a: SpriteArt; layer: number }[] 
 
 const inFront = (p: UV) => (p.u > SIZE + 0.3 && p.v > -0.3) || (p.v > SIZE + 0.3 && p.u > -0.3);
 
+// The layer of what stands at `p` outside the camp: behind the walls, or in front of the garden. Beside the garden a tree
+// nearer than the side corner is in front of it, and sorts with the front shrubs.
+export const layerOutside = (p: UV): number => (inFront(p) || p.u + p.v > SIZE + frontDepth ? 2 : -2);
+
 const sprites: Readonly<Record<string, SpriteArt>> = { ...art, ...extras };
 const pick = (names: readonly string[], r: number): SpriteArt => sprites[names[Math.floor(r * names.length)]!]!;
 
@@ -114,10 +118,9 @@ function forestPick(p: UV, i: number): { a: SpriteArt; layer: number } {
   if (inFront(p)) {
     const corner = Math.min(p.u, p.v) < 1.2;
     const from = corner ? [flora.sapling] : r < 0.14 ? flora.tall : flora.low;
-    return { a: pick(from, phase(i, 9) / 4000), layer: 2 };
+    return { a: pick(from, phase(i, 9) / 4000), layer: layerOutside(p) };
   }
-  // Beside the garden a tree nearer than the side corner is in front of it, and sorts with the front shrubs.
-  return { a: pick(flora.wood, r), layer: p.u + p.v > SIZE + frontDepth ? 2 : -2 };
+  return { a: pick(flora.wood, r), layer: layerOutside(p) };
 }
 
 export { art, extras };

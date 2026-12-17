@@ -1198,6 +1198,37 @@ export const extras = {
         "loop": true
       }
     }
+  },
+  "fox": {
+    "frame": {
+      "w": 64,
+      "h": 56
+    },
+    "pivot": {
+      "x": 32,
+      "y": 42
+    },
+    "hull": "polygon(19px 10px, 19px 12px, 17px 12px, 17px 14px, 16px 14px, 16px 18px, 15px 18px, 15px 20px, 14px 20px, 14px 22px, 13px 22px, 13px 24px, 12px 24px, 12px 28px, 11px 28px, 11px 32px, 10px 32px, 10px 34px, 11px 34px, 11px 36px, 15px 36px, 15px 38px, 17px 38px, 17px 42px, 16px 42px, 16px 44px, 12px 44px, 12px 50px, 13px 50px, 13px 52px, 16px 52px, 16px 54px, 45px 54px, 45px 56px, 46px 56px, 46px 54px, 48px 54px, 48px 52px, 49px 52px, 49px 48px, 61px 48px, 61px 46px, 60px 46px, 60px 44px, 59px 44px, 59px 42px, 61px 42px, 61px 40px, 63px 40px, 63px 38px, 62px 38px, 62px 36px, 60px 36px, 60px 34px, 59px 34px, 59px 32px, 58px 32px, 58px 30px, 60px 30px, 60px 28px, 61px 28px, 61px 26px, 62px 26px, 62px 20px, 59px 20px, 59px 18px, 32px 18px, 32px 16px, 30px 16px, 30px 14px, 23px 14px, 23px 12px, 22px 12px, 22px 10px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/fox-idle.webp?v=943370a5",
+        "frames": 60,
+        "frameMs": 100,
+        "loop": true
+      },
+      "walk": {
+        "url": "/art/pixel/fox-walk.webp?v=4f4abe79",
+        "frames": 16,
+        "frameMs": 60,
+        "loop": true
+      },
+      "sit": {
+        "url": "/art/pixel/fox-sit.webp?v=ede223c4",
+        "frames": 14,
+        "frameMs": 70,
+        "loop": false
+      }
+    }
   }
 } satisfies Record<string, SpriteArt>;
 
