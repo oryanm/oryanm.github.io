@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { shelves } from '../src/links.ts';
 import { gardenUrl } from './page.ts';
 
@@ -9,8 +9,18 @@ const posts = readdirSync(new URL('../src/content/blog/', import.meta.url))
   .map((file) => file.slice(0, -'.md'.length));
 const links = shelves.flatMap((shelf) => shelf.links);
 
-test('the blog lists every post, newest first, and a row opens its post', async ({ page }) => {
+// So the browser can morph the garden's object into the page.
+const morphsFrom = (page: Page, object: string) =>
+  page.locator('*').evaluateAll((all, name) => all.filter((el) => getComputedStyle(el).viewTransitionName === name).length, `obj-${object}`);
+
+async function expectOneTitle(page: Page) {
+  await expect(page.locator('h1'), 'the post shows one title').toHaveCount(1);
+  await expect(page.locator('h1'), 'the post shows its title').toBeVisible();
+}
+
+test("the blog draws the garden's blogs object once, lists every post, newest first, and a row opens its post", async ({ page }) => {
   await page.goto(at('/blog/'));
+  expect(await morphsFrom(page, 'blogs'), 'elements named for the blogs object').toBe(1);
   const rows = page.locator('main ol a');
   await expect(rows, 'one row for each post').toHaveCount(posts.length);
   const dates = await rows.locator('time').evaluateAll((times) => times.map((time) => time.getAttribute('datetime')));
@@ -22,21 +32,15 @@ test('the blog lists every post, newest first, and a row opens its post', async 
   await expect(page.getByRole('heading', { level: 1 }), 'the row opened its post').toHaveText(title);
 });
 
-for (const post of posts) {
-  test(`the ${post} post shows one title`, async ({ page }) => {
-    await page.goto(at(`/blog/${post}/`));
-    await expect(page.locator('h1')).toHaveCount(1);
-    await expect(page.locator('h1')).toBeVisible();
-  });
-}
-
-test('the timeline post draws its chart', async ({ page }) => {
+test('the timeline post shows one title and draws its chart', async ({ page }) => {
   await page.goto(at('/blog/timeline/'));
+  await expectOneTitle(page);
   await expect(page.locator('#timeline .tl-bar').filter({ hasText: 'Java' }).first()).toBeVisible();
 });
 
-test('the links page shows every link, and the filter narrows them and gives them back', async ({ page }) => {
+test("the links page draws the garden's links object once, shows every link, and the filter narrows them and gives them back", async ({ page }) => {
   await page.goto(at('/links/'));
+  expect(await morphsFrom(page, 'links'), 'elements named for the links object').toBe(1);
   const shown = page.locator('main li:visible');
   await expect(shown, 'every link shows').toHaveCount(links.length);
   const hrefs = await page.locator('main li a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
@@ -56,22 +60,13 @@ test('the links page shows every link, and the filter narrows them and gives the
   await expect(shown, 'Escape gives every link back').toHaveCount(links.length);
 });
 
-for (const [path, object] of [
-  ['/blog/', 'blogs'],
-  ['/links/', 'links'],
-] as const) {
-  test(`${path} draws the garden's ${object} object once, so the browser can morph it from the garden`, async ({ page }) => {
-    await page.goto(at(path));
-    const named = await page.locator('*').evaluateAll((all, name) => all.filter((el) => getComputedStyle(el).viewTransitionName === name).length, `obj-${object}`);
-    expect(named).toBe(1);
-  });
-}
-
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const path of ['/blog/', '/links/', ...posts.map((post) => `/blog/${post}/`)]) {
-    test(`${path} does not scroll sideways`, async ({ page }) => {
+    const titled = path.startsWith('/blog/') && path !== '/blog/' && path !== '/blog/timeline/';
+    test(`${path} ${titled ? 'shows one title and ' : ''}does not scroll sideways`, async ({ page }) => {
       await page.goto(at(path));
+      if (titled) await expectOneTitle(page);
       const { content, window } = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, window: document.documentElement.clientWidth }));
       expect(content, `the page is as wide as the window (${window}px)`).toBeLessThanOrEqual(window);
     });
