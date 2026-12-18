@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { REAL_TIME } from '../playwright.config.ts';
 import { scene } from '../src/garden';
 import { above, docked, drag, footOf, ground, hammockOrder, imgOf, manImg, near, objectAt, spots, withHost, zIndex } from './garden.ts';
 import { gardenUrl, open, seed, settled, stopClock, stored } from './page.ts';
@@ -70,7 +71,7 @@ test('the frog can swim, stay in the pond after reload and return to land withou
   expect(await imgOf(page, 'frog')).toBe(standing);
 });
 
-test('clicking the radio without moving it opens its link within 4 s, on the page clock and in real time', async ({ page }) => {
+test('clicking the radio without moving it opens its link within 4 s, on the page clock and in real time', { tag: REAL_TIME }, async ({ page }) => {
   // The radio links off the site, so the check answers that address itself and needs no network.
   const href = scene.byId.get('stalker')!.href!;
   await page.route(href, (route) => route.fulfill({ contentType: 'text/html', body: '' }));

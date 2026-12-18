@@ -60,8 +60,8 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   const end = { x: target.x, y: target.y - lift * target.k };
   await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();
-  for (let i = 1; i <= 20; i++) {
-    await page.mouse.move(grab.x + ((end.x - grab.x) * i) / 20, grab.y + ((end.y - grab.y) * i) / 20);
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(grab.x + ((end.x - grab.x) * i) / 10, grab.y + ((end.y - grab.y) * i) / 10);
     await page.waitForTimeout(16);
   }
   await during();

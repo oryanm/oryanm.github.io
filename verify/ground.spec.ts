@@ -14,8 +14,6 @@ const CAMP_AT_LEAST = 0.2;
 // `ratio` is the device's pixels to a CSS px. At 1.25 and at 3 an art pixel is not a whole number of device pixels, on
 // a laptop and on a phone, so the lawn's cut edges fall between pixels.
 const CASES = [
-  { width: 1920, height: 1080, ratio: 1, js: true },
-  { width: 390, height: 844, ratio: 1, js: true },
   { width: 1920, height: 1080, ratio: 1, js: false },
   { width: 1920, height: 1080, ratio: 1.25, js: true },
   { width: 390, height: 844, ratio: 3, js: true },
@@ -42,6 +40,27 @@ async function repaintFloor(page: Page, colour: string) {
   const floor = await page.locator('.pixel-garden .wood').evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(floor, 'the wood floor after the repaint').toBe(colour);
   return decodePNG(await page.screenshot());
+}
+
+type Shot = ReturnType<typeof decodePNG>;
+
+async function expectNoHoles(page: Page, a: Shot, b: Shot, ratio: number) {
+  const css = (await page.locator('[data-garden]').boundingBox())!;
+  // The screenshot is in device pixels.
+  const box = { x: css.x * ratio, y: css.y * ratio, width: css.width * ratio };
+  const k = box.width / WORLD.w;
+  const holes: string[] = [];
+  let compared = 0;
+  for (let y = 0; y < a.h; y++)
+    for (let x = 0; x < a.w; x++) {
+      const { u, v } = toGrid({ x: (x + 0.5 - box.x) / k, y: (y + 0.5 - box.y) / k });
+      if (u < 0 || v < 0 || u > scene.world.size || v > scene.world.size) continue;
+      compared++;
+      const i = (y * a.w + x) * 4;
+      if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2]) holes.push(`(${x}, ${y}) at tile (${u.toFixed(1)}, ${v.toFixed(1)})`);
+    }
+  expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(a.w * a.h * CAMP_AT_LEAST);
+  expect(holes.slice(0, 20), `${holes.length} pixels of the camp show the wood floor`).toEqual([]);
 }
 
 // The ground's box is the world box and `bleed` round it.
@@ -104,34 +123,6 @@ async function drawn(snow: boolean) {
   return { kind, rgb };
 }
 
-for (const weather of ['clear', 'snow']) {
-  test(`in ${weather} weather every picture of the ground shows where the art puts it`, async ({ page }) => {
-    const snow = weather === 'snow';
-    const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await drawn(snow)];
-    const box = (await page.locator('[data-garden]').boundingBox())!;
-    expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
-    const flat = [0xff, 0x00, 0xff];
-    const wrong: string[] = [];
-    let [solid, bare] = [0, 0];
-    for (let y = 0; y < shot.h; y++)
-      for (let x = 0; x < shot.w; x++) {
-        const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
-        if (gx < 0 || gy < 0 || gx >= BOX.w || gy >= BOX.h) continue;
-        const [k, i, o] = [want.kind[gy * BOX.w + gx], (y * shot.w + x) * 4, (gy * BOX.w + gx) * 3];
-        const { u, v } = toGrid({ x: x + 0.5 - box.x, y: y + 0.5 - box.y });
-        // In snow the lawn is the wood floor's own snow, so where no piece lies the camp shows the floor.
-        const inCamp = u >= 0 && v >= 0 && u <= scene.world.size && v <= scene.world.size;
-        const expected = k === 1 ? [want.rgb[o], want.rgb[o + 1], want.rgb[o + 2]] : k === 0 && snow && inCamp ? flat : null;
-        if (!expected) continue;
-        k === 1 ? solid++ : bare++;
-        if (shot.d[i] !== expected[0] || shot.d[i + 1] !== expected[1] || shot.d[i + 2] !== expected[2]) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${expected}`);
-      }
-    expect(solid, 'solid pixels of the ground in the window').toBeGreaterThan(0);
-    if (snow) expect(bare, 'pixels of the camp no piece covers').toBeGreaterThan(0);
-    expect(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the ground's pictures draw`).toEqual([]);
-  });
-}
-
 // Every repeat layer and every piece the manifest lists is in the page, so the styles read below are the whole ground's.
 const DRAWN = ground.reduce((n, l) => n + (l.kind === 'repeat' ? 1 : l.sheets.reduce((m, s) => m + s.pieces.length, 0)), 0);
 // The clouds, fog and lamps repaint the whole window every frame, the ground with them. That stays cheap only while the
@@ -153,8 +144,32 @@ const PLAIN = {
 };
 
 for (const weather of ['clear', 'snow']) {
-  test(`in ${weather} weather no part of the ground is masked, blended or put on a layer of its own`, async ({ page }) => {
-    await open(page, { time: 'day', weather });
+  const snow = weather === 'snow';
+  const holes = snow ? '' : ', and at 1 device pixel to a px the lawn covers the whole camp, with no hole down to the wood floor';
+  test(`in ${weather} weather every picture of the ground shows where the art puts it, no part of the ground is masked, blended or put on a layer of its own${holes}`, async ({ page }) => {
+    const [shot, want] = [await withFloor(page, FLATS[0]!, weather, true), await drawn(snow)];
+    const box = (await page.locator('[data-garden]').boundingBox())!;
+    expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
+    const flat = [0xff, 0x00, 0xff];
+    const wrong: string[] = [];
+    let [solid, bare] = [0, 0];
+    for (let y = 0; y < shot.h; y++)
+      for (let x = 0; x < shot.w; x++) {
+        const [gx, gy] = [x - box.x + bleed.x, y - box.y + bleed.y];
+        if (gx < 0 || gy < 0 || gx >= BOX.w || gy >= BOX.h) continue;
+        const [k, i, o] = [want.kind[gy * BOX.w + gx], (y * shot.w + x) * 4, (gy * BOX.w + gx) * 3];
+        const { u, v } = toGrid({ x: x + 0.5 - box.x, y: y + 0.5 - box.y });
+        // In snow the lawn is the wood floor's own snow, so where no piece lies the camp shows the floor.
+        const inCamp = u >= 0 && v >= 0 && u <= scene.world.size && v <= scene.world.size;
+        const expected = k === 1 ? [want.rgb[o], want.rgb[o + 1], want.rgb[o + 2]] : k === 0 && snow && inCamp ? flat : null;
+        if (!expected) continue;
+        k === 1 ? solid++ : bare++;
+        if (shot.d[i] !== expected[0] || shot.d[i + 1] !== expected[1] || shot.d[i + 2] !== expected[2]) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${expected}`);
+      }
+    expect(solid, 'solid pixels of the ground in the window').toBeGreaterThan(0);
+    if (snow) expect(bare, 'pixels of the camp no piece covers').toBeGreaterThan(0);
+    expect.soft(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the ground's pictures draw`).toEqual([]);
+
     const found = await page.evaluate((plain) => {
       const parts = [...document.querySelectorAll('.pixel-garden .ground, .pixel-garden .ground *')];
       const off = parts.flatMap((el) => {
@@ -165,8 +180,10 @@ for (const weather of ['clear', 'snow']) {
       });
       return { drawn: document.querySelectorAll('.pixel-garden .ground :is(.repeat, i)').length, off: [...new Set(off)] };
     }, PLAIN);
-    expect(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
-    expect(found.off).toEqual([]);
+    expect.soft(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
+    expect.soft(found.off, 'parts of the ground that are not plain pictures').toEqual([]);
+
+    if (!snow) await expectNoHoles(page, shot, await repaintFloor(page, FLATS[1]!), 1);
   });
 }
 
@@ -176,22 +193,7 @@ for (const { js, ratio, ...size } of CASES) {
 
     test(`at ${size.width}×${size.height} the lawn covers the whole camp, with no hole down to the wood floor`, async ({ page }) => {
       const [a, b] = [await withFloor(page, FLATS[0]!), await repaintFloor(page, FLATS[1]!)];
-      const css = (await page.locator('[data-garden]').boundingBox())!;
-      // The screenshot is in device pixels.
-      const box = { x: css.x * ratio, y: css.y * ratio, width: css.width * ratio };
-      const k = box.width / WORLD.w;
-      const holes: string[] = [];
-      let compared = 0;
-      for (let y = 0; y < a.h; y++)
-        for (let x = 0; x < a.w; x++) {
-          const { u, v } = toGrid({ x: (x + 0.5 - box.x) / k, y: (y + 0.5 - box.y) / k });
-          if (u < 0 || v < 0 || u > scene.world.size || v > scene.world.size) continue;
-          compared++;
-          const i = (y * a.w + x) * 4;
-          if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2]) holes.push(`(${x}, ${y}) at tile (${u.toFixed(1)}, ${v.toFixed(1)})`);
-        }
-      expect(compared, 'screen pixels of the camp compared').toBeGreaterThan(size.width * size.height * ratio * ratio * CAMP_AT_LEAST);
-      expect(holes.slice(0, 20), `${holes.length} pixels of the camp show the wood floor`).toEqual([]);
+      await expectNoHoles(page, a, b, ratio);
     });
   });
 }

@@ -33,7 +33,16 @@ export async function visitorArrives(page: Page) {
 
 export async function open(page: Page, query: Query) {
   await page.goto(gardenUrl(query));
-  await settled(page);
+  await uncovered(page);
+}
+
+// Takes the opening's cover off rather than watch it dissolve in real time, then waits out .pan's snap to its start.
+// The hold lifts in the same task that lays the cover, so the cover is there to take off. A test of the opening itself
+// loads its page with `goto` and waits for `settled`.
+async function uncovered(page: Page) {
+  await page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold'));
+  await page.evaluate(() => document.querySelector('.dissolve')?.remove());
+  await page.locator('.pan').evaluate((pan) => Promise.all(pan.getAnimations().map((a) => a.finished)));
 }
 
 export const settled = (page: Page, timeout?: number) =>

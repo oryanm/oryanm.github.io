@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { REAL_TIME } from '../playwright.config.ts';
 import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const MBPS = 20;
@@ -34,36 +35,50 @@ const hideAllButTheStage = (page: Page) =>
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
   });
 
-// Real time throughout, the page clock included: an early page timer is the bug under test. The 5 s, from before the
-// navigation until the opening has stopped moving, covers the load and its 400 ms dissolve.
-test('on a cold cache at 20 Mbps at night, the first frame that shows the stage is the settled scene with every picture in, and the stage settles within 5 s of real time', async ({ page }) => {
-  await hideAllButTheStage(page);
+const throttle = async (page: Page) => {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Network.enable');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: LATENCY_MS, downloadThroughput: (MBPS * 1e6) / 8, uploadThroughput: (MBPS * 1e6) / 8 });
+  return cdp;
+};
+
+const picturesOverTheLink = async (page: Page) => {
+  const pictures = await page.evaluate(
+    (source) =>
+      performance
+        .getEntriesByType('resource')
+        .filter((e): e is PerformanceResourceTiming => new RegExp(source).test(e.name))
+        .map((e) => ({ name: e.name.split('/').pop()!, end: performance.timeOrigin + e.responseEnd, ms: e.responseEnd - e.startTime, bytes: e.encodedBodySize, transfer: e.transferSize })),
+    PICTURE.source,
+  );
+  expect(pictures.length, 'the scene asks for pictures').toBeGreaterThan(0);
+  // A whole response's transfer is its body plus headers. A cached picture transfers nothing, a revalidated one only headers.
+  expect(pictures.filter((p) => !(p.bytes > 0 && p.transfer > p.bytes)).map((p) => p.name), 'every picture comes whole over the network, none from a cache').toEqual([]);
+  const biggest = pictures.reduce((a, b) => (b.bytes > a.bytes ? b : a));
+  const mbps = (biggest.bytes * 8) / (biggest.ms * 1000);
+  expect(mbps, `${biggest.name}, ${biggest.bytes} bytes in ${Math.round(biggest.ms)} ms from request to last byte, arrives no faster than ${MBPS} Mbps`).toBeLessThanOrEqual(MBPS);
+  return { pictures, mbps };
+};
+
+// Real time throughout, the page clock included: an early page timer is the bug under test.
+test('on a cold cache at 20 Mbps at night, the first frame that shows the stage is the settled scene with every picture in', async ({ page }) => {
+  await hideAllButTheStage(page);
+  const cdp = await throttle(page);
   const frames: Frame[] = [];
   cdp.on('Page.screencastFrame', (f) => {
     frames.push({ at: (f.metadata.timestamp ?? NaN) * 1000, png: f.data });
     void cdp.send('Page.screencastFrameAck', { sessionId: f.sessionId }).catch(() => {});
   });
   await cdp.send('Page.startScreencast', { format: 'png' });
-  const start = Date.now();
-  const deadline = start + SETTLED_WITHIN_MS;
-  // Each wait gets what is left of the one deadline, and a wait that runs out says so in terms of it.
-  const within = async (what: string, wait: (timeout: number) => Promise<unknown>) => {
-    try {
-      await wait(Math.max(1, deadline - Date.now()));
-    } catch (e) {
-      if (Date.now() < deadline) throw e;
-      throw new Error(`the stage did not settle within ${SETTLED_WITHIN_MS / 1000} s of real time: still waiting for ${what} ${Date.now() - start} ms after the navigation started\n\n${(e as Error).message}`);
-    }
-  };
-  await within('the page to load', (timeout) => page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { timeout }));
-  await within('the hold and the dissolve to end', (timeout) => settled(page, timeout));
-  await within('the scene to be night', (timeout) => expect(page.locator('[data-garden]')).toHaveAttribute('data-phase', 'night', { timeout }));
+  await page.goto(gardenUrl({ time: 'night', weather: 'clear' }));
+  await settled(page);
+  await expect(page.locator('[data-garden]')).toHaveAttribute('data-phase', 'night');
   // the opening may be a CSS transition that outlasts `settled`, as f2ecfd5's 700 ms diamond did
-  await within('the opening to stop moving', (timeout) => still(page, timeout));
-  const settledAfterMs = Date.now() - start;
+  await still(page);
+  // On a busy machine the frames reach the test well after they are drawn. One drawn after this moment comes after every
+  // frame of the opening, and the sprites' endless loops keep frames coming.
+  const settledAt = Date.now();
+  await expect.poll(() => frames.some((f) => f.at > settledAt), { message: 'a screencast frame drawn after the scene settled arrives' }).toBe(true);
   await cdp.send('Page.stopScreencast');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
 
@@ -92,27 +107,36 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
   const match = await page.evaluate(matchSettled, { png: first!.png, settledPng: posed, stage, tolerance: CHANNEL_TOLERANCE });
   expect(match.frameSize, 'the screencast frame and the screenshot have the same size').toBe(match.settledSize);
 
-  const pictures = await page.evaluate(
-    (source) =>
-      performance
-        .getEntriesByType('resource')
-        .filter((e): e is PerformanceResourceTiming => new RegExp(source).test(e.name))
-        .map((e) => ({ name: e.name.split('/').pop()!, end: performance.timeOrigin + e.responseEnd, ms: e.responseEnd - e.startTime, bytes: e.encodedBodySize, transfer: e.transferSize })),
-    PICTURE.source,
-  );
-  expect(pictures.length, 'the scene asks for pictures').toBeGreaterThan(0);
-  // A whole response's transfer is its body plus headers. A cached picture transfers nothing, a revalidated one only headers.
-  expect(pictures.filter((p) => !(p.bytes > 0 && p.transfer > p.bytes)).map((p) => p.name), 'every picture comes whole over the network, none from a cache').toEqual([]);
-  const biggest = pictures.reduce((a, b) => (b.bytes > a.bytes ? b : a));
-  const mbps = (biggest.bytes * 8) / (biggest.ms * 1000);
-  expect(mbps, `${biggest.name}, ${biggest.bytes} bytes in ${Math.round(biggest.ms)} ms from request to last byte, arrives no faster than ${MBPS} Mbps`).toBeLessThanOrEqual(MBPS);
-
+  const { pictures, mbps } = await picturesOverTheLink(page);
   const late = pictures.filter((p) => p.end > first!.at).map((p) => p.name);
   const lastPicture = Math.max(...pictures.map((p) => p.end));
-  test.info().annotations.push({ type: 'measured', description: JSON.stringify({ settledAfterMs, mbps, firstShownAfterLastPictureMs: Math.round(first!.at - lastPicture), compared: match.compared, same: match.same / match.compared }) });
+  test.info().annotations.push({ type: 'measured', description: JSON.stringify({ mbps, firstShownAfterLastPictureMs: Math.round(first!.at - lastPicture), compared: match.compared, same: match.same / match.compared }) });
   expect.soft(late, `pictures that arrive after the stage first shows, of ${pictures.length}`).toEqual([]);
   expect.soft(match.compared, 'the first frame shows enough of the stage to compare').toBeGreaterThanOrEqual(COMPARED_AT_LEAST);
   expect.soft(match.same / match.compared, `of the ${match.compared} pixels the first frame shows, the share that match the settled scene`).toBeGreaterThanOrEqual(SAME_AT_LEAST);
+});
+
+// The 5 s, from before the navigation until the opening has stopped moving, covers the load and its 400 ms dissolve.
+test('on a cold cache at 20 Mbps at night, the stage settles within 5 s of real time', { tag: REAL_TIME }, async ({ page }) => {
+  await throttle(page);
+  const start = Date.now();
+  const deadline = start + SETTLED_WITHIN_MS;
+  // Each wait gets what is left of the one deadline, and a wait that runs out says so in terms of it.
+  const within = async (what: string, wait: (timeout: number) => Promise<unknown>) => {
+    try {
+      await wait(Math.max(1, deadline - Date.now()));
+    } catch (e) {
+      if (Date.now() < deadline) throw e;
+      throw new Error(`the stage did not settle within ${SETTLED_WITHIN_MS / 1000} s of real time: still waiting for ${what} ${Date.now() - start} ms after the navigation started\n\n${(e as Error).message}`);
+    }
+  };
+  await within('the page to load', (timeout) => page.goto(gardenUrl({ time: 'night', weather: 'clear' }), { timeout }));
+  await within('the hold and the dissolve to end', (timeout) => settled(page, timeout));
+  await within('the scene to be night', (timeout) => expect(page.locator('[data-garden]')).toHaveAttribute('data-phase', 'night', { timeout }));
+  await within('the opening to stop moving', (timeout) => still(page, timeout));
+  const settledAfterMs = Date.now() - start;
+  const { mbps } = await picturesOverTheLink(page);
+  test.info().annotations.push({ type: 'measured', description: JSON.stringify({ settledAfterMs, mbps }) });
 });
 
 test('over a slow link, the stage stays hidden until every picture is in, then opens with the dissolve', async ({ page }) => {
@@ -162,7 +186,7 @@ test('over a slow link, the stage stays hidden until every picture is in, then o
   expect(pictures.filter((p) => p.end > dissolvedAt!).map((p) => p.name), 'pictures that arrive after the dissolve starts').toEqual([]);
 });
 
-test('when the script never arrives, the stage shows within 3 s of the page loading', async ({ page }) => {
+test('when the script never arrives, the stage shows within 3 s of the page loading', { tag: REAL_TIME }, async ({ page }) => {
   let aborted = 0;
   await page.route(SCRIPT, (route) => {
     aborted++;
