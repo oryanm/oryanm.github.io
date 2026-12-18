@@ -22,9 +22,9 @@ const LAYERS = {
 };
 
 // The style goes into the page as served, so it applies with JS off too.
-async function alone(page: Page, layer: keyof typeof LAYERS) {
+async function alone(page: Page, ...layers: (keyof typeof LAYERS)[]) {
   const flat = `rgb(${FLAT.join(' ')})`;
-  const style = `<style>.pixel-garden > :not(.${layer}-wood) { display: none !important } .pixel-garden { background: ${flat} !important; box-shadow: 0 0 0 4000px ${flat} !important } .hud { visibility: hidden !important }</style>`;
+  const style = `<style>.pixel-garden > :not(${layers.map((l) => `.${l}-wood`).join(', ')}) { display: none !important } .pixel-garden { background: ${flat} !important; box-shadow: 0 0 0 4000px ${flat} !important } .hud { visibility: hidden !important }</style>`;
   const home = (url: URL) => url.pathname === '/';
   await page.route(home, async (route) => {
     const response = await route.fetch();
@@ -111,18 +111,17 @@ test.describe('in a window taller than the box', () => {
   }
 });
 
-for (const layer of ['back', 'front'] as const)
-  test(`the ${layer} wood is as sharp after the window grows as on a fresh load`, async ({ page }) => {
-    const large = { width: 3840, height: 2160 };
-    await alone(page, layer);
-    await page.setViewportSize(large);
-    await expect.poll(async () => (await page.locator('[data-garden]').boundingBox())!.width, 'the scene doubles').toBe(WORLD.w * 2);
-    const grown = decodePNG(await page.screenshot()) as Picture;
-    const fresh = await alone(page, layer);
-    let differ = 0;
-    for (let i = 0; i < fresh.d.length; i += 4) if ([0, 1, 2].some((k) => fresh.d[i + k] !== grown.d[i + k])) differ++;
-    expect(differ, 'pixels that differ from a fresh load').toBe(0);
-  });
+test('the woods are as sharp after the window grows as on a fresh load', async ({ page }) => {
+  const large = { width: 3840, height: 2160 };
+  await alone(page, 'back', 'front');
+  await page.setViewportSize(large);
+  await expect.poll(async () => (await page.locator('[data-garden]').boundingBox())!.width, 'the scene doubles').toBe(WORLD.w * 2);
+  const grown = decodePNG(await page.screenshot()) as Picture;
+  const fresh = await alone(page, 'back', 'front');
+  let differ = 0;
+  for (let i = 0; i < fresh.d.length; i += 4) if ([0, 1, 2].some((k) => fresh.d[i + k] !== grown.d[i + k])) differ++;
+  expect(differ, 'pixels that differ from a fresh load').toBe(0);
+});
 
 for (const js of [true, false]) {
   test.describe(js ? 'with JS' : 'with JS off', () => {
