@@ -1,28 +1,23 @@
 import { expect, test, type Request, type Route } from '@playwright/test';
 import type { Placement } from '../src/garden';
-import { docked, ground, manImg, spots, withHost } from './garden.ts';
+import { docked, ground, manImg, spots } from './garden.ts';
 import { gardenUrl, seed, stopClock, store } from './page.ts';
 
 const ARRIVES_WITHIN_MS = 5000;
 const REDRESSED_WITHIN_MS = 500;
 
+// src/renderers/pixel/markup.test.ts holds which picture he shows in each pose and weather. These hold that the page shows it.
 const poses: [string, string, Placement | null, string][] = [
-  ['standing', 'day', ground(spots.open), 'idle'],
-  ['on the left bench', 'day', docked('benchLeft'), 'sit'],
-  ['on the right bench', 'day', docked('benchRight'), 'sit'],
-  ['in the hammock', 'day', docked('hammock'), 'nap'],
-  ['at the fire', 'night', docked('bonfire'), 'warm'],
-  ['at the door', 'day', withHost('links'), 'gaze'],
-  ['in the tent', 'night', null, 'sleep'],
+  ['standing', 'day', ground(spots.open), 'man-idleSweater.'],
+  ['on the left bench', 'day', docked('benchLeft'), 'man-sitSweater.'],
+  ['on the right bench', 'day', docked('benchRight'), 'man-sitSweater.'],
+  ['in the tent', 'night', null, 'man-sleep.'],
 ];
-for (const weather of ['clear', 'rain']) {
-  for (const [where, time, placement, clip] of poses) {
-    const want = `man-${clip}${weather === 'rain' && clip !== 'sleep' ? 'Sweater' : ''}.`;
-    test(`in ${weather} weather the man ${where} shows ${want}`, async ({ page }) => {
-      await seed(page, { time, weather }, { about: placement });
-      expect(await manImg(page), `in ${weather} weather the man ${where} shows ${want}`).toContain(want);
-    });
-  }
+for (const [where, time, placement, want] of poses) {
+  test(`in rain the man ${where} shows ${want}`, async ({ page }) => {
+    await seed(page, { time, weather: 'rain' }, { about: placement });
+    expect(await manImg(page), `in rain the man ${where} shows ${want}`).toContain(want);
+  });
 }
 
 test('rain reaches the open page within 5 s, and his sweater is on 500 ms of page time later', async ({ page }) => {
