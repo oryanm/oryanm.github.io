@@ -15,7 +15,6 @@ type Point = { x: number; y: number };
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true });
 
 const sceneAt = async (page: Page) => (await page.locator('[data-garden]').boundingBox())!;
-const openingSnapEnds = (page: Page) => page.locator('.pan').evaluate((pan) => Promise.all(pan.getAnimations().map((a) => a.finished)));
 
 // Held still before it lifts, so the scene doesn't coast on.
 async function finger(page: Page, from: Point, to: Point) {
@@ -69,7 +68,6 @@ for (const js of [true, false]) {
     });
 
     test(js ? 'every object comes under the finger by swiping' : 'every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
-      if (!js) await openingSnapEnds(page);
       const missed: string[] = [];
       for (const { id } of scene.objects) {
         const piece = page.locator(`.object[data-object="${id}"]`);
