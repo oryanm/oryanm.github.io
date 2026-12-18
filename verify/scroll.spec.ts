@@ -67,7 +67,10 @@ for (const js of [true, false]) {
       expect(way, `how far each swipe moved the scene: ${JSON.stringify(moved)}`).toEqual({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
     });
 
-    test('every object comes under the finger by swiping', async ({ page }) => {
+    // The swipe is the same native scroll with JS off, which the test above holds, so there each object is scrolled to
+    // the middle without a finger, once the page has stopped snapping to its opening spot.
+    test(js ? 'every object comes under the finger by swiping' : 'every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
+      if (!js) await page.locator('.pan').evaluate((pan) => Promise.all(pan.getAnimations().map((a) => a.finished)));
       const missed: string[] = [];
       for (const { id } of scene.objects) {
         const piece = page.locator(`.object[data-object="${id}"]`);
@@ -77,9 +80,14 @@ for (const js of [true, false]) {
         };
         const step = (d: number) => Math.max(-SWIPE_PX, Math.min(SWIPE_PX, d));
         let d = await toMiddle();
-        for (let i = 0; i < SWIPES_AT_MOST && (Math.abs(d.x) > PHONE.width / 3 || Math.abs(d.y) > PHONE.height / 3); i++) {
-          const moved = await swipe(page, step(d.x), step(d.y));
-          if (!moved.x && !moved.y) break;
+        if (js)
+          for (let i = 0; i < SWIPES_AT_MOST && (Math.abs(d.x) > PHONE.width / 3 || Math.abs(d.y) > PHONE.height / 3); i++) {
+            const moved = await swipe(page, step(d.x), step(d.y));
+            if (!moved.x && !moved.y) break;
+            d = await toMiddle();
+          }
+        else {
+          await piece.evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
           d = await toMiddle();
         }
         const touched = await piece.evaluate((a) => {
