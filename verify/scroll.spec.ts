@@ -21,8 +21,8 @@ async function finger(page: Page, from: Point, to: Point) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await send('touchStart', [from]);
-  for (let i = 1; i <= 10; i++) {
-    await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }]);
+  for (let i = 1; i <= 5; i++) {
+    await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 5, y: from.y + ((to.y - from.y) * i) / 5 }]);
     await page.waitForTimeout(16);
   }
   await page.waitForTimeout(100);
