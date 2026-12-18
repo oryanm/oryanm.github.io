@@ -37,8 +37,8 @@ export async function open(page: Page, query: Query) {
 }
 
 // Takes the opening's cover off rather than watch it dissolve in real time, then waits out .pan's snap to its start.
-// The hold lifts in the same task that lays the cover, so the cover is there to take off. The opening itself is
-// checked by load.spec.ts and the first test in drag.spec.ts, which don't call this.
+// The hold lifts in the same task that lays the cover, so the cover is there to take off. A test of the opening itself
+// loads its page with `goto` and waits for `settled`.
 async function uncovered(page: Page) {
   await page.waitForFunction(() => !document.documentElement.classList.contains('garden-hold'));
   await page.evaluate(() => document.querySelector('.dissolve')?.remove());

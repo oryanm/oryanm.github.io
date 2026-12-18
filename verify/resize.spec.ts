@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { REAL_TIME } from '../playwright.config.ts';
 import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const SMALL = { width: 800, height: 600 };
@@ -17,7 +18,7 @@ type Watch = { resized: boolean; started: () => string[] };
 
 // Page timers and frames run on the stopped clock, so its 1 s catches a scheduled opening on any machine. CSS
 // transitions and animations run in real time, and the listeners catch them as they start.
-test('a settled page whose window grows starts no transition or one-shot animation and adds nothing to the stage, watched for 1 s of page time and 200 ms of real time', async ({ page }) => {
+test('a settled page whose window grows starts no transition or one-shot animation and adds nothing to the stage, watched for 1 s of page time and 200 ms of real time', { tag: REAL_TIME }, async ({ page }) => {
   await page.setViewportSize(SMALL);
   await stopClock(page);
   await page.goto(gardenUrl({ time: 'day', weather: 'clear' }));

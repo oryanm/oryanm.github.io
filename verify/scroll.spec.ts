@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scene, WORLD, type FeatureId, type ObjectId } from '../src/garden';
 import { above, footOf, near, onPage, spots } from './garden.ts';
-import { open, still } from './page.ts';
+import { gardenUrl, open, settled, still } from './page.ts';
 
 const PHONE = { width: 390, height: 844 };
 // The bonfire is 29 px below the middle of the scene. A page that opens at the scene's top shows it 78 px below.
@@ -56,6 +56,11 @@ for (const js of [true, false]) {
     test.beforeEach(({ page }) => open(page, { time: 'day', weather: 'clear' }));
 
     test('the scene opens at full size, with the bonfire near the middle of the window', async ({ page }) => {
+      // `open` takes the opening's cover off. Here the page takes it off itself, on a phone.
+      if (js) {
+        await page.goto(gardenUrl({ time: 'day', weather: 'clear' }));
+        await settled(page);
+      }
       expect((await sceneAt(page)).width, "the scene's width").toBe(WORLD.w);
       const fire = await onPage(page, scene.features.bonfire.dock);
       expect(Math.hypot(fire.x - PHONE.width / 2, fire.y - PHONE.height / 2), `px from the middle to the bonfire at (${fire.x}, ${fire.y})`).toBeLessThan(NEAR_THE_MIDDLE_PX);
