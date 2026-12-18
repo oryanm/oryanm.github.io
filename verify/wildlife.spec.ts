@@ -23,8 +23,6 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
 };
 const HIDDEN_BELOW = 20;
-// An animal held still is looked at this many times over its stay, each time in the middle of a frame of its idle clip
-// that is not the first, so an idle clip that plays is caught on a different frame.
 const LOOKS = 4;
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
@@ -258,7 +256,6 @@ test.describe('under reduced motion', () => {
       const picture = () => piece(page).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       const arrived = { foot: await footOf(page), picture: await picture() };
       const { frames, frameMs } = sprites[species.sprite]!.clips.idle!;
-      // One frame more than an even spread, so no look falls on a whole number of loops.
       const step = Math.round(species.stayMs[0] / (LOOKS + 1) / frameMs) + 1;
       let t = 0;
       for (let look = 1; look <= LOOKS; look++) {

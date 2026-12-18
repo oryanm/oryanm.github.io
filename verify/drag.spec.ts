@@ -30,7 +30,7 @@ test('the stage shows, uncovered, once the page has loaded', async ({ page }) =>
 test('the man dragged onto the hammock docks there, naps, and stays after a reload', async ({ page }) => {
   await seed(page, day, { about: ground(spots.open) });
   await drag(page, 'about', hammock.dock, {
-    grace: true,
+    waitForNavigation: true,
     during: async () => {
       const lit = await page.locator('[data-feature="hammock"]').evaluateAll((parts) => parts.map((p) => p.classList.contains('target')));
       expect(lit, 'every part of the hammock highlights as the drop target mid-drag').toEqual([true, true, true]);
@@ -86,7 +86,6 @@ test('clicking the radio without moving it opens its link within 4 s, on the pag
   await expect(page, 'clicking the radio navigates within 4 s, on the page clock and in real time').toHaveURL(href, { timeout: left });
 });
 
-// src/garden/session.test.ts holds that he turns in by day too.
 test('by night the man dropped on the tent turns in, and sleeps on after a reload', async ({ page }) => {
   await seed(page, night, { about: ground(spots.open) });
   await drag(page, 'about', tent.dock);

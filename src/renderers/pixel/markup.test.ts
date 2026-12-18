@@ -6,7 +6,6 @@ const place = { label: 'Test', lat: 0, lon: 0, timeZone: 'UTC' };
 const env = (weather: string) => deriveEnvironment(undefined, place, 0, parseOverride(`?time=day&weather=${weather}`));
 const homes = Object.fromEntries(scene.objects.map((o) => [o.id, homeOf(o)])) as Layout;
 
-// The strip the page shows for `id` in `layout` in `weather`, as render() in mount.ts picks it.
 const strip = (layout: Layout, id: ObjectId, weather = 'clear') => {
   const o = scene.byId.get(id)!;
   return clipStyle(art[o.sprite], pictureOf(o, poseIn(layout, id), env(weather).weather));

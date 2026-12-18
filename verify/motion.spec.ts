@@ -4,8 +4,6 @@ import { gardenUrl, settled, stopClock } from './page.ts';
 test.use({ contextOptions: { reducedMotion: 'reduce' } });
 const STORM_DRAWS_RAIN_MS = 1500;
 
-// The particles draw on animation frames, which run only as the stopped clock moves, so the storm's 1.5 s pass in no
-// real time.
 test('reduced motion stills the sprites, the lamps and the particles, even in a storm', async ({ page }) => {
   await stopClock(page);
   await page.goto(gardenUrl({ time: 'night', weather: 'storm' }));

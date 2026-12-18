@@ -21,7 +21,6 @@ for (const name of ['open', 'meadow', 'byFire'] as const) {
 }
 
 const NAVIGATION_GRACE_MS = 900;
-// How far above the man's foot a pointer presses him: at his boots, the default for any drag, or by the head.
 export const BY_THE_FEET = 4;
 export const BY_THE_HEAD = 45;
 
@@ -46,7 +45,6 @@ export async function above(page: Page, id: ObjectId, lift: number) {
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
-// The object a pointer at `p` lands on.
 export const objectAt = (page: Page, p: { x: number; y: number }) =>
   page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, p);
 
@@ -55,8 +53,7 @@ export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-// A drop renders at once. With `grace`, the drag waits after it for a click that wrongly fired to navigate.
-export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, grace = false } = {}) {
+export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, waitForNavigation = false } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
   expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
@@ -69,7 +66,7 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   }
   await during();
   await page.mouse.up();
-  if (grace) await page.waitForTimeout(NAVIGATION_GRACE_MS);
+  if (waitForNavigation) await page.waitForTimeout(NAVIGATION_GRACE_MS);
 }
 
 export const hammockOrder = (page: Page, id: ObjectId) =>

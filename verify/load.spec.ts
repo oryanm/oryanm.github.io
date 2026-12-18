@@ -16,9 +16,6 @@ const SAME_AT_LEAST = 0.95;
 const COMPARED_AT_LEAST = 1000;
 const PICTURE = /\.(png|gif|jpe?g|webp|avif|svg)(\?|$)/;
 const SCRIPT = /\.js(\?|$)/;
-// The script is held this long into the page's life, then the pictures this long after the garden runs, so the stage
-// has a moment to show too early at each step. A page timer that shows the stage before every picture is in, like the
-// old 3 s one, is the stalled-picture test's to catch, on the stopped clock.
 const SCRIPT_AT_MS = 300;
 const PICTURES_HELD_MS = 300;
 // Well under the page's 10 s cap, so only the page's `load` fallback can show the stage in time.

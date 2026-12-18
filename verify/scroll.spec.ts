@@ -15,6 +15,7 @@ type Point = { x: number; y: number };
 test.use({ viewport: PHONE, isMobile: true, hasTouch: true });
 
 const sceneAt = async (page: Page) => (await page.locator('[data-garden]').boundingBox())!;
+const openingSnapEnds = (page: Page) => page.locator('.pan').evaluate((pan) => Promise.all(pan.getAnimations().map((a) => a.finished)));
 
 // Held still before it lifts, so the scene doesn't coast on.
 async function finger(page: Page, from: Point, to: Point) {
@@ -67,10 +68,8 @@ for (const js of [true, false]) {
       expect(way, `how far each swipe moved the scene: ${JSON.stringify(moved)}`).toEqual({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
     });
 
-    // The swipe is the same native scroll with JS off, which the test above holds, so there each object is scrolled to
-    // the middle without a finger, once the page has stopped snapping to its opening spot.
     test(js ? 'every object comes under the finger by swiping' : 'every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
-      if (!js) await page.locator('.pan').evaluate((pan) => Promise.all(pan.getAnimations().map((a) => a.finished)));
+      if (!js) await openingSnapEnds(page);
       const missed: string[] = [];
       for (const { id } of scene.objects) {
         const piece = page.locator(`.object[data-object="${id}"]`);

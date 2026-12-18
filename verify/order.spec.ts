@@ -37,7 +37,6 @@ test('in a corner of the camp, a tree draws over the stump set behind it and und
   }
 });
 
-// In rain only his picture changes, so outfits.spec.ts holds the draw order and the press by the head in his sweater.
 const benches = ['benchLeft', 'benchRight'] as const;
 for (const bench of benches) {
   test(`the man sits on the ${bench} and sorts with it`, async ({ page }) => {
