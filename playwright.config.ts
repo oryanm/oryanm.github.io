@@ -13,7 +13,7 @@ export default defineConfig({
   globalSetup: './verify/serve.ts',
   fullyParallel: true,
   forbidOnly: true,
-  workers: '25%',
+  workers: process.env.CI ? 2 : '25%',
   timeout: 30_000,
   expect: { timeout: 15_000 },
   reporter: 'list',
