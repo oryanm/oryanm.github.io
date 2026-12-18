@@ -53,7 +53,7 @@ export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, waitForNavigation = false } = {}) {
+export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, navigationGrace = false } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
   expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
@@ -66,7 +66,7 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   }
   await during();
   await page.mouse.up();
-  if (waitForNavigation) await page.waitForTimeout(NAVIGATION_GRACE_MS);
+  if (navigationGrace) await page.waitForTimeout(NAVIGATION_GRACE_MS);
 }
 
 export const hammockOrder = (page: Page, id: ObjectId) =>

@@ -23,7 +23,7 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
 };
 const HIDDEN_BELOW = 20;
-const LOOKS = 4;
+const LOOKS = 5;
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
@@ -256,11 +256,12 @@ test.describe('under reduced motion', () => {
       const picture = () => piece(page).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       const arrived = { foot: await footOf(page), picture: await picture() };
       const { frames, frameMs } = sprites[species.sprite]!.clips.idle!;
-      const step = Math.round(species.stayMs[0] / (LOOKS + 1) / frameMs) + 1;
+      const lastFrame = Math.floor(species.stayMs[0] / frameMs) - 1;
       let t = 0;
       for (let look = 1; look <= LOOKS; look++) {
-        const at = (look * step + 0.5) * frameMs;
-        expect((look * step) % frames, `look ${look} falls on the idle clip's first frame`).not.toBe(0);
+        const evenly = Math.round((look * lastFrame) / LOOKS);
+        const offTheFirstFrame = evenly % frames === 0 ? evenly - 1 : evenly;
+        const at = (offTheFirstFrame + 0.5) * frameMs;
         await page.clock.runFor(at - t);
         t = at;
         expect({ foot: await footOf(page), picture: await picture() }, `the ${species.label} ${t} ms into its visit`).toEqual(arrived);
