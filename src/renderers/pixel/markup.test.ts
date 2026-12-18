@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveEnvironment, homeOf, parseOverride, pictureOf, scene, type Layout, type ObjectId, type Placement } from '../../garden';
+import { deriveEnvironment, homeOf, openSession, parseOverride, pictureOf, scene, standsAt, type Layout, type ObjectId, type Placement } from '../../garden';
 import { art, clipStyle, poseIn } from './markup';
 
 const place = { label: 'Test', lat: 0, lon: 0, timeZone: 'UTC' };
@@ -30,4 +30,23 @@ describe('the picture the man shows', () => {
       });
     }
   }
+});
+
+describe('the door', () => {
+  const doorFoot = standsAt(scene, homeOf(scene.byId.get('links')!));
+  const dropOnDoor = (id: ObjectId) => {
+    const session = openSession(scene, () => {}, { storage: null, subscribe: () => () => {} });
+    session.send({ type: 'begin', object: id });
+    session.send({ type: 'preview', at: doorFoot });
+    session.send({ type: 'finish', at: doorFoot, env: env('?time=day&weather=clear') });
+    return session.read().layout;
+  };
+
+  it('stays shut when the book is dropped on it', () => {
+    expect(strip(dropOnDoor('virtues'), 'links', '?time=day')).toContain('/door-idle.');
+  });
+
+  it('opens when the man is dropped on it', () => {
+    expect(strip(dropOnDoor('about'), 'links', '?time=day')).toContain('/door-open.');
+  });
 });

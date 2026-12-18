@@ -136,9 +136,3 @@ test('the man dropped on the door looks out of it, goes where it goes, and shuts
   await page.locator('a[data-object="about"]').press('9');
   expect(await look(), 'key 9 sends him back to the door').toEqual(ajar);
 });
-
-test('the book dropped on the door does not open it', async ({ page }) => {
-  await seed(page, day, {});
-  await drag(page, 'virtues', await footOf(page, 'links'));
-  expect(await imgOf(page, 'links'), 'the door stays shut').toContain('door-idle.');
-});
