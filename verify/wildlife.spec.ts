@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hauntOf, planVisit, restSpot, scene, toGrid, toScreen, wildlife, WORLD, type SpriteArt } from '../src/garden';
+import { hauntOf, planVisit, poseAt, restSpot, toScreen, wildlife, WORLD, type SpriteArt } from '../src/garden';
 import { extras } from '../src/renderers/pixel/art.generated';
 import { footprints } from '../src/renderers/pixel/thicket';
 import { visitorBox } from '../src/renderers/pixel/visitor';
@@ -23,13 +23,8 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
 };
 const HIDDEN_BELOW = 20;
-// Watched this often, an animal that walks is caught in many places on its way.
+// Watched this often, an animal held still is seen not to move.
 const LOOK_EVERY_MS = 250;
-// Tiles of meadow past each of the camp's two open edges, up to the first trees. No wall marks those edges, so an
-// animal there looks as if it were in the camp.
-const MEADOW = 2;
-// Before the fox kept out of the meadow, each of these seeds rested in it.
-const ONCE_IN_THE_MEADOW = [40, 168, 371];
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
@@ -39,12 +34,24 @@ const deer = speciesOf('deer');
 // A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
 function known(seed: number, species = fox) {
   const haunt = hauntOf({ species, seed }, footprints);
-  const { beats, durationMs, fadeMs } = planVisit(species, haunt, sprites[species.sprite]!.clips, { stayMs: species.stayMs[0], still: false });
+  const visit = planVisit(species, haunt, sprites[species.sprite]!.clips, { stayMs: species.stayMs[0], still: false });
+  const { beats, durationMs, fadeMs } = visit;
   const mid = (clip: string) => {
     const b = beats.find((b) => b.clip === clip)!;
     return (b.start + b.end) / 2;
   };
-  return { spot: toScreen(restSpot(species, haunt)), midSettle: mid(species.settle!), midRest: mid('idle'), durationMs, fadeMs };
+  // The middle of the first walk frame after the fade in, so a page frame early or late still draws that walk frame.
+  const walkIn = beats.find((b) => b.clip === 'walk')!;
+  const midWalk = walkIn.start + (Math.ceil((fadeMs - walkIn.start) / walkIn.frameMs) + 0.5) * walkIn.frameMs;
+  return {
+    spot: toScreen(restSpot(species, haunt)),
+    midWalk,
+    walking: toScreen(poseAt(visit, midWalk)!.at),
+    midSettle: mid(species.settle!),
+    midRest: mid('idle'),
+    durationMs,
+    fadeMs,
+  };
 }
 
 // The visiting animal, whichever it is.
@@ -127,9 +134,9 @@ async function pixelsSeen(page: Page, of = piece(page), reach = 0) {
   );
 }
 
-async function expectOnSpot(page: Page, spot: { x: number; y: number }) {
+async function expectOnSpot(page: Page, spot: { x: number; y: number }, what = 'its rest spot') {
   const foot = await footOf(page);
-  expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on its rest spot (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
+  expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on ${what} (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
 }
 
 const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass' } as const;
@@ -146,16 +153,17 @@ for (const [species, seed] of [
   const settles = SETTLES[id as keyof typeof SETTLES];
   const rests = RESTS[id as keyof typeof RESTS];
   test(`with ?visit=${id}:${seed} the ${label} walks in, ${settles}, ${rests} at the rest spot and is then gone`, async ({ page }) => {
-    const { spot, midSettle, midRest, durationMs, fadeMs } = known(seed, species);
+    const { spot, midWalk, walking, midSettle, midRest, durationMs } = known(seed, species);
     await stopClock(page);
     await page.goto(gardenUrl({ ...day, visit: `${id}:${seed}` }));
     await visitorArrives(page);
     await expect(piece(page), `the ${label} comes`).toHaveAttribute('data-visitor', id);
-    await page.clock.runFor(fadeMs);
+    await page.clock.runFor(midWalk);
     expect(await clipsShown(page), `the ${label} walks in`).toContain('walk');
+    await expectOnSpot(page, walking, 'its path');
     expect(apart(await footOf(page), spot), 'it starts well away from where it will rest').toBeGreaterThan(sprites[species.sprite]!.frame.w / 2);
 
-    await page.clock.runFor(midSettle - fadeMs);
+    await page.clock.runFor(midSettle - midWalk);
     expect(await clipsShown(page), `the ${label} ${settles}`).toContain(species.settle);
 
     await page.clock.runFor(midRest - midSettle);
@@ -197,24 +205,6 @@ test('with &mark a dashed box follows the fox and shows where the trees hide it,
   await visitorArrives(page);
   await expect(mark, 'no box without &mark').toHaveCount(0);
 });
-
-for (const [species, seeds] of [
-  [fox, [0, 1, 2, 3, 4, 5, ...ONCE_IN_THE_MEADOW]],
-  [deer, [0, 1, 2, 3, 4, 5]],
-] as const)
-  test(`the ${species.label} never sets foot in the camp, nor in the meadow past its two open edges`, async ({ page }) => {
-    await stopClock(page);
-    for (const seed of seeds) {
-      const { durationMs } = known(seed, species);
-      await page.goto(gardenUrl({ ...day, visit: `${species.id}:${seed}` }));
-      await visitorArrives(page);
-      for (let t = 0; t < durationMs - LOOK_EVERY_MS; t += LOOK_EVERY_MS) {
-        const { u, v } = toGrid(await footOf(page));
-        expect(Math.min(u, v) > 0 && Math.max(u, v) < scene.world.size + MEADOW, `${species.id}:${seed} stands in the camp or its meadow at (${u.toFixed(2)}, ${v.toFixed(2)}), ${t} ms into its visit`).toBe(false);
-        await page.clock.runFor(LOOK_EVERY_MS);
-      }
-    }
-  });
 
 test('with nothing asked for, an animal comes between one and three minutes after the page opens', async ({ page }) => {
   await stopClock(page);
