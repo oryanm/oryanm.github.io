@@ -85,16 +85,15 @@ test('clicking the radio without moving it opens its link within 4 s, on the pag
   await expect(page, 'clicking the radio navigates within 4 s, on the page clock and in real time').toHaveURL(href, { timeout: left });
 });
 
-for (const [when, look] of [['day', day], ['night', night]] as const) {
-  test(`by ${when} the man dropped on the tent turns in, and sleeps on after a reload`, async ({ page }) => {
-    await seed(page, look, { about: ground(spots.open) });
-    await drag(page, 'about', tent.dock);
-    expect(await stored(page, 'about'), `by ${when} the man docks on the tent, his home, so no spot is stored`).toBeNull();
-    expect(await manImg(page), `the man sleeps in the tent by ${when}`).toContain('man-sleep.');
-    await open(page, look);
-    expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.');
-  });
-}
+// src/garden/session.test.ts holds that he turns in by day too.
+test('by night the man dropped on the tent turns in, and sleeps on after a reload', async ({ page }) => {
+  await seed(page, night, { about: ground(spots.open) });
+  await drag(page, 'about', tent.dock);
+  expect(await stored(page, 'about'), 'the man docks on the tent, his home, so no spot is stored').toBeNull();
+  expect(await manImg(page), 'the man sleeps in the tent').toContain('man-sleep.');
+  await open(page, night);
+  expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.');
+});
 
 test('the man dropped on the door looks out of it, goes where it goes, and shuts it when he leaves', async ({ page }) => {
   const look = async () => ({ man: await manImg(page), door: await imgOf(page, 'links') });
