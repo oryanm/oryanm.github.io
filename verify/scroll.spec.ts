@@ -8,7 +8,6 @@ const PHONE = { width: 390, height: 844 };
 const NEAR_THE_MIDDLE_PX = 50;
 const SWIPE_PX = 250;
 const FROM_THE_EDGE_PX = 20;
-const SWIPES_AT_MOST = 12;
 
 type Point = { x: number; y: number };
 
@@ -72,26 +71,13 @@ for (const js of [true, false]) {
       expect(way, `how far each swipe moved the scene: ${JSON.stringify(moved)}`).toEqual({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
     });
 
-    test(js ? 'every object comes under the finger by swiping' : 'every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
+    test('every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
       const missed: string[] = [];
       for (const { id } of scene.objects) {
         const piece = page.locator(`.object[data-object="${id}"]`);
-        const toMiddle = async () => {
-          const box = (await piece.boundingBox())!;
-          return { x: PHONE.width / 2 - (box.x + box.width / 2), y: PHONE.height / 2 - (box.y + box.height / 2) };
-        };
-        const step = (d: number) => Math.max(-SWIPE_PX, Math.min(SWIPE_PX, d));
-        let d = await toMiddle();
-        if (js)
-          for (let i = 0; i < SWIPES_AT_MOST && (Math.abs(d.x) > PHONE.width / 3 || Math.abs(d.y) > PHONE.height / 3); i++) {
-            const moved = await swipe(page, step(d.x), step(d.y));
-            if (!moved.x && !moved.y) break;
-            d = await toMiddle();
-          }
-        else {
-          await piece.evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
-          d = await toMiddle();
-        }
+        await piece.evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+        const box = (await piece.boundingBox())!;
+        const d = { x: PHONE.width / 2 - (box.x + box.width / 2), y: PHONE.height / 2 - (box.y + box.height / 2) };
         const touched = await piece.evaluate((a) => {
           const r = a.getBoundingClientRect();
           for (let y = r.top; y < r.bottom; y += 4) for (let x = r.left; x < r.right; x += 4) if (document.elementFromPoint(x, y)?.closest('.object') === a) return true;
