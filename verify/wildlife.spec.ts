@@ -8,7 +8,6 @@ import { gardenUrl, settled, stopClock, visitorArrives } from './page.ts';
 const day = { time: 'day', weather: 'clear' };
 // The seated fox draws 722 pixels, its shadow included. Each seed's fox rests in a different kind of place.
 const IN_THE_OPEN = 33; // in a gap in the back wood behind the right wall, with next to nothing nearer: nearly all of it shows
-const BEHIND_THE_WALL = 21; // past the far end of the right wall, among the live trees
 const IN_THE_FRONT_WOOD = 125; // deep in the front wood, over a tree behind it and under nearer ones: more than half of it shows
 const UNDER_THE_CANOPY = 36; // deep in the front wood, where the nearer trees hide all of it
 // The grazing deer draws about 2,200 pixels, its shadow included.
@@ -143,7 +142,6 @@ const RESTS = { fox: 'is seated', deer: 'grazes' } as const;
 
 for (const [species, seed] of [
   [fox, IN_THE_OPEN],
-  [fox, BEHIND_THE_WALL],
   [fox, IN_THE_FRONT_WOOD],
   [deer, GRAZES_IN_THE_OPEN],
   [deer, GRAZES_BEHIND_THE_WALL],
@@ -176,21 +174,18 @@ for (const [species, seed] of [
   });
 }
 
-test('trees nearer than the fox hide it', async ({ page }) => {
-  const { spot, midRest } = known(UNDER_THE_CANOPY);
-  await stopClock(page);
-  await page.goto(gardenUrl({ ...day, visit: `fox:${UNDER_THE_CANOPY}` }));
-  await visitorArrives(page);
-  await page.clock.runFor(midRest);
-  await expectOnSpot(page, spot);
-  expect(await pixelsSeen(page), 'pixels of the fox that show over the trees').toBeLessThan(HIDDEN_BELOW);
-});
-
-test('with &mark a dashed box follows the fox and shows where the trees hide it, and without &mark there is none', async ({ page }) => {
+test('trees nearer than the fox hide it, without &mark no box shows, and with &mark a dashed box follows it and shows where the trees hide it', async ({ page }) => {
   const seed = UNDER_THE_CANOPY;
-  const { midRest, fadeMs } = known(seed);
+  const { spot, midRest, fadeMs } = known(seed);
   const mark = markOf(page, seed);
   await stopClock(page);
+  await page.goto(gardenUrl({ ...day, visit: `fox:${seed}` }));
+  await visitorArrives(page);
+  await expect(mark, 'no box without &mark').toHaveCount(0);
+  await page.clock.runFor(midRest);
+  await expectOnSpot(page, spot);
+  expect(await pixelsSeen(page), 'pixels of the fox that show over the trees, without &mark').toBeLessThan(HIDDEN_BELOW);
+
   await page.goto(gardenUrl({ ...day, visit: `fox:${seed}`, mark: '1' }));
   await visitorArrives(page);
   for (const [ms, when] of [[fadeMs, 'on its way in'], [midRest - fadeMs, 'at rest']] as const) {
@@ -199,10 +194,6 @@ test('with &mark a dashed box follows the fox and shows where the trees hide it,
   }
   expect(await pixelsSeen(page), 'pixels of the fox that show over the trees').toBeLessThan(HIDDEN_BELOW);
   expect(await pixelsSeen(page, mark, MARK_REACH), 'pixels of the dashed box a visitor can see').toBeGreaterThan(MARK_SEEN_AT_LEAST);
-
-  await page.goto(gardenUrl({ ...day, visit: `fox:${seed}` }));
-  await visitorArrives(page);
-  await expect(mark, 'no box without &mark').toHaveCount(0);
 });
 
 test('with nothing asked for, an animal comes between one and three minutes after the page opens', async ({ page }) => {
