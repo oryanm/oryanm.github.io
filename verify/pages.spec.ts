@@ -63,7 +63,7 @@ test("the links page draws the garden's links object once, shows every link, and
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
   for (const path of ['/blog/', '/links/', ...posts.map((post) => `/blog/${post}/`)]) {
-    const titled = path.startsWith('/blog/') && path !== '/blog/' && path !== '/blog/timeline/';
+    const titled = path !== '/blog/' && path !== '/links/';
     test(`${path} ${titled ? 'shows one title and ' : ''}does not scroll sideways`, async ({ page }) => {
       await page.goto(at(path));
       if (titled) await expectOneTitle(page);

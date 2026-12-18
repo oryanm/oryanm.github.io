@@ -168,7 +168,7 @@ for (const weather of ['clear', 'snow']) {
       }
     expect(solid, 'solid pixels of the ground in the window').toBeGreaterThan(0);
     if (snow) expect(bare, 'pixels of the camp no piece covers').toBeGreaterThan(0);
-    expect(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the ground's pictures draw`).toEqual([]);
+    expect.soft(wrong.slice(0, 20), `${wrong.length} of ${solid + bare} pixels are not what the ground's pictures draw`).toEqual([]);
 
     const found = await page.evaluate((plain) => {
       const parts = [...document.querySelectorAll('.pixel-garden .ground, .pixel-garden .ground *')];
@@ -180,8 +180,8 @@ for (const weather of ['clear', 'snow']) {
       });
       return { drawn: document.querySelectorAll('.pixel-garden .ground :is(.repeat, i)').length, off: [...new Set(off)] };
     }, PLAIN);
-    expect(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
-    expect(found.off, 'parts of the ground that are not plain pictures').toEqual([]);
+    expect.soft(found.drawn, 'repeat layers and pieces of the ground in the page').toBe(DRAWN);
+    expect.soft(found.off, 'parts of the ground that are not plain pictures').toEqual([]);
 
     if (!snow) await expectNoHoles(page, shot, await repaintFloor(page, FLATS[1]!), 1);
   });

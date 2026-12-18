@@ -126,9 +126,9 @@ test.describe('in a window taller than the box', () => {
         for (let y = from; y < to; y++) for (let x = 0; x < shot.w; x++) if (FLAT.some((c, k) => shot.d[(y * shot.w + x) * 4 + k] !== c)) n++;
         return n;
       };
-      expect(trees(0, Math.floor(top)) + trees(Math.ceil(bottom), shot.h), `pixels of the ${layer} wood's trees past the box`).toBe(0);
+      expect.soft(trees(0, Math.floor(top)) + trees(Math.ceil(bottom), shot.h), `pixels of the ${layer} wood's trees past the box`).toBe(0);
       const inside = layer === 'back' ? trees(Math.ceil(top), Math.ceil(top) + 10) : trees(Math.floor(bottom) - 10, Math.floor(bottom));
-      expect(inside, `pixels of the ${layer} wood's trees just inside the edge`).toBeGreaterThan(shot.w);
+      expect.soft(inside, `pixels of the ${layer} wood's trees just inside the edge`).toBeGreaterThan(shot.w);
     }
   });
 });
@@ -170,9 +170,9 @@ for (const js of [true, false]) {
             blended[o] ? part++ : a && opaque++;
             if (want.some((c, k) => Math.abs(shot.d[i + k]! - Math.round(c)) > steps)) wrong.push(`(${x}, ${y}) is ${[...shot.d.subarray(i, i + 3)]}, not ${want.map(Math.round)}`);
           }
-        expect(opaque, `opaque pixels of the ${layer} wood in the window`).toBeGreaterThan(OPAQUE_AT_LEAST);
-        expect(part, `part-transparent pixels on top in the ${layer} wood`).toBeGreaterThan(0);
-        expect(wrong.slice(0, 20), `${wrong.length} pixels of the window are not what the art paints in the ${layer} wood`).toEqual([]);
+        expect.soft(opaque, `opaque pixels of the ${layer} wood in the window`).toBeGreaterThan(OPAQUE_AT_LEAST);
+        expect.soft(part, `part-transparent pixels on top in the ${layer} wood`).toBeGreaterThan(0);
+        expect.soft(wrong.slice(0, 20), `${wrong.length} pixels of the window are not what the art paints in the ${layer} wood`).toEqual([]);
       }
     });
   });

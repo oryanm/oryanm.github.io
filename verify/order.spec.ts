@@ -22,7 +22,7 @@ test('the stump set in front of either hammock tree sorts over it, and set behin
     }
     const there = near(await footOf(page, 'pihole'), at);
     const o = await hammockOrder(page, 'pihole');
-    expect(there && (ahead ? o.piece > o[part] : o.piece < o[part]), `the stump set ${where} sorts ${ahead ? 'over' : 'under'} it (${JSON.stringify({ there, ...o })})`).toBe(true);
+    expect.soft(there && (ahead ? o.piece > o[part] : o.piece < o[part]), `the stump set ${where} sorts ${ahead ? 'over' : 'under'} it (${JSON.stringify({ there, ...o })})`).toBe(true);
   }
 });
 
@@ -33,14 +33,15 @@ test('in a corner of the camp, a tree draws over the stump set behind it and und
   expect(amongTrees, 'a tree in the camp with open ground behind it and in front').toBeGreaterThanOrEqual(0);
   const [behind, ahead] = steps(campTrees[amongTrees]!.at);
   const tree = () => page.locator('[data-camp-tree]').nth(amongTrees).evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
-  for (const [at, over] of [[behind, false], [ahead, true]] as const) {
-    if (over) {
+  for (const [n, [at, over]] of ([[behind, false], [ahead, true]] as const).entries()) {
+    if (n === 0) await seed(page, day, { pihole: ground(at) });
+    else {
       await store(page, 'pihole', ground(at));
       await open(page, day);
-    } else await seed(page, day, { pihole: ground(at) });
+    }
     expect(near(await footOf(page, 'pihole'), at, 0.001), 'the stump stands where it was set').toBe(true);
     const [stump, trunk] = [await zIndex(page, '[data-object="pihole"]'), await tree()];
-    expect(over ? stump > trunk : stump < trunk, `the stump set ${over ? 'in front of' : 'behind'} the tree draws ${over ? 'over' : 'under'} it (${JSON.stringify({ stump, trunk })})`).toBe(true);
+    expect.soft(over ? stump > trunk : stump < trunk, `the stump set ${over ? 'in front of' : 'behind'} the tree draws ${over ? 'over' : 'under'} it (${JSON.stringify({ stump, trunk })})`).toBe(true);
   }
 });
 
