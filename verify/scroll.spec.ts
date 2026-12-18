@@ -145,7 +145,8 @@ test('what is in the middle of the window stays there when the window changes si
   await swipe(page, 0, SWIPE_PX / 2);
   const up = await fromMiddle();
   await page.setViewportSize(PHONE);
-  await page.waitForTimeout(200);
+  const sideways = async () => Math.abs((await fromMiddle())[0]! - up[0]!);
+  await expect.poll(sideways, { message: 'px the scene slips sideways once the phone is upright', timeout: 2000 }).toBeLessThanOrEqual(1);
   await swipe(page, -SWIPE_PX / 2, 0);
   const across = await fromMiddle();
   expect(up[1]! - across[1]!, 'px an upright phone falls short of the spot').toBeGreaterThan(20);
