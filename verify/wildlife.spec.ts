@@ -23,8 +23,9 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
 };
 const HIDDEN_BELOW = 20;
-// Watched this often, an animal held still is seen not to move.
-const LOOK_EVERY_MS = 250;
+// An animal held still is looked at this many times over its stay, each time in the middle of a frame of its idle clip
+// that is not the first, so an idle clip that plays is caught on a different frame.
+const LOOKS = 4;
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
@@ -256,11 +257,18 @@ test.describe('under reduced motion', () => {
       expect(await clipsShown(page), `the ${species.label} rests`).toContain('idle');
       const picture = () => piece(page).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       const arrived = { foot: await footOf(page), picture: await picture() };
-      for (let t = LOOK_EVERY_MS; t < species.stayMs[0]; t += LOOK_EVERY_MS) {
-        await page.clock.runFor(LOOK_EVERY_MS);
+      const { frames, frameMs } = sprites[species.sprite]!.clips.idle!;
+      // One frame more than an even spread, so no look falls on a whole number of loops.
+      const step = Math.round(species.stayMs[0] / (LOOKS + 1) / frameMs) + 1;
+      let t = 0;
+      for (let look = 1; look <= LOOKS; look++) {
+        const at = (look * step + 0.5) * frameMs;
+        expect((look * step) % frames, `look ${look} falls on the idle clip's first frame`).not.toBe(0);
+        await page.clock.runFor(at - t);
+        t = at;
         expect({ foot: await footOf(page), picture: await picture() }, `the ${species.label} ${t} ms into its visit`).toEqual(arrived);
       }
-      await page.clock.runFor(LOOK_EVERY_MS + 100);
+      await page.clock.runFor(species.stayMs[0] + 100 - t);
       await expect(piece(page), `the ${species.label} has gone`).toHaveCount(0);
     });
 });
