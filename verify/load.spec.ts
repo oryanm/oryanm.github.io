@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { REAL_TIME } from '../playwright.config.ts';
 import { gardenUrl, settled, still, stopClock } from './page.ts';
 
 const MBPS = 20;
@@ -116,7 +117,7 @@ test('on a cold cache at 20 Mbps at night, the first frame that shows the stage 
 });
 
 // The 5 s, from before the navigation until the opening has stopped moving, covers the load and its 400 ms dissolve.
-test('on a cold cache at 20 Mbps at night, the stage settles within 5 s of real time', async ({ page }) => {
+test('on a cold cache at 20 Mbps at night, the stage settles within 5 s of real time', { tag: REAL_TIME }, async ({ page }) => {
   await throttle(page);
   const start = Date.now();
   const deadline = start + SETTLED_WITHIN_MS;
@@ -185,7 +186,7 @@ test('over a slow link, the stage stays hidden until every picture is in, then o
   expect(pictures.filter((p) => p.end > dissolvedAt!).map((p) => p.name), 'pictures that arrive after the dissolve starts').toEqual([]);
 });
 
-test('when the script never arrives, the stage shows within 3 s of the page loading', async ({ page }) => {
+test('when the script never arrives, the stage shows within 3 s of the page loading', { tag: REAL_TIME }, async ({ page }) => {
   let aborted = 0;
   await page.route(SCRIPT, (route) => {
     aborted++;
