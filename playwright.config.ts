@@ -5,7 +5,7 @@ export const browser: LaunchOptions = process.env.CHROME ? { executablePath: pro
 export const REAL_TIME = '@real-time';
 // Tests that hold the page to a budget of real time run one at a time, and on CI after the rest, so no other test slows
 // them. A dependency runs in full under any filter, so locally they run beside the rest and one spec file runs alone.
-const realTime = [new RegExp(REAL_TIME), /clicking the radio without moving it opens its link within 4 s/, /rain reaches the open page within 5 s/];
+const realTime = new RegExp(REAL_TIME);
 
 export default defineConfig({
   testDir: 'verify',

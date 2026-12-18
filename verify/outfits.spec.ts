@@ -1,4 +1,5 @@
 import { expect, test, type Request, type Route } from '@playwright/test';
+import { REAL_TIME } from '../playwright.config.ts';
 import type { Placement } from '../src/garden';
 import { above, BY_THE_FEET, BY_THE_HEAD, docked, drawOrder, ground, manImg, objectAt, spots } from './garden.ts';
 import { gardenUrl, seed, stopClock, store } from './page.ts';
@@ -24,7 +25,7 @@ for (const { where, time, placement, want, press } of poses) {
   });
 }
 
-test('rain reaches the open page within 5 s, and his sweater is on 500 ms of page time later', async ({ page }) => {
+test('rain reaches the open page within 5 s, and his sweater is on 500 ms of page time later', { tag: REAL_TIME }, async ({ page }) => {
   const held = new Map<Request, Route>();
   await stopClock(page);
   await page.route('**/api.open-meteo.com/**', (route) => void held.set(route.request(), route));
