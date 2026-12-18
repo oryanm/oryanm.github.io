@@ -1229,6 +1229,37 @@ export const extras = {
         "loop": false
       }
     }
+  },
+  "deer": {
+    "frame": {
+      "w": 106,
+      "h": 106
+    },
+    "pivot": {
+      "x": 70,
+      "y": 79
+    },
+    "hull": "polygon(45px 6px, 45px 8px, 44px 8px, 44px 10px, 43px 10px, 43px 12px, 39px 12px, 39px 14px, 37px 14px, 37px 16px, 35px 16px, 35px 18px, 33px 18px, 33px 20px, 30px 20px, 30px 22px, 29px 22px, 29px 24px, 28px 24px, 28px 26px, 26px 26px, 26px 28px, 25px 28px, 25px 30px, 22px 30px, 22px 32px, 23px 32px, 23px 34px, 20px 34px, 20px 36px, 19px 36px, 19px 38px, 22px 38px, 22px 40px, 16px 40px, 16px 42px, 17px 42px, 17px 44px, 14px 44px, 14px 46px, 13px 46px, 13px 48px, 16px 48px, 16px 50px, 12px 50px, 12px 52px, 11px 52px, 11px 54px, 15px 54px, 15px 56px, 10px 56px, 10px 58px, 9px 58px, 9px 60px, 13px 60px, 13px 62px, 8px 62px, 8px 64px, 9px 64px, 9px 68px, 8px 68px, 8px 70px, 9px 70px, 9px 72px, 8px 72px, 8px 74px, 9px 74px, 9px 78px, 10px 78px, 10px 80px, 11px 80px, 11px 82px, 21px 82px, 21px 84px, 23px 84px, 23px 86px, 28px 86px, 28px 88px, 36px 88px, 36px 90px, 38px 90px, 38px 92px, 40px 92px, 40px 94px, 43px 94px, 43px 92px, 58px 92px, 58px 90px, 62px 90px, 62px 88px, 65px 88px, 65px 86px, 69px 86px, 69px 84px, 73px 84px, 73px 82px, 78px 82px, 78px 80px, 82px 80px, 82px 78px, 85px 78px, 85px 76px, 89px 76px, 89px 74px, 93px 74px, 93px 72px, 96px 72px, 96px 70px, 98px 70px, 98px 68px, 97px 68px, 97px 62px, 96px 62px, 96px 54px, 93px 54px, 93px 52px, 91px 52px, 91px 48px, 93px 48px, 93px 46px, 94px 46px, 94px 44px, 98px 44px, 98px 42px, 100px 42px, 100px 38px, 98px 38px, 98px 36px, 94px 36px, 94px 34px, 87px 34px, 87px 32px, 83px 32px, 83px 30px, 72px 30px, 72px 28px, 71px 28px, 71px 26px, 59px 26px, 59px 24px, 48px 24px, 48px 8px, 47px 8px, 47px 6px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/deer-idle.webp?v=bbfd72d8",
+        "frames": 58,
+        "frameMs": 100,
+        "loop": true
+      },
+      "walk": {
+        "url": "/art/pixel/deer-walk.webp?v=ccb0bd6e",
+        "frames": 20,
+        "frameMs": 60,
+        "loop": true
+      },
+      "lower": {
+        "url": "/art/pixel/deer-lower.webp?v=302ca20f",
+        "frames": 19,
+        "frameMs": 60,
+        "loop": false
+      }
+    }
   }
 } satisfies Record<string, SpriteArt>;
 

@@ -6,6 +6,7 @@ import { bush } from './bush.mjs';
 import { bushLow } from './bush-low.mjs';
 import { bushSmall } from './bush-small.mjs';
 import { crate } from './crate.mjs';
+import { deer } from './deer.mjs';
 import { fern } from './fern.mjs';
 import { flowerBush } from './flower-bush.mjs';
 import { fox } from './fox.mjs';
@@ -258,4 +259,5 @@ export const extras = {
   crate,
   basket,
   fox,
+  deer,
 };

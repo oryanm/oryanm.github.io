@@ -141,21 +141,21 @@ Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whol
 
 ## Visiting animals
 
-An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox is the only species so far. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
+An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox and the buck are equally likely to visit. The fox sits down to rest and the buck lowers its head to graze. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
 
-Press `v` on the garden to bring a visitor now, on a fresh path, in place of any that is there. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. Each visit has a seed, a whole number that stands for its path. The page writes it on the animal's element as `data-visitor-seed`, so you can bring a path you saw again. `pnpm shot --visit fox:7 --at 15` shoots the garden 15 seconds into the visit of seed 7.
+Press `v` on the garden to bring a visitor now, on a fresh path, in place of any that is there. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. Each visit has a seed, a whole number that stands for its path. The page writes it on the animal's element as `data-visitor-seed`, so you can bring a path you saw again. `pnpm shot --visit deer:7 --at 15` shoots the garden 15 seconds into the deer's visit of seed 7, and `--mark` adds the dashed box that `&mark` draws. The species and seed together determine the path.
 
-Animals are not garden objects. They can't be dragged or linked, nothing about them is saved, and `ArtSet` does not list them. `src/garden/wildlife.ts` holds a table of the species, `wildlife`, and a table of where an animal may go, `ROAM`. `wander(species, rng, inTheWay)` makes a path by the rules in `ROAM`, and `hauntOf(visitor, inTheWay)` makes the one a seed stands for. The path keeps out of the camp and that meadow, and off the walls, the live trees and whatever the renderer passes as in the way. It is a `Haunt`, which is a starting point and a list of steps: a walk toward +u or +v, one rest, and another walk. A change to `ROAM`, to the fox's stride or to the woods gives every seed a new path.
+Animals are not garden objects. They can't be dragged or linked, nothing about them is saved, and `ArtSet` does not list them. `src/garden/wildlife.ts` holds a table of the species, `wildlife`, and a table of where an animal may go, `ROAM`. `wander(species, rng, inTheWay)` makes a path by the rules in `ROAM`, and `hauntOf(visitor, inTheWay)` makes the one a seed stands for. The path keeps out of the camp and that meadow, and off the walls, the live trees and whatever the renderer passes as in the way. It is a `Haunt`, which is a starting point and a list of steps: a walk toward +u or +v, one rest, and another walk. A change to `ROAM` or to the woods gives every seed a new path, and a change to a species' stride gives each of its seeds one.
 
 `planVisit` turns a haunt into a timeline, and `poseAt(visit, ms)` gives the position, clip, frame, mirroring and opacity at any moment. Draw only from `poseAt`. Under reduced motion, pass `still: true`, and the animal fades in at its rest spot and holds one frame.
 
-The pixel renderer passes the foot of every tree, shrub, rock and log outside the camp's square, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer.
+The pixel renderer passes the foot of every tree, shrub, rock and log outside the camp's square, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer. The canvas extends equally far on both sides of the animal's foot. Its half-width is the distance from the foot to the farther edge of the frame, so the buck's antlers fit even when the sprite is mirrored.
 
 A walk is a whole number of loops of the walk clip, so the place where an animal rests follows from its starting point, its `stride` and its loops. `restSpot` computes it.
 
 To add a species, do the following:
 
-1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's strips are built from a 3D model, as `.claude/skills/blender-sprite/SKILL.md` tells.
+1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's and the deer's strips are built from 3D models, as `.claude/skills/blender-sprite/SKILL.md` tells, and carry their own shadows. The fox's model is in that skill's examples. The deer's is not in this repo. A sprite's foot need not be in the middle of its frame.
 2. If it has a clip that takes it from standing to resting, name that clip in `settle`. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
 3. Add its row to `wildlife`, then shoot a few seeds on each side of the camp, at rest and on the way.
 
@@ -165,7 +165,7 @@ Add these to the garden URL, `/`, to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
-- `&visit=fox` or `&visit=fox:<seed>` brings an animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
+- `&visit=fox`, `&visit=deer`, or either with `:<seed>`, such as `&visit=deer:21`, brings that animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
 - `&mark` draws a dashed box round every visiting animal, labelled with its species and seed. Nothing hides the box, so it finds an animal that the trees hide. It marks the ones `v` brings and the ones that come by themselves too.
 
 `watchEnvironment` reads the time and the weather, and reports `source: 'debug'`.
