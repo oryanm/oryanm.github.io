@@ -55,7 +55,8 @@ export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET } = {}) {
+// A drop renders at once. With `grace`, the drag waits after it for a click that wrongly fired to navigate.
+export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, grace = false } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
   expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
@@ -68,7 +69,7 @@ export async function drag(page: Page, id: ObjectId, to: UV, { during = async ()
   }
   await during();
   await page.mouse.up();
-  await page.waitForTimeout(NAVIGATION_GRACE_MS);
+  if (grace) await page.waitForTimeout(NAVIGATION_GRACE_MS);
 }
 
 export const hammockOrder = (page: Page, id: ObjectId) =>
