@@ -38,9 +38,10 @@ Builds the site and screenshots one page of it in a state you name.
   --path <path>                           page to shoot, default /
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
-  --visit <species[:seed]>                an animal to bring in, such as fox:7, whose path is always the same; alone it
-                                          takes a fresh path, and its seed is printed
+  --visit <species[:seed]>                an animal to bring in, such as fox:7 or deer:7, whose path is always the same;
+                                          alone it takes a fresh path, and its seed is printed
   --at <seconds>                          how far into its visit to shoot, default the middle of its rest
+  --mark                                  draw the dashed box that &mark draws round the animal
 
 Example: pnpm shot --time night --weather snow --size 390x844 --place about=hammock --place stalker=4,21`;
 
@@ -64,6 +65,7 @@ function options() {
         out: { type: 'string' },
         visit: { type: 'string' },
         at: { type: 'string' },
+        mark: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h' },
       },
     }).values;
@@ -87,9 +89,10 @@ const inPath = new URL(o.path, 'http://site').searchParams;
 for (const flag of ['time', 'weather', 'visit']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
 
 const visitor = o.visit === undefined ? undefined : parseVisit(`?${new URLSearchParams({ visit: o.visit })}`, Math.random);
-if (o.visit !== undefined && !visitor) fail(`--visit ${o.visit} is not an animal the garden knows, or an animal and a whole number such as fox:7. Animals: ${wildlife.map((s) => s.id).join(', ')}`);
+if (o.visit !== undefined && !visitor) fail(`--visit ${o.visit} is not an animal the garden knows, or an animal and a whole number such as deer:7. Animals: ${wildlife.map((s) => s.id).join(', ')}`);
 if (o.visit !== undefined && new URL(o.path, 'http://site').pathname !== '/') fail(`--visit brings an animal into the garden, and --path ${o.path} is another page`);
 if (o.at !== undefined && o.visit === undefined) fail('--at needs --visit');
+if (o.mark && o.visit === undefined) fail('--mark needs --visit');
 // The seed is in what the page is asked for, so it walks the path this reckons with.
 const visit = visitor && `${visitor.species.id}:${visitor.seed}`;
 const haunt = visitor && hauntOf(visitor, footprints);
@@ -125,7 +128,7 @@ const chrome = await chromium.launch(browser);
 try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
   if (visit) await stopClock(page);
-  const url = gardenUrl({ time: o.time, weather: o.weather, visit }, site.url, o.path);
+  const url = gardenUrl({ time: o.time, weather: o.weather, visit, mark: o.mark ? '1' : undefined }, site.url, o.path);
   const response = await page.goto(url);
   if (!response?.ok()) throw new Error(`--path ${o.path}: the site answered ${response?.status()}, so there is no page to shoot`);
   if (places.length) {

@@ -21,6 +21,13 @@ async function loadPictures(urls: Iterable<string>): Promise<Pictures> {
   return new Map(await Promise.all([...new Set(urls)].map(load)));
 }
 
+// The box a visitor is drawn in: its frame, widened on the narrower side of the pivot so that the frame's mirror image
+// about the pivot fits in it too. `left` is where the frame's own left edge sits in it.
+export function visitorBox({ frame: { w, h }, pivot }: SpriteArt) {
+  const half = Math.max(pivot.x, w - pivot.x);
+  return { w: 2 * half, h, pivot: { x: half, y: pivot.y }, left: half - pivot.x };
+}
+
 // setUV writes three decimals, so this is where the page draws a piece.
 const written = ({ u, v }: UV): UV => ({ u: Math.round(u * 1000) / 1000, v: Math.round(v * 1000) / 1000 });
 
@@ -33,14 +40,16 @@ const written = ({ u, v }: UV): UV => ({ u: Math.round(u * 1000) / 1000, v: Math
 // animal the trees hide can still be found.
 function makePieces({ species, seed }: Visitor, lift: number, pictures: Pictures, around: readonly Stamp[], marked: boolean) {
   const art = sprites[species.sprite]!;
-  const { w, h } = art.frame;
-  const pivot = { x: art.pivot.x, y: art.pivot.y + lift };
+  const box = visitorBox(art);
+  const { w, h, left } = box;
+  const pivot = { x: box.pivot.x, y: box.pivot.y + lift };
+  const style = pieceStyle({ ...art, frame: { w, h }, pivot }, { u: 0, v: 0 });
   const piece = document.createElement('div');
   piece.className = 'piece';
   piece.dataset.visitor = species.id;
   piece.dataset.visitorSeed = String(seed); // ?visit=<species>:<seed> brings the same path again
   piece.setAttribute('aria-hidden', 'true');
-  piece.setAttribute('style', pieceStyle({ ...art, pivot }, { u: 0, v: 0 }));
+  piece.setAttribute('style', style);
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -52,7 +61,7 @@ function makePieces({ species, seed }: Visitor, lift: number, pictures: Pictures
     mark.className = 'piece visitor-mark';
     mark.dataset.label = `${species.id}:${seed}`;
     mark.setAttribute('aria-hidden', 'true');
-    mark.setAttribute('style', pieceStyle({ ...art, pivot }, { u: 0, v: 0 }));
+    mark.setAttribute('style', style);
   }
 
   // Draws the frame at `sx` of a strip with its corner at (x, y), or its mirror image about the column `axis`.
@@ -70,7 +79,7 @@ function makePieces({ species, seed }: Visitor, lift: number, pictures: Pictures
     g.resetTransform();
     g.clearRect(0, 0, w, h);
     g.globalCompositeOperation = 'source-over';
-    paint(art.clips[clip]!.url, frame * w, w, 0, 0, mirror ? art.pivot.x : undefined);
+    paint(art.clips[clip]!.url, frame * art.frame.w, art.frame.w, left, 0, mirror ? pivot.x : undefined);
     g.globalCompositeOperation = 'destination-out';
     for (const s of touching) if (s.foot.y > foot.y) paint(s.url, 0, s.w, s.x - x, s.y - y, s.flip ? s.x - x + s.w / 2 : undefined);
     setUV(piece, at);
@@ -98,7 +107,8 @@ export async function prepare(visitor: Visitor, { marked, ...options }: Readonly
   const haunt = hauntOf(visitor, footprints);
   const visit = planVisit(species, haunt, art.clips, options);
   const ends = visit.beats.flatMap(({ from, to }) => [toScreen(from), toScreen(to)]);
-  const reach = { x: art.frame.w, y: art.frame.h + (haunt.lift ?? 0) };
+  const box = visitorBox(art);
+  const reach = { x: box.w, y: box.h + (haunt.lift ?? 0) };
   const [x, y] = [Math.min(...ends.map((p) => p.x)) - reach.x, Math.min(...ends.map((p) => p.y)) - reach.y];
   const around = stampsIn({ x, y, w: Math.max(...ends.map((p) => p.x)) + reach.x - x, h: Math.max(...ends.map((p) => p.y)) + reach.y - y });
   const pictures = await loadPictures([...Object.values(art.clips), ...around].map((p) => p.url));
