@@ -21,8 +21,13 @@ const LAYERS = {
   front: { paint: paintFrontWood as () => Picture, stamps: () => woods().front as Stamp[] },
 };
 
-// The style goes into the page as served, so it applies with JS off too.
 async function alone(page: Page, ...layers: (keyof typeof LAYERS)[]) {
+  await openAlone(page, ...layers);
+  return decodePNG(await page.screenshot()) as Picture;
+}
+
+// The style goes into the page as served, so it applies with JS off too.
+async function openAlone(page: Page, ...layers: (keyof typeof LAYERS)[]) {
   const flat = `rgb(${FLAT.join(' ')})`;
   const style = `<style>.pixel-garden > :not(${layers.map((l) => `.${l}-wood`).join(', ')}) { display: none !important } .pixel-garden { background: ${flat} !important; box-shadow: 0 0 0 4000px ${flat} !important } .hud { visibility: hidden !important }</style>`;
   const home = (url: URL) => url.pathname === '/';
@@ -34,6 +39,15 @@ async function alone(page: Page, ...layers: (keyof typeof LAYERS)[]) {
   await page.unroute(home);
   // With JS off nothing reads the layout before `load`, so the page can load before it asks for the woods' pictures.
   await page.evaluate((urls) => Promise.all(urls.map((url) => Object.assign(new Image(), { src: url }).decode())), sprites.map((s) => s.url));
+}
+
+// On a page that `openAlone` opened with both layers, hides every layer but this one.
+async function only(page: Page, layer: keyof typeof LAYERS) {
+  const others = Object.keys(LAYERS).filter((l) => l !== layer);
+  await page.evaluate((css) => {
+    const style = document.getElementById('only') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'only' }));
+    style.textContent = css;
+  }, `.pixel-garden > :is(${others.map((l) => `.${l}-wood`).join(', ')}) { display: none !important }`);
   return decodePNG(await page.screenshot()) as Picture;
 }
 
@@ -99,23 +113,24 @@ test("the repeating tile of trees is displayed, and downloaded, only in a window
 test.describe('in a window taller than the box', () => {
   test.use({ viewport: { width: 820, height: 1950 } });
 
-  for (const layer of ['back', 'front'] as const) {
-    test(`the ${layer} wood is cut at the edge of its box`, async ({ page }) => {
-      const shot = await alone(page, layer);
-      const garden = (await page.locator('[data-garden]').boundingBox())!;
-      const scale = garden.width / WORLD.w;
-      const [top, bottom] = [garden.y - bleed.y * scale, garden.y + garden.height + bleed.y * scale];
+  test('the back wood and the front wood are each cut at the edge of their box', async ({ page }) => {
+    await openAlone(page, 'back', 'front');
+    const garden = (await page.locator('[data-garden]').boundingBox())!;
+    const scale = garden.width / WORLD.w;
+    const [top, bottom] = [garden.y - bleed.y * scale, garden.y + garden.height + bleed.y * scale];
+    for (const layer of ['back', 'front'] as const) {
+      const shot = await only(page, layer);
       expect([top > 10, shot.h - bottom > 10], 'the window shows past both edges').toEqual([true, true]);
       const trees = (from: number, to: number) => {
         let n = 0;
         for (let y = from; y < to; y++) for (let x = 0; x < shot.w; x++) if (FLAT.some((c, k) => shot.d[(y * shot.w + x) * 4 + k] !== c)) n++;
         return n;
       };
-      expect(trees(0, Math.floor(top)) + trees(Math.ceil(bottom), shot.h), 'pixels of trees past the box').toBe(0);
+      expect(trees(0, Math.floor(top)) + trees(Math.ceil(bottom), shot.h), `pixels of the ${layer} wood's trees past the box`).toBe(0);
       const inside = layer === 'back' ? trees(Math.ceil(top), Math.ceil(top) + 10) : trees(Math.floor(bottom) - 10, Math.floor(bottom));
-      expect(inside, 'pixels of trees just inside the edge').toBeGreaterThan(shot.w);
-    });
-  }
+      expect(inside, `pixels of the ${layer} wood's trees just inside the edge`).toBeGreaterThan(shot.w);
+    }
+  });
 });
 
 test('the woods are as sharp after the window grows as on a fresh load', async ({ page }) => {
@@ -134,13 +149,14 @@ for (const js of [true, false]) {
   test.describe(js ? 'with JS' : 'with JS off', () => {
     test.use({ javaScriptEnabled: js });
 
-    for (const layer of ['back', 'front'] as const) {
-      test(`at 1920×1080 the ${layer} wood shows every tree where the art paints it`, async ({ page }) => {
+    test('at 1920×1080 the back wood and the front wood show every tree where the art paints it', async ({ page }) => {
+      await openAlone(page, 'back', 'front');
+      const box = (await page.locator('[data-garden]').boundingBox())!;
+      expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
+      for (const layer of ['back', 'front'] as const) {
         const art = LAYERS[layer].paint();
         const blended = blendedOnTop(LAYERS[layer].stamps(), art);
-        const shot = await alone(page, layer);
-        const box = (await page.locator('[data-garden]').boundingBox())!;
-        expect([box.width, Number.isInteger(box.x), Number.isInteger(box.y)], 'the scene is at full scale, on whole pixels').toEqual([WORLD.w, true, true]);
+        const shot = await only(page, layer);
         const wrong: string[] = [];
         let [opaque, part] = [0, 0];
         for (let y = 0; y < shot.h; y++)
@@ -156,8 +172,8 @@ for (const js of [true, false]) {
           }
         expect(opaque, `opaque pixels of the ${layer} wood in the window`).toBeGreaterThan(OPAQUE_AT_LEAST);
         expect(part, `part-transparent pixels on top in the ${layer} wood`).toBeGreaterThan(0);
-        expect(wrong.slice(0, 20), `${wrong.length} pixels of the window are not what the art paints`).toEqual([]);
-      });
-    }
+        expect(wrong.slice(0, 20), `${wrong.length} pixels of the window are not what the art paints in the ${layer} wood`).toEqual([]);
+      }
+    });
   });
 }
