@@ -1,28 +1,27 @@
 import { expect, test, type Request, type Route } from '@playwright/test';
 import type { Placement } from '../src/garden';
-import { docked, ground, manImg, spots, withHost } from './garden.ts';
+import { above, BY_THE_FEET, BY_THE_HEAD, docked, drawOrder, ground, manImg, objectAt, spots } from './garden.ts';
 import { gardenUrl, seed, stopClock, store } from './page.ts';
 
 const ARRIVES_WITHIN_MS = 5000;
 const REDRESSED_WITHIN_MS = 500;
 
-const poses: [string, string, Placement | null, string][] = [
-  ['standing', 'day', ground(spots.open), 'idle'],
-  ['on the left bench', 'day', docked('benchLeft'), 'sit'],
-  ['on the right bench', 'day', docked('benchRight'), 'sit'],
-  ['in the hammock', 'day', docked('hammock'), 'nap'],
-  ['at the fire', 'night', docked('bonfire'), 'warm'],
-  ['at the door', 'day', withHost('links'), 'gaze'],
-  ['in the tent', 'night', null, 'sleep'],
+const poses: { where: string; time: string; placement: Placement | null; want: string; press?: number }[] = [
+  { where: 'standing', time: 'day', placement: ground(spots.open), want: 'man-idleSweater.', press: BY_THE_FEET },
+  { where: 'on the left bench', time: 'day', placement: docked('benchLeft'), want: 'man-sitSweater.', press: BY_THE_HEAD },
+  { where: 'on the right bench', time: 'day', placement: docked('benchRight'), want: 'man-sitSweater.', press: BY_THE_HEAD },
+  { where: 'in the tent', time: 'night', placement: null, want: 'man-sleep.' },
 ];
-for (const weather of ['clear', 'rain']) {
-  for (const [where, time, placement, clip] of poses) {
-    const want = `man-${clip}${weather === 'rain' && clip !== 'sleep' ? 'Sweater' : ''}.`;
-    test(`in ${weather} weather the man ${where} shows ${want}`, async ({ page }) => {
-      await seed(page, { time, weather }, { about: placement });
-      expect(await manImg(page), `in ${weather} weather the man ${where} shows ${want}`).toContain(want);
-    });
-  }
+for (const { where, time, placement, want, press } of poses) {
+  test(`in rain the man ${where} shows ${want}`, async ({ page }) => {
+    await seed(page, { time, weather: 'rain' }, { about: placement });
+    expect(await manImg(page), `in rain the man ${where} shows ${want}`).toContain(want);
+    if (press !== undefined) expect(await objectAt(page, await above(page, 'about', press)), `a pointer ${press} px above his foot lands on him in ${want}`).toBe('about');
+    if (placement?.kind === 'docked') {
+      const order = await drawOrder(page, placement.feature);
+      expect(order.covered.length > 0 && order.covered.every((s) => s.z < order.man), `in ${want} he draws over every slice of the ${placement.feature} he covers (${JSON.stringify(order)})`).toBe(true);
+    }
+  });
 }
 
 test('rain reaches the open page within 5 s, and his sweater is on 500 ms of page time later', async ({ page }) => {

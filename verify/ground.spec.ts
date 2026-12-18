@@ -8,7 +8,7 @@ import { open } from './page.ts';
 
 // The wood floor is painted one flat colour and then another, with everything but the floor and the ground hidden.
 // A pixel of the camp that changes between the two shows the floor through a hole in the lawn.
-const FLATS = ['#ff00ff', '#00ff00'];
+const FLATS = ['rgb(255, 0, 255)', 'rgb(0, 255, 0)'];
 // A check that compares less of the window than this has lost the camp.
 const CAMP_AT_LEAST = 0.2;
 // `ratio` is the device's pixels to a CSS px. At 1.25 and at 3 an art pixel is not a whole number of device pixels, on
@@ -33,6 +33,14 @@ async function withFloor(page: Page, colour: string, weather = 'clear', alone = 
   });
   await open(page, { time: 'day', weather });
   await page.unroute(home);
+  return decodePNG(await page.screenshot());
+}
+
+// A later rule of the same weight wins. page.evaluate runs with JS off too.
+async function repaintFloor(page: Page, colour: string) {
+  await page.evaluate((css) => document.head.append(Object.assign(document.createElement('style'), { textContent: css })), `.pixel-garden .wood { background: ${colour} !important }`);
+  const floor = await page.locator('.pixel-garden .wood').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(floor, 'the wood floor after the repaint').toBe(colour);
   return decodePNG(await page.screenshot());
 }
 
@@ -167,7 +175,7 @@ for (const { js, ratio, ...size } of CASES) {
     test.use({ javaScriptEnabled: js, viewport: size, deviceScaleFactor: ratio });
 
     test(`at ${size.width}×${size.height} the lawn covers the whole camp, with no hole down to the wood floor`, async ({ page }) => {
-      const [a, b] = [await withFloor(page, FLATS[0]!), await withFloor(page, FLATS[1]!)];
+      const [a, b] = [await withFloor(page, FLATS[0]!), await repaintFloor(page, FLATS[1]!)];
       const css = (await page.locator('[data-garden]').boundingBox())!;
       // The screenshot is in device pixels.
       const box = { x: css.x * ratio, y: css.y * ratio, width: css.width * ratio };

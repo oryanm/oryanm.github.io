@@ -392,19 +392,25 @@ export function hash(x, y, s = 0) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
+const wrapped = (a, p) => (p ? ((a % p) + p) % p : a);
+const smooth = (t) => t * t * (3 - 2 * t);
+
 // Value noise, tileable when `period` is given: one period for both axes, or [x, y].
 export function noise(x, y, s = 0, period = 0) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
-  const fx = x - xi;
-  const fy = y - yi;
-  const [px, py] = Array.isArray(period) ? period : [period, period];
-  const w = (a, p) => (p ? ((a % p) + p) % p : a);
-  const g = (i, j) => hash(w(xi + i, px), w(yi + j, py), s);
-  const sm = (t) => t * t * (3 - 2 * t);
-  const a = g(0, 0) + (g(1, 0) - g(0, 0)) * sm(fx);
-  const b = g(0, 1) + (g(1, 1) - g(0, 1)) * sm(fx);
-  return a + (b - a) * sm(fy);
+  const px = Array.isArray(period) ? period[0] : period;
+  const py = Array.isArray(period) ? period[1] : period;
+  const x0 = wrapped(xi, px);
+  const x1 = wrapped(xi + 1, px);
+  const y0 = wrapped(yi, py);
+  const y1 = wrapped(yi + 1, py);
+  const g00 = hash(x0, y0, s);
+  const g01 = hash(x0, y1, s);
+  const sx = smooth(x - xi);
+  const a = g00 + (hash(x1, y0, s) - g00) * sx;
+  const b = g01 + (hash(x1, y1, s) - g01) * sx;
+  return a + (b - a) * smooth(y - yi);
 }
 
 export function fbm(x, y, s = 0, oct = 3, period = 0) {
