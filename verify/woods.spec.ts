@@ -52,18 +52,42 @@ function blendedOnTop(stamps: Stamp[], { w, h }: Picture) {
   return blended;
 }
 
-// Sizes on either side of the edges of the CSS ranges that leave the tile out.
-for (const [width, height] of [[390, 844], [3520, 1850], [3521, 1850], [3520, 1851], [3199, 1884], [3200, 1883], [3200, 1884], [3840, 2160]] as const)
-  test(`at ${width}×${height} the repeating tile of trees loads only if the window shows past the woods' box`, async ({ page }) => {
+// Sizes on either side of the edges of the CSS ranges that leave the tile out. Those that hide it come first, so the
+// tile is not yet downloaded while they show, and the first size that shows it is on the far side of 3520×1850's edge.
+const HIDDEN_SIZES = [[3520, 1850], [390, 844], [3200, 1884], [3840, 2160]] as const;
+const SHOWN_SIZES = [[3521, 1850], [3520, 1851], [3199, 1884], [3200, 1883]] as const;
+
+test("the repeating tile of trees shows, and is downloaded, only in a window that shows past the woods' box", async ({ page }) => {
+  const tile = backdrop.woodTrees.split('?')[0]!;
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(new URL(r.url()).pathname));
+  const [width, height] = HIDDEN_SIZES[0];
+  await page.setViewportSize({ width, height });
+  await open(page, { time: 'day', weather: 'clear' });
+  const look = async ([width, height]: readonly [number, number]) => {
     await page.setViewportSize({ width, height });
-    const asked: string[] = [];
-    page.on('request', (r) => asked.push(new URL(r.url()).pathname));
-    await open(page, { time: 'day', weather: 'clear' });
-    const garden = (await page.locator('[data-garden]').boundingBox())!;
-    const scale = garden.width / WORLD.w;
+    const at = () =>
+      page.evaluate(
+        ({ worldW }) => ({
+          size: `${innerWidth}×${innerHeight}`,
+          scale: document.querySelector('[data-garden]')!.getBoundingClientRect().width / worldW,
+          shown: getComputedStyle(document.querySelector('.pixel-garden .wood-trees')!).display !== 'none',
+        }),
+        { worldW: WORLD.w },
+      );
+    await expect.poll(async () => (await at()).size, 'the window takes its new size').toBe(`${width}×${height}`);
+    const { scale, shown } = await at();
     const past = width > (WORLD.w + 2 * bleed.x) * scale || height > (WORLD.h + 2 * bleed.y) * scale;
-    expect(asked.includes(backdrop.woodTrees.split('?')[0]!), `the tile is asked for at scale ${scale}`).toBe(past);
-  });
+    expect(shown, `the tile shows at ${width}×${height}, scale ${scale}`).toBe(past);
+    return past;
+  };
+  for (const size of HIDDEN_SIZES) expect(await look(size), `${size.join('×')} shows past the box`).toBe(false);
+  expect(asked, 'requests before any window shows past the box').not.toContain(tile);
+  const downloaded = page.waitForRequest((r) => new URL(r.url()).pathname === tile);
+  expect(await look(SHOWN_SIZES[0]), `${SHOWN_SIZES[0].join('×')} shows past the box`).toBe(true);
+  await downloaded;
+  for (const size of SHOWN_SIZES.slice(1)) expect(await look(size), `${size.join('×')} shows past the box`).toBe(true);
+});
 
 test.describe('in a window taller than the box', () => {
   test.use({ viewport: { width: 820, height: 1950 } });
