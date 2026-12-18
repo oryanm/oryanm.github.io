@@ -21,6 +21,9 @@ for (const name of ['open', 'meadow', 'byFire'] as const) {
 }
 
 const NAVIGATION_GRACE_MS = 900;
+// How far above the man's foot a pointer presses him: at his boots, the default for any drag, or by the head.
+export const BY_THE_FEET = 4;
+export const BY_THE_HEAD = 45;
 
 export const ground = (at: UV): Placement => ({ kind: 'ground', at });
 export const docked = (feature: FeatureId): Placement => ({ kind: 'docked', feature });
@@ -43,16 +46,19 @@ export async function above(page: Page, id: ObjectId, lift: number) {
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
+// The object a pointer at `p` lands on.
+export const objectAt = (page: Page, p: { x: number; y: number }) =>
+  page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, p);
+
 export const imgOf = (page: Page, id: ObjectId) => page.locator(`.object[data-object="${id}"] .spr`).evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
 export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = 4 } = {}) {
+export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
-  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, grab);
-  expect(hit, `pointer lands on ${id}'s hit area`).toBe(id);
+  expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
   const end = { x: target.x, y: target.y - lift * target.k };
   await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();

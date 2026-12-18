@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { scene } from '../src/garden';
-import { above, docked, drag, footOf, ground, hammockOrder, imgOf, manImg, near, spots, withHost, zIndex } from './garden.ts';
+import { above, docked, drag, footOf, ground, hammockOrder, imgOf, manImg, near, objectAt, spots, withHost, zIndex } from './garden.ts';
 import { gardenUrl, open, seed, settled, stopClock, stored } from './page.ts';
 
 const day = { time: 'day', weather: 'clear' };
@@ -115,8 +115,7 @@ test('the man dropped on the door looks out of it, goes where it goes, and shuts
   expect(await look(), 'he still looks out of the open door after a reload').toEqual(ajar);
 
   const opening = await above(page, 'links', 40);
-  const under = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, opening);
-  expect(under, 'a click in the open doorway is on the door, not on him').toBe('links');
+  expect(await objectAt(page, opening), 'a click in the open doorway is on the door, not on him').toBe('links');
 
   await drag(page, 'links', spots.meadow, {
     lift: 30,

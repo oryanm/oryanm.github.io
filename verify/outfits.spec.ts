@@ -1,22 +1,29 @@
 import { expect, test, type Request, type Route } from '@playwright/test';
 import type { Placement } from '../src/garden';
-import { docked, ground, manImg, spots } from './garden.ts';
+import { above, BY_THE_FEET, BY_THE_HEAD, docked, drawOrder, ground, manImg, objectAt, spots } from './garden.ts';
 import { gardenUrl, seed, stopClock, store } from './page.ts';
 
 const ARRIVES_WITHIN_MS = 5000;
 const REDRESSED_WITHIN_MS = 500;
 
-// src/renderers/pixel/markup.test.ts holds which picture he shows in each pose and weather. These hold that the page shows it.
-const poses: [string, string, Placement | null, string][] = [
-  ['standing', 'day', ground(spots.open), 'man-idleSweater.'],
-  ['on the left bench', 'day', docked('benchLeft'), 'man-sitSweater.'],
-  ['on the right bench', 'day', docked('benchRight'), 'man-sitSweater.'],
-  ['in the tent', 'night', null, 'man-sleep.'],
+// src/renderers/pixel/markup.test.ts holds which picture he shows in each pose and weather. These hold that the page shows
+// it, that a pointer lands on him in it, since his hit area is cut to the picture, and that on a bench it draws over
+// every slice it covers.
+const poses: [string, string, Placement | null, string, number | null][] = [
+  ['standing', 'day', ground(spots.open), 'man-idleSweater.', BY_THE_FEET],
+  ['on the left bench', 'day', docked('benchLeft'), 'man-sitSweater.', BY_THE_HEAD],
+  ['on the right bench', 'day', docked('benchRight'), 'man-sitSweater.', BY_THE_HEAD],
+  ['in the tent', 'night', null, 'man-sleep.', null],
 ];
-for (const [where, time, placement, want] of poses) {
+for (const [where, time, placement, want, press] of poses) {
   test(`in rain the man ${where} shows ${want}`, async ({ page }) => {
     await seed(page, { time, weather: 'rain' }, { about: placement });
     expect(await manImg(page), `in rain the man ${where} shows ${want}`).toContain(want);
+    if (press !== null) expect(await objectAt(page, await above(page, 'about', press)), `a pointer ${press} px above his foot lands on him in ${want}`).toBe('about');
+    if (placement?.kind === 'docked') {
+      const order = await drawOrder(page, placement.feature);
+      expect(order.covered.length > 0 && order.covered.every((s) => s.z < order.man), `in ${want} he draws over every slice of the ${placement.feature} he covers (${JSON.stringify(order)})`).toBe(true);
+    }
   });
 }
 
