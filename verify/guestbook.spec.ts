@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { site } from '../src/site.config.ts';
 import { answerEntries, CORS, type Entry } from './book.ts';
-import { above, drag, spots } from './garden.ts';
+import { above, drag, NAVIGATION_GRACE_MS, objectAt, spots } from './garden.ts';
 import { gardenUrl, open, stopClock } from './page.ts';
 
 const DAY = { time: 'day', weather: 'clear' };
@@ -20,6 +20,7 @@ const many = (n: number): Entry[] =>
 const dialog = (page: Page) => page.getByRole('dialog', { name: 'Guest book' });
 const mailbox = (page: Page) => page.locator('.object[data-object="guestbook"]');
 const signButton = (page: Page) => page.getByRole('button', { name: 'Sign the book' });
+const closeMark = (page: Page) => page.getByRole('link', { name: 'Close the guest book' });
 const fill = async (page: Page) => {
   await page.getByLabel('Name').fill('Ada');
   await page.getByLabel('Message').fill('Lovely camp.');
@@ -88,7 +89,8 @@ test('a short press on the mailbox opens the book over the dimmed garden at /gue
 
 for (const [how, shut] of [
   ['Esc', (page: Page) => page.keyboard.press('Escape')],
-  ['the close mark', (page: Page) => page.getByRole('link', { name: 'Close the guest book' }).click()],
+  ['the close mark', (page: Page) => closeMark(page).click()],
+  ['Enter on the close mark', (page: Page) => closeMark(page).press('Enter')],
   ['a click on the garden beside the book', async (page: Page) => page.mouse.click(await besideBook(page), 400)],
 ] as const) {
   test(`${how} shuts the book and takes the address back to /`, async ({ page }) => {
@@ -125,6 +127,28 @@ for (const [where, to] of [
   });
 }
 
+test.describe('in a window the garden scrolls in', () => {
+  test.use({ viewport: { width: 800, height: 1000 } });
+  test('a double click on the mailbox under the close mark opens the book and leaves it open', async ({ page }) => {
+    await answerEntries(page, [ada]);
+    await page.goto(book());
+    const box = (await closeMark(page).boundingBox())!;
+    const mark = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await open(page, DAY);
+    await drag(page, 'guestbook', spots.byBackWall);
+    const p = await above(page, 'guestbook', 30);
+    await page.locator('.pan').evaluate((pan, by) => pan.scrollBy(by.x, by.y), { x: p.x - mark.x, y: p.y - mark.y });
+    expect(await objectAt(page, mark), 'the mailbox is under where the close mark shows').toBe('guestbook');
+    await page.mouse.dblclick(mark.x, mark.y);
+    await expect(page).toHaveURL(book());
+    await expect(dialog(page)).toBeVisible();
+    expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('[data-close]') !== null, mark), 'the second click landed on the close mark').toBe(true);
+    await page.goBack();
+    await expect(dialog(page)).toBeHidden();
+    await expect(page).toHaveURL(home());
+  });
+});
+
 test("the book opens before its code arrives, and Back then shuts it and gives the garden back its title", async ({ page }) => {
   await answerEntries(page, [ada]);
   let release = () => {};
@@ -147,10 +171,58 @@ test("the book opens before its code arrives, and Back then shuts it and gives t
 
 test("when the book's code fails to load, the mailbox still opens the book, as the page the server draws", async ({ page }) => {
   await answerEntries(page, [ada]);
-  await page.route(BOOK_CODE, (route) => route.abort(), { times: 1 });
+  await open(page, DAY);
+  let reloaded = false;
+  page.on('request', (r) => (reloaded ||= r.isNavigationRequest()));
+  await page.route(BOOK_CODE, (route) => (reloaded ? route.continue() : route.abort()));
+  await page.evaluate(() => ((window as unknown as { same: boolean }).same = true));
+  await pressMailbox(page);
+  // The page loads afresh. Unlike a polled evaluate, waitForFunction lives through the navigation.
+  await page.waitForFunction(() => !('same' in window));
+  await expect(page).toHaveURL(book());
+  await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
+  await expect(signButton(page)).toBeVisible();
+});
+
+test("when the book's code fails to load after the form is begun, the book stays open with the words in it", async ({ page }) => {
+  await answerEntries(page, [ada]);
+  let fail = () => {};
+  const failing = new Promise<void>((resolve) => (fail = resolve));
+  await page.route(BOOK_CODE, async (route) => {
+    await failing;
+    await route.abort();
+  });
   await open(page, DAY);
   await pressMailbox(page);
+  await fill(page);
+  const reloaded = page.waitForRequest((r) => r.isNavigationRequest(), { timeout: NAVIGATION_GRACE_MS }).then(() => true, () => false);
+  fail();
+  expect(await reloaded, 'the page does not load afresh').toBe(false);
   await expect(page).toHaveURL(book());
+  await expect(page.getByLabel('Message')).toHaveValue('Lovely camp.');
+  await expect(signButton(page)).toBeVisible();
+});
+
+test('a read that fails after a later one has answered leaves the entries and the form', async ({ page }) => {
+  let fail = () => {};
+  const failing = new Promise<void>((resolve) => (fail = resolve));
+  let reads = 0;
+  await page.route(`${site.guestbook}/entries`, async (route) => {
+    if (++reads > 1) return route.fulfill({ json: { entries: [ada] }, headers: CORS });
+    await failing;
+    await route.abort();
+  });
+  await open(page, DAY);
+  await pressMailbox(page);
+  await expect.poll(() => reads).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(home());
+  await pressMailbox(page);
+  await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
+  const failed = page.waitForEvent('requestfailed');
+  fail();
+  await failed;
+  await expect(page.getByText(CLOSED)).toBeHidden();
   await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
   await expect(signButton(page)).toBeVisible();
 });
@@ -232,7 +304,7 @@ test('/guestbook/ loads with the book open, each entry as the text it was signed
   await expect(rows.locator('b')).toHaveCount(0);
   expect(await focusInBook(page)).toBe(true);
 
-  await page.getByRole('link', { name: 'Close the guest book' }).click();
+  await closeMark(page).click();
   await expect(dialog(page)).toBeHidden();
   await expect(page).toHaveURL(home());
   await expect(page).toHaveTitle('The camp in the clearing');
@@ -333,7 +405,7 @@ test.describe('with JS off', () => {
     await page.goto(book());
     await expect(dialog(page)).toBeVisible();
     await expect(page.getByText('Reading the book takes JavaScript. You can still sign it.')).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Close the guest book' })).toHaveAttribute('href', '/');
+    await expect(closeMark(page)).toHaveAttribute('href', '/');
     await gardenShowsDimmed(page, width, bare);
     for (let i = 0; i < 12; i++) {
       await page.keyboard.press('Tab');

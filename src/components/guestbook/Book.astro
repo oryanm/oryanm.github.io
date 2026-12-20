@@ -59,8 +59,11 @@ const { open = false, homeTitle } = Astro.props;
 </dialog>
 
 <script>
+  import { untouched } from './draft';
+
   const PATH = '/guestbook/';
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-book]')!;
+  const form = dialog.querySelector('form')!;
   const stage = document.querySelector('.stage');
   let code: Promise<typeof import('./book')> | undefined;
   const load = () =>
@@ -83,8 +86,9 @@ const { open = false, homeTitle } = Astro.props;
     const book = await load().catch(() => null);
     if (location.pathname !== PATH || !dialog.open) return;
     // Loading /guestbook/ fetches the book's code afresh. A page that was loaded at /guestbook/ has already tried.
+    // A draft stays, since the form posts to the worker without the code.
     if (!book) {
-      if (pushedGuestbookEntry) location.assign(`${PATH}${location.search}`);
+      if (pushedGuestbookEntry && untouched(form)) location.assign(`${PATH}${location.search}`);
       return;
     }
     book.opened(dialog);
@@ -123,13 +127,14 @@ const { open = false, homeTitle } = Astro.props;
     void show();
   });
 
-  dialog.querySelector('[data-close]')!.addEventListener('click', (e) => {
+  // The second click of a double click on the mailbox lands on or beside the book it just opened, so only a single click shuts it.
+  // Enter on the close mark clicks it with a detail of 0.
+  dialog.querySelector<HTMLElement>('[data-close]')!.addEventListener('click', (e) => {
     e.preventDefault();
-    dialog.close();
+    if (e.detail < 2) dialog.close();
   });
   let downOutside = false;
   dialog.addEventListener('pointerdown', (e) => (downOutside = e.target === dialog));
-  // The second click of a double click on the mailbox lands beside the book it just opened, so only a single click shuts it.
   dialog.addEventListener('click', (e) => {
     if (e.target === dialog && downOutside && e.detail < 2) dialog.close();
   });

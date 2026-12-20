@@ -1,3 +1,5 @@
+import { untouched } from './draft';
+
 type Entry = { id: number; name: string; message: string; signedAt: string };
 type Field = 'name' | 'message';
 const FETCH_TIMEOUT_MS = 10_000;
@@ -75,23 +77,29 @@ function bind(dialog: HTMLElement) {
   next.addEventListener('click', () => turn(1));
   new ResizeObserver(() => turnTo(page)).observe(list);
 
+  async function read() {
+    const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!res.ok) throw new Error(`the guest book answered ${res.status}`);
+    return entriesOf(await res.json()).map(item);
+  }
+
+  let reads = 0;
   let closedByFailedRead = false;
   async function load() {
-    try {
-      const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
-      if (!res.ok) throw new Error(`the guest book answered ${res.status}`);
-      const entries = entriesOf(await res.json());
-      list.replaceChildren(...entries.map(item));
-      if (entries.length) status.hidden = true;
+    const run = ++reads;
+    const items = await read().catch(() => null);
+    if (run !== reads) return;
+    if (items) {
+      list.replaceChildren(...items);
+      if (items.length) status.hidden = true;
       else say('No one has signed yet. The first line is yours.');
       if (closedByFailedRead) {
         form.hidden = false;
         closedByFailedRead = false;
       }
-    } catch {
+    } else {
       say('The guest book is closed for now. Come back in a while.');
-      const untouched = [...new FormData(form).values()].every((v) => v === '');
-      if (untouched && !form.hidden) {
+      if (untouched(form) && !form.hidden) {
         form.hidden = true;
         closedByFailedRead = true;
       }
