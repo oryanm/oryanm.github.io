@@ -23,7 +23,7 @@ pnpm dlx wrangler secret put SALT            # any long random string; changing 
 pnpm dlx wrangler deploy
 ```
 
-`wrangler deploy` prints the worker's address. If it is not `https://guestbook.oryanm.workers.dev`, put it in `guestbook` in `src/site.config.ts` and push the site.
+`wrangler deploy` prints the worker's address, `https://guestbook.oryan-mat.workers.dev`. If it ever changes, put the new one in `guestbook` in `src/site.config.ts` and push the site.
 
 ## Moderate
 

@@ -6,4 +6,4 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "guestbook"
 # The id that `wrangler d1 create guestbook` prints.
-database_id = "REPLACE_WITH_THE_DATABASE_ID"
+database_id = "f0363803-9401-483b-9fd7-b85ec465af83"
