@@ -22,8 +22,8 @@ const MAX = { name: 40, message: 500, site: 200 } as const;
 const SIGNS_PER_HOUR = 3;
 const HOUR_MS = 3_600_000;
 const SHOWN = 100;
-// The page hides this field from people, so whatever fills it in is a bot.
-const HONEYPOT = 'email';
+// The page hides this field from people, so whatever fills it in is a bot. It is not called email or the like, which autofill may fill.
+const HONEYPOT = 'topic';
 const STATUS = { signed: 201, invalid: 400, busy: 429 } as const satisfies Record<Outcome['kind'], number>;
 
 export async function handle(request: Request, env: Env, now = new Date()): Promise<Response> {
@@ -81,9 +81,10 @@ function parse(form: FormData): { signature: Signature } | { errors: Partial<Rec
   return Object.keys(errors).length ? { errors } : { signature: { name, message, site } };
 }
 
+// A form sends each line break as \r\n, which the page's maxlength counts as one character, and so does this.
 const field = (form: FormData, key: string) => {
   const value = form.get(key);
-  return typeof value === 'string' ? value.trim() : '';
+  return typeof value === 'string' ? value.replace(/\r\n?/g, '\n').trim() : '';
 };
 
 // An http or https address, with https taken when none is typed.

@@ -92,8 +92,14 @@ describe('the guest book', () => {
     expect(rows()[0]).toMatchObject({ name: '🌲'.repeat(40), site: 'https://ada.example/', approved: 0 });
   });
 
+  it('counts a line break as one character, as the page does, and stores it as one', async () => {
+    const lines = Array(167).fill('ab').join('\r\n');
+    expect((await sign({ name: 'Ada', message: lines })).status).toBe(201);
+    expect(rows()[0]!.message).toBe(Array(167).fill('ab').join('\n'));
+  });
+
   it('answers a filled honeypot as if it signed, and stores nothing', async () => {
-    const res = await sign({ name: 'Bot', message: 'buy now', email: 'bot@spam.example' });
+    const res = await sign({ name: 'Bot', message: 'buy now', topic: 'cheap pills' });
     expect(res.status).toBe(201);
     expect(rows()).toEqual([]);
   });

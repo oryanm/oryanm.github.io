@@ -72,6 +72,7 @@ test('a field the worker turns away says why beside it', async ({ page }) => {
   await fill(page);
   await page.getByLabel('Your site').fill('not a site');
   await page.getByRole('button', { name: 'Sign the book' }).click();
+  await expect(page.getByText('A site is a web address, such as example.com.')).toBeVisible();
   await expect(page.getByLabel('Your site')).toHaveAccessibleDescription('A site is a web address, such as example.com.');
   await expect(page.getByLabel('Your site')).toBeFocused();
 });

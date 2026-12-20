@@ -7,7 +7,7 @@ The API behind `/guestbook/`: a Cloudflare Worker, `worker.ts`, over a D1 databa
 | `GET /entries` | `{ entries: [{ id, name, message, site, signedAt }] }`, the approved entries, newest first, at most 100 |
 | `POST /sign` | Takes the form fields `name` (1 to 40 characters), `message` (1 to 500) and `site` (optional, an http or https address). With `Accept: application/json` it answers 201, 400 with an error for each bad field, or 429. Otherwise it answers 303 back to the page, to `#signed`, `#invalid` or `#busy`. |
 
-One visitor can sign three times an hour. The worker tells visitors apart by the SHA-256 of the `SALT` secret and their IP, and keeps no IP. A form whose hidden `email` field is filled gets the answer a signature gets and stores nothing. Only `https://oryanm.github.io` and the dev server, `http://localhost:4321`, can read the answers.
+One visitor can sign three times an hour. The worker tells visitors apart by the SHA-256 of the `SALT` secret and their IP, and keeps no IP. A form whose hidden `topic` field is filled gets the answer a signature gets and stores nothing. Only `https://oryanm.github.io` and the dev server, `http://localhost:4321`, can read the answers.
 
 `pnpm test` at the repo root runs `worker.test.ts`, which runs the worker against `schema.sql` in Node's own SQLite.
 

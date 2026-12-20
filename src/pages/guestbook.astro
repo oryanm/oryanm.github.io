@@ -33,8 +33,8 @@ import { site } from '../site.config';
           <input id="site" name="site" inputmode="url" maxlength="200" placeholder="example.com" aria-describedby="site-error" />
           <small id="site-error" class="error" hidden></small>
           <div class="trap" aria-hidden="true">
-            <label for="email">Leave this empty</label>
-            <input id="email" name="email" tabindex="-1" autocomplete="off" />
+            <label for="topic">Leave this empty</label>
+            <input id="topic" name="topic" tabindex="-1" autocomplete="off" />
           </div>
           <button>Sign the book</button>
         </fieldset>
@@ -88,8 +88,12 @@ import { site } from '../site.config';
     return entries as Entry[];
   }
   function webAddress(site: string | null): URL | null {
-    const url = URL.parse(site ?? '');
-    return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url : null;
+    try {
+      const url = new URL(site ?? '');
+      return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
+    } catch {
+      return null;
+    }
   }
 
   function item(entry: Entry): Node {
