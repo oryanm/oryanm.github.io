@@ -29,11 +29,14 @@ pnpm dlx wrangler deploy
 
 A table made by the first `schema.sql` can give a new entry the id of a deleted one, and has no indexes. `migrate-1.sql` rebuilds it as `schema.sql` makes it now and keeps every entry. Run it once. A second run would let the next entry take the id of the newest deleted one again.
 
+Then deploy the worker, which counts a visitor's signatures and inserts a new one in one statement. That count reads the `entries_by_signer` index the migration makes, so migrate first.
+
 ```sh
 pnpm dlx wrangler d1 execute guestbook --remote --file migrate-1.sql
+pnpm dlx wrangler deploy
 ```
 
-`worker.test.ts` runs it over a table made by the first `schema.sql`.
+`worker.test.ts` runs `migrate-1.sql` over a table made by the first `schema.sql`.
 
 ## Moderate
 
