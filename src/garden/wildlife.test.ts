@@ -17,11 +17,12 @@ const LEAVES = WALK_IN + SIT + STAY + GET_UP + WALK_OUT;
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
 
-const [fox, deer] = wildlife as [Species, Species];
-// The clip timings of each species' art, as art/pixel/fox.mjs and art/pixel/deer.mjs give them.
+const [fox, deer, bunny] = wildlife as [Species, Species, Species];
+// The clip timings of each species' art, as art/pixel/fox.mjs, art/pixel/deer.mjs and art/pixel/bunny.mjs give them.
 const artClips = {
   fox: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, sit: { frames: 14, frameMs: 70 } },
   deer: { idle: { frames: 58, frameMs: 100 }, walk: { frames: 20, frameMs: 60 }, lower: { frames: 19, frameMs: 60 } },
+  bunny: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 12, frameMs: 50 } },
 };
 
 describe('a visit', () => {
@@ -76,13 +77,25 @@ describe('a visit', () => {
     expect(poseAt(still, 5000)).toBeUndefined();
   });
 
+  it('with no settle clip, lands from its walk straight into its rest and leaves from it straight into a walk', () => {
+    const hopper = planVisit({ ...badger, settle: undefined }, sett, clips, { stayMs: STAY, still: false });
+    const played: string[] = [];
+    for (let t = 0; t < hopper.durationMs; t += 50) {
+      const { clip, frame } = poseAt(hopper, t)!;
+      if (played.at(-1) !== `${clip} ${frame}`) played.push(`${clip} ${frame}`);
+    }
+    const walk = ['walk 0', 'walk 1', 'walk 2', 'walk 3'];
+    expect(played).toEqual([...walk, ...walk, 'idle 0', 'idle 1', 'idle 0', 'idle 1', ...walk]);
+    expect(poseAt(hopper, WALK_IN)!.at).toEqual({ u: 4, v: 5 });
+  });
+
   it('refuses a walk with no stride, and a clip the art does not have', () => {
     expect(() => planVisit({ ...badger, stride: undefined }, sett, clips, { stayMs: STAY, still: false })).toThrow(/badger.*stride/);
     expect(() => planVisit({ ...badger, settle: 'curl' }, sett, clips, { stayMs: STAY, still: false })).toThrow(/badger.*curl/);
   });
 });
 
-describe.each([fox, deer])('a path through the forest for the $id', (animal) => {
+describe.each([fox, deer, bunny])('a path through the forest for the $id', (animal) => {
   const animalClips = artClips[animal.id as keyof typeof artClips];
   // A made-up wood: a thing half a tile wide every 1.7 tiles over the whole world box.
   const wood: Footprint[] = [];
@@ -170,9 +183,9 @@ describe('nextVisit', () => {
     }
   });
 
-  it('brings a fox on a low roll and a deer on a high one', () => {
+  it('brings a fox on a low roll, a deer on a middle one and a bunny on a high one', () => {
     const species = rolls.map((roll) => nextVisit(() => roll, true).species.id);
-    expect(species).toEqual(['fox', 'fox', 'deer', 'deer', 'deer']);
+    expect(species).toEqual(['fox', 'fox', 'deer', 'bunny', 'bunny']);
   });
 
   it('gives a visit a seed of its own', () => {
@@ -190,6 +203,7 @@ describe('parseVisit', () => {
     expect(parseVisit('?visit=fox', half)).toEqual({ species: fox, seed: 50_000 });
     expect(parseVisit('?visit=deer:7', half)).toEqual({ species: deer, seed: 7 });
     expect(parseVisit('?visit=deer', half)).toEqual({ species: deer, seed: 50_000 });
+    expect(parseVisit('?visit=bunny:7', half)).toEqual({ species: bunny, seed: 7 });
   });
 
   it.each(['', '?visit=', '?visit=heron', '?visit=heron:7', '?visit=fox:', '?visit=fox:left-gap', '?visit=fox:-1', '?visit=fox:1.5', '?visit=:7', '?visit=fox:7:x'])('takes %j as no visit', (search) => {

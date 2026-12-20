@@ -51,6 +51,7 @@ export type Species = Readonly<{
 export const wildlife: readonly Species[] = [
   { id: 'fox', label: 'fox', sprite: 'fox', stride: 0.625, settle: 'sit', stayMs: TIMING.stay },
   { id: 'deer', label: 'deer', sprite: 'deer', stride: 0.875, settle: 'lower', stayMs: TIMING.stay },
+  { id: 'bunny', label: 'bunny', sprite: 'bunny', stride: 0.75, stayMs: TIMING.stay },
 ];
 
 // A round patch of ground that something stands on, so an animal may not.

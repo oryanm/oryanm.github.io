@@ -38,7 +38,7 @@ Builds the site and screenshots one page of it in a state you name.
   --path <path>                           page to shoot, default /
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
-  --visit <species[:seed]>                an animal to bring in, such as fox:7 or deer:7, whose path is always the same;
+  --visit <species[:seed]>                an animal to bring in, such as fox:7, deer:7 or bunny:41, whose path is always the same;
                                           alone it takes a fresh path, and its seed is printed
   --at <seconds>                          how far into its visit to shoot, default the middle of its rest
   --mark                                  draw the dashed box that &mark draws round the animal
