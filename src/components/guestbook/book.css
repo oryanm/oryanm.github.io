@@ -162,6 +162,7 @@
   font-weight: 800;
   color: var(--ink);
   overflow-wrap: anywhere;
+  unicode-bidi: isolate;
 }
 
 .guestbook .name::before {

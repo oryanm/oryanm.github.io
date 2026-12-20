@@ -4,11 +4,13 @@ const FETCH_TIMEOUT_MS = 10_000;
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-let book: { turnTo: (page: number) => void } | undefined;
+let book: ReturnType<typeof bind> | undefined;
 
+// The worker lets a browser keep the entries for a minute, so reading them on each open costs little.
 export function opened(dialog: HTMLElement) {
   book ??= bind(dialog);
   book.turnTo(0);
+  void book.load();
 }
 
 function entriesOf(body: unknown): Entry[] {
@@ -73,6 +75,7 @@ function bind(dialog: HTMLElement) {
   next.addEventListener('click', () => turn(1));
   new ResizeObserver(() => turnTo(page)).observe(list);
 
+  let closedByFailedRead = false;
   async function load() {
     try {
       const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
@@ -81,10 +84,17 @@ function bind(dialog: HTMLElement) {
       list.replaceChildren(...entries.map(item));
       if (entries.length) status.hidden = true;
       else say('No one has signed yet. The first line is yours.');
+      if (closedByFailedRead) {
+        form.hidden = false;
+        closedByFailedRead = false;
+      }
     } catch {
       say('The guest book is closed for now. Come back in a while.');
       const untouched = [...new FormData(form).values()].every((v) => v === '');
-      if (untouched) form.hidden = true;
+      if (untouched) {
+        form.hidden = true;
+        closedByFailedRead = true;
+      }
     }
     list.removeAttribute('aria-busy');
     turnTo(0);
@@ -97,7 +107,7 @@ function bind(dialog: HTMLElement) {
     form.querySelectorAll('[aria-invalid]').forEach((f) => f.removeAttribute('aria-invalid'));
     button.disabled = true;
     try {
-      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (res.status === 201) {
         form.reset();
         form.hidden = true;
@@ -113,13 +123,12 @@ function bind(dialog: HTMLElement) {
         form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
       } else if (res.status === 429) showNote('busy');
       else throw new Error(`the guest book answered ${res.status}`);
-    } catch {
-      showNote('unsent');
+    } catch (error) {
+      showNote(error instanceof DOMException && error.name === 'TimeoutError' ? 'late' : 'unsent');
     } finally {
       button.disabled = false;
     }
   });
 
-  void load();
-  return { turnTo };
+  return { turnTo, load };
 }

@@ -39,6 +39,7 @@ const { open = false, homeTitle } = Astro.props;
       <p id="invalid" class="note" hidden>The book needs a name of up to 40 characters and a message of up to 500.</p>
       <p id="busy" class="note" hidden>That's a lot of signing for one hour. Come back in a while.</p>
       <p id="unsent" class="note" hidden>The guest book didn't answer. Your words are still here, so try again in a while.</p>
+      <p id="late" class="note" hidden>The guest book took too long to answer, so your entry may not have arrived. Your words are still here.</p>
 
       <form method="post" action={`${site.guestbook}/sign`}>
         <label for="book-name">Name</label>
@@ -62,7 +63,11 @@ const { open = false, homeTitle } = Astro.props;
   const dialog = document.querySelector<HTMLDialogElement>('dialog[data-book]')!;
   const stage = document.querySelector('.stage');
   let code: Promise<typeof import('./book')> | undefined;
-  const load = () => (code ??= import('./book'));
+  const load = () =>
+    (code ??= import('./book').catch((error) => {
+      code = undefined;
+      throw error;
+    }));
   let pushedGuestbookEntry = false;
   let opener: HTMLElement | null = null;
 
@@ -72,10 +77,16 @@ const { open = false, homeTitle } = Astro.props;
   };
 
   async function show() {
-    document.title = dialog.dataset.title!;
-    const book = await load();
     if (location.pathname !== PATH) return;
+    document.title = dialog.dataset.title!;
     if (!dialog.open) dialog.showModal();
+    const book = await load().catch(() => null);
+    if (location.pathname !== PATH || !dialog.open) return;
+    // Loading /guestbook/ fetches the book's code afresh. A page that was loaded at /guestbook/ has already tried.
+    if (!book) {
+      if (pushedGuestbookEntry) location.assign(`${PATH}${location.search}`);
+      return;
+    }
     book.opened(dialog);
   }
 
@@ -98,13 +109,14 @@ const { open = false, homeTitle } = Astro.props;
   });
 
   document.addEventListener('pointerdown', (e) => {
-    if (bookLink(e)) void load();
+    if (bookLink(e)) load().catch(() => {});
   });
   document.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = bookLink(e);
     if (!a) return;
     e.preventDefault();
+    if (location.pathname === PATH) return;
     opener = a;
     pushedGuestbookEntry = true;
     history.pushState(null, '', `${PATH}${location.search}`);

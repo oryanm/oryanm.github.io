@@ -2,12 +2,15 @@ import { expect, test, type Page } from '@playwright/test';
 import { site } from '../src/site.config.ts';
 import { answerEntries, CORS, type Entry } from './book.ts';
 import { above, drag, spots } from './garden.ts';
-import { gardenUrl, open } from './page.ts';
+import { gardenUrl, open, stopClock } from './page.ts';
 
 const DAY = { time: 'day', weather: 'clear' };
 const home = () => gardenUrl(DAY);
 const book = () => gardenUrl(DAY, undefined, '/guestbook/');
 const THANKS = "Thanks for signing! Your entry shows here once it's approved.";
+const CLOSED = 'The guest book is closed for now. Come back in a while.';
+// The chunk that src/components/guestbook/book.ts builds to.
+const BOOK_CODE = /\/_astro\/book\.[\w-]+\.js$/;
 
 const ada: Entry = { id: 2, name: 'Ada', message: 'Lovely camp.\nThe frog says hi.', signedAt: '2026-12-18T10:00:00.000Z' };
 const mallory: Entry = { id: 1, name: 'Mallory', message: 'I tried <b>x</b> here', signedAt: '2026-12-01T10:00:00.000Z' };
@@ -100,6 +103,88 @@ for (const [how, shut] of [
     expect(page.url(), 'one Back then leaves the garden: shutting the book took its own step in the history back').not.toBe(home());
   });
 }
+
+test('a double click on the mailbox opens the book once, and one Back shuts it', async ({ page }) => {
+  await answerEntries(page, [ada]);
+  await open(page, DAY);
+  const p = await above(page, 'guestbook', 30);
+  await page.mouse.dblclick(p.x, p.y);
+  await expect(dialog(page)).toBeVisible();
+  await expect(page).toHaveURL(book());
+  await page.goBack();
+  await expect(dialog(page)).toBeHidden();
+  await expect(page).toHaveURL(home());
+});
+
+test("the book opens before its code arrives, and Back then shuts it and gives the garden back its title", async ({ page }) => {
+  await answerEntries(page, [ada]);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(BOOK_CODE, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await open(page, DAY);
+  await pressMailbox(page);
+  await expect(dialog(page)).toBeVisible();
+  await page.goBack();
+  const arrived = page.waitForResponse(BOOK_CODE);
+  release();
+  await arrived;
+  await expect(page).toHaveURL(home());
+  await expect(dialog(page)).toBeHidden();
+  await expect(page).toHaveTitle('The camp in the clearing');
+});
+
+test("when the book's code fails to load, the mailbox still opens the book, as the page the server draws", async ({ page }) => {
+  await answerEntries(page, [ada]);
+  await page.route(BOOK_CODE, (route) => route.abort(), { times: 1 });
+  await open(page, DAY);
+  await pressMailbox(page);
+  await expect(page).toHaveURL(book());
+  await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
+  await expect(signButton(page)).toBeVisible();
+});
+
+test('each opening reads the entries afresh, and brings back a form that a failed read put away', async ({ page }) => {
+  await page.route(`${site.guestbook}/entries`, (route) => route.abort());
+  await open(page, DAY);
+  const reopen = async () => {
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(home());
+    await pressMailbox(page);
+  };
+  await pressMailbox(page);
+  await expect(page.getByText(CLOSED)).toBeVisible();
+  await expect(signButton(page)).toBeHidden();
+
+  await answerEntries(page, [ada]);
+  await reopen();
+  await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
+  await expect(page.getByText(CLOSED)).toBeHidden();
+  await expect(signButton(page), 'the form is back').toBeVisible();
+
+  await answerEntries(page, [{ ...ada, id: 3, name: 'Grace', message: 'Left a log on the fire.' }, ada]);
+  await reopen();
+  await expect(dialog(page).locator('.entries li'), 'an entry approved since the last opening shows').toHaveText([/Left a log/, /Lovely camp\./]);
+});
+
+test('a signature the worker never answers frees the button, keeps the words, and says it may not have arrived', async ({ page }) => {
+  await stopClock(page);
+  await answerEntries(page, [ada]);
+  let reached = () => {};
+  const sent = new Promise<void>((resolve) => (reached = resolve));
+  await page.route(`${site.guestbook}/sign`, () => reached());
+  await page.goto(book());
+  await fill(page);
+  await signButton(page).click();
+  await sent;
+  await expect(signButton(page)).toBeDisabled();
+  await page.clock.fastForward(60_000);
+  await expect(page.getByText('The guest book took too long to answer, so your entry may not have arrived.')).toBeVisible();
+  await expect(signButton(page)).toBeEnabled();
+  await expect(page.getByLabel('Message')).toHaveValue('Lovely camp.');
+});
 
 test('resting the pointer on the mailbox prerenders no second garden, as it does the man\'s page', async ({ page, context }) => {
   const prerendered: string[] = [];
