@@ -141,7 +141,7 @@ Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whol
 
 ## Visiting animals
 
-An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox and the buck are equally likely to visit. The fox sits down to rest and the buck lowers its head to graze. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
+An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox, the buck and the bunny are equally likely to visit. The fox sits down to rest and the buck lowers its head to graze. The bunny hops, and lands from its last hop already seated, so it has no clip between the two. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
 
 Press `v` on the garden to bring a visitor now, on a fresh path, in place of any that is there. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. Each visit has a seed, a whole number that stands for its path. The page writes it on the animal's element as `data-visitor-seed`, so you can bring a path you saw again. `pnpm shot --visit deer:7 --at 15` shoots the garden 15 seconds into the deer's visit of seed 7, and `--mark` adds the dashed box that `&mark` draws. The species and seed together determine the path.
 
@@ -155,8 +155,8 @@ A walk is a whole number of loops of the walk clip, so the place where an animal
 
 To add a species, do the following:
 
-1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's and the deer's strips are built from 3D models, as `.claude/skills/blender-sprite/SKILL.md` tells, and carry their own shadows. The fox's model is in that skill's examples. The deer's is not in this repo. A sprite's foot need not be in the middle of its frame.
-2. If it has a clip that takes it from standing to resting, name that clip in `settle`. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
+1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's, the deer's and the bunny's strips are built from 3D models, as `.claude/skills/blender-sprite/SKILL.md` tells, and carry their own shadows. The fox's model is in that skill's examples. The deer's and the bunny's are not in this repo. A sprite's foot need not be in the middle of its frame.
+2. If it has a clip that takes it from standing to resting, name that clip in `settle`. An animal whose walk ends on the first frame of `idle`, as the bunny's hop does, needs none. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
 3. Add its row to `wildlife`, then shoot a few seeds on each side of the camp, at rest and on the way.
 
 ## Debug parameters
@@ -165,7 +165,7 @@ Add these to the garden URL, `/`, to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
-- `&visit=fox`, `&visit=deer`, or either with `:<seed>`, such as `&visit=deer:21`, brings that animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
+- `&visit=fox`, `&visit=deer`, `&visit=bunny`, or any of them with `:<seed>`, such as `&visit=deer:21`, brings that animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
 - `&mark` draws a dashed box round every visiting animal, labelled with its species and seed. Nothing hides the box, so it finds an animal that the trees hide. It marks the ones `v` brings and the ones that come by themselves too.
 
 `watchEnvironment` reads the time and the weather, and reports `source: 'debug'`.

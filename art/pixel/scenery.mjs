@@ -2,6 +2,7 @@ import { Img, P, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from
 import { amphora } from './amphora.mjs';
 import { basket } from './basket.mjs';
 import { bench } from './bench.mjs';
+import { bunny } from './bunny.mjs';
 import { bush } from './bush.mjs';
 import { bushLow } from './bush-low.mjs';
 import { bushSmall } from './bush-small.mjs';
@@ -260,4 +261,5 @@ export const extras = {
   basket,
   fox,
   deer,
+  bunny,
 };

@@ -1260,6 +1260,31 @@ export const extras = {
         "loop": false
       }
     }
+  },
+  "bunny": {
+    "frame": {
+      "w": 56,
+      "h": 60
+    },
+    "pivot": {
+      "x": 28,
+      "y": 46
+    },
+    "hull": "polygon(21px 6px, 21px 8px, 19px 8px, 19px 10px, 18px 10px, 18px 12px, 17px 12px, 17px 14px, 16px 14px, 16px 16px, 15px 16px, 15px 18px, 14px 18px, 14px 20px, 13px 20px, 13px 22px, 12px 22px, 12px 24px, 11px 24px, 11px 26px, 10px 26px, 10px 32px, 9px 32px, 9px 34px, 10px 34px, 10px 36px, 9px 36px, 9px 38px, 8px 38px, 8px 42px, 7px 42px, 7px 44px, 6px 44px, 6px 46px, 7px 46px, 7px 48px, 9px 48px, 9px 50px, 8px 50px, 8px 54px, 12px 54px, 12px 56px, 14px 56px, 14px 58px, 16px 58px, 16px 56px, 20px 56px, 20px 54px, 29px 54px, 29px 52px, 33px 52px, 33px 50px, 37px 50px, 37px 48px, 40px 48px, 40px 46px, 43px 46px, 43px 44px, 44px 44px, 44px 42px, 45px 42px, 45px 40px, 46px 40px, 46px 34px, 45px 34px, 45px 28px, 44px 28px, 44px 26px, 43px 26px, 43px 22px, 42px 22px, 42px 16px, 40px 16px, 40px 14px, 35px 14px, 35px 12px, 26px 12px, 26px 10px, 25px 10px, 25px 8px, 23px 8px, 23px 6px)",
+    "clips": {
+      "walk": {
+        "url": "/art/pixel/bunny-walk.webp?v=78160f36",
+        "frames": 12,
+        "frameMs": 50,
+        "loop": true
+      },
+      "idle": {
+        "url": "/art/pixel/bunny-idle.webp?v=958a0952",
+        "frames": 60,
+        "frameMs": 100,
+        "loop": true
+      }
+    }
   }
 } satisfies Record<string, SpriteArt>;
 

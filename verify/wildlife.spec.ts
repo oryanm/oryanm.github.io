@@ -13,6 +13,9 @@ const UNDER_THE_CANOPY = 36; // deep in the front wood, where the nearer trees h
 // The grazing deer draws about 2,200 pixels, its shadow included.
 const GRAZES_IN_THE_OPEN = 21; // right of the camp, among the trunks past the links door, facing +u: most of it shows
 const GRAZES_BEHIND_THE_WALL = 19; // left of the camp, behind the left wall: its back and antlers show over the roof
+// The seated bunny draws about 750 pixels, its shadow included.
+const SITS_FACING_V = 41; // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
+const SITS_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
 const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`fox:${IN_THE_OPEN}`]: 500,
   [`fox:${IN_THE_FRONT_WOOD}`]: 300,
@@ -20,6 +23,8 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   // of its antlers: cut at the frame's edge, it loses their tips and shows about 1,500.
   [`deer:${GRAZES_IN_THE_OPEN}`]: 1580,
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
+  [`bunny:${SITS_FACING_V}`]: 600,
+  [`bunny:${SITS_FACING_U}`]: 700,
 };
 const HIDDEN_BELOW = 20;
 const LOOKS = 5;
@@ -28,6 +33,7 @@ const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
 const fox = speciesOf('fox');
 const deer = speciesOf('deer');
+const bunny = speciesOf('bunny');
 
 // A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
 function known(seed: number, species = fox) {
@@ -45,7 +51,7 @@ function known(seed: number, species = fox) {
     spot: toScreen(restSpot(species, haunt)),
     midWalk,
     walking: toScreen(poseAt(visit, midWalk)!.at),
-    midSettle: mid(species.settle!),
+    midSettle: species.settle ? mid(species.settle) : undefined,
     midRest: mid('idle'),
     durationMs,
     fadeMs,
@@ -137,14 +143,16 @@ async function expectOnSpot(page: Page, spot: { x: number; y: number }, what = '
   expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on ${what} (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
 }
 
-const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass' } as const;
-const RESTS = { fox: 'is seated', deer: 'grazes' } as const;
+const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated' } as const;
+const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits' } as const;
 
 for (const [species, seed] of [
   [fox, IN_THE_OPEN],
   [fox, IN_THE_FRONT_WOOD],
   [deer, GRAZES_IN_THE_OPEN],
   [deer, GRAZES_BEHIND_THE_WALL],
+  [bunny, SITS_FACING_V],
+  [bunny, SITS_FACING_U],
 ] as const) {
   const { id, label } = species;
   const settles = SETTLES[id as keyof typeof SETTLES];
@@ -160,10 +168,14 @@ for (const [species, seed] of [
     await expectOnSpot(page, walking, 'its path');
     expect(apart(await footOf(page), spot), 'it starts well away from where it will rest').toBeGreaterThan(sprites[species.sprite]!.frame.w / 2);
 
-    await page.clock.runFor(midSettle - midWalk);
-    expect(await clipsShown(page), `the ${label} ${settles}`).toContain(species.settle);
+    // An animal with no settle clip, such as the bunny, lands from its walk in the pose its idle begins on.
+    const settledAt = midSettle ?? midWalk;
+    if (species.settle) {
+      await page.clock.runFor(settledAt - midWalk);
+      expect(await clipsShown(page), `the ${label} ${settles}`).toContain(species.settle);
+    }
 
-    await page.clock.runFor(midRest - midSettle);
+    await page.clock.runFor(midRest - settledAt);
     await expectOnSpot(page, spot);
     expect(await clipsShown(page), `the ${label} ${rests}`).toContain('idle');
     const least = SEEN_AT_LEAST[`${id}:${seed}`];
@@ -237,6 +249,7 @@ test.describe('under reduced motion', () => {
   for (const [species, seed] of [
     [fox, IN_THE_OPEN],
     [deer, GRAZES_IN_THE_OPEN],
+    [bunny, SITS_FACING_V],
   ] as const)
     test(`the ${species.label} is at its rest spot from the first frame it shows, and never moves`, async ({ page }) => {
       await stopClock(page);
