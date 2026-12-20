@@ -1,5 +1,5 @@
--- Rebuilds a table made by the first schema.sql into the one schema.sql makes now. D1 runs the file in one
--- transaction and refuses a BEGIN or COMMIT in it.
+-- Rebuilds a table made by the first schema.sql into the one schema.sql makes now. Wrangler says that a --remote
+-- --file run that fails leaves the database as it was, and D1's import guide says to leave BEGIN and COMMIT out.
 CREATE TABLE entries_new (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,
