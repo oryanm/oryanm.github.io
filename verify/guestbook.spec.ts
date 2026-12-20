@@ -219,7 +219,7 @@ test('a read that fails after a later one has answered leaves the entries and th
   await expect(page).toHaveURL(home());
   await pressMailbox(page);
   await expect(dialog(page).locator('.entries li')).toHaveText([/Lovely camp\./]);
-  const failed = page.waitForEvent('requestfailed');
+  const failed = page.waitForEvent('requestfailed', (r) => r.url() === `${site.guestbook}/entries`);
   fail();
   await failed;
   await expect(page.getByText(CLOSED)).toBeHidden();
