@@ -8,7 +8,7 @@ Posts are Markdown files in `src/content/blog/`. In a post's front matter, `lang
 
 The blog and the links page wear the forest look, which is dark only and takes its colours from the darcula-forest theme. `src/layouts/Forest.astro` is its shell, and `src/forest/` holds its styles and parts. Its fonts are in `public/fonts/`, each beside its licence. `src/forest/darcula-forest-color-theme.json` highlights the code in a post. It is a copy of the VS Code theme that the darcula-forest generator writes, so copy it again when the theme changes. The links are data in `src/links.ts`. The other pages keep the plain look of `src/layouts/Base.astro`.
 
-The guest book, `/guestbook/`, reads and takes signatures through a Cloudflare Worker over a D1 database. Its code, and how to deploy it and approve entries, are in `guestbook/`. The page finds the worker at `guestbook` in `src/site.config.ts`.
+The guest book is an open book over the garden, not a page of its own. `src/renderers/pixel/Garden.astro` draws the garden for both `/` and `/guestbook/`, and on `/guestbook/` it draws the book, `src/components/guestbook/Book.astro`, open over it, so it shows with JS off. On `/` a short press on the mailbox opens the same book in place and moves the address to `/guestbook/`. Back, Esc, the close mark and a click beside the book shut it. The book reads and takes signatures through a Cloudflare Worker over a D1 database. Its code, and how to deploy it and approve entries, are in `guestbook/`. The book finds the worker at `guestbook` in `src/site.config.ts`.
 
 The site used to be a Jekyll blog. `src/legacy.ts` maps each URL that moved to its new page, and the build writes a redirect stub at each of those old paths. The tag `jekyll-final` is the last Jekyll commit.
 

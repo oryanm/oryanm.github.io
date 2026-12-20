@@ -39,7 +39,8 @@ The landing page is a small isometric scene: 11 draggable objects, 6 fixed featu
    - Reduced motion shows still frames and no particles; announcements still fire.
 
 7. **Navigation is a real MPA, made instant by the platform.**
-   - **Prerender:** Speculation Rules prerender destinations on hover or focus in Chrome and Edge. Other browsers ignore the rules.
+   - **Prerender:** Speculation Rules prerender destinations on hover or focus in Chrome and Edge. Other browsers ignore the rules. They leave out `/guestbook/`, which opens in place, and the book's close mark, so neither prerenders a second garden.
+   - **The one exception:** the guest book opens over the garden as a modal `<dialog>` and pushes `/guestbook/`, so the garden keeps running under it. `/guestbook/` is the same garden page with the book open, for a deep link and for JS off.
    - **Transitions:** `@view-transition { navigation: auto }` plus matching sprite and badge names.
    - **Back:** the garden is kept bfcache-eligible, so Back usually restores it live; `pageshow` re-derives the environment.
    - **Not kept alive:** no ClientRouter and no persistent garden. Sub-pages ship none of the garden's JS, and CSS animations would restart under `transition:persist` anyway. A page that needs a script brings it itself: the timeline post draws its chart with a script in its own Markdown, and `pres.html` loads remark.
@@ -50,7 +51,7 @@ The landing page is a small isometric scene: 11 draggable objects, 6 fixed featu
    - the clock with the cached sunrise and sunset, or
    - the clock with a neutral sunrise and sunset
 
-   It emits again when Open-Meteo answers, and every minute. The garden shows **the owner's weather and local time** at a fixed place from `site.config.ts`, so the browser calls Open-Meteo directly (CORS, no key, per-visitor rate limits) and the garden needs no server. The site's one server is the guest book's worker in `guestbook/`, which only `/guestbook/` calls. `environment.ts` decodes the response at that boundary, so Open-Meteo's wire shape never leaves it. `deriveEnvironment(obs, place, now)` is pure, and time of day is computed in the owner's timezone.
+   It emits again when Open-Meteo answers, and every minute. The garden shows **the owner's weather and local time** at a fixed place from `site.config.ts`, so the browser calls Open-Meteo directly (CORS, no key, per-visitor rate limits) and the garden needs no server. The site's one server is the guest book's worker in `guestbook/`, which only the open book calls. `environment.ts` decodes the response at that boundary, so Open-Meteo's wire shape never leaves it. `deriveEnvironment(obs, place, now)` is pure, and time of day is computed in the owner's timezone.
 
 ## Tradeoffs accepted
 

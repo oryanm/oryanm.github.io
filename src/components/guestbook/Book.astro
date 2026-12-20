@@ -1,0 +1,146 @@
+---
+import { site } from '../../site.config';
+import './book.css';
+
+interface Props {
+  // Open as the page loads, as /guestbook/ draws it. Closed, it waits for the mailbox.
+  open?: boolean;
+  // The garden's own title, which the window takes back when the book closes.
+  home: string;
+}
+const { open = false, home } = Astro.props;
+---
+<dialog class="guestbook" data-book data-api={site.guestbook} data-title="Guest book" data-home={home} open={open} aria-labelledby="book-title">
+  <div class="book">
+    <a class="close" href="/" data-close aria-label="Close the guest book">×</a>
+
+    <section class="page left">
+      <h2 id="book-title" tabindex="-1" autofocus>Guest book</h2>
+      <p class="status" role="status">Reading the book takes JavaScript. You can still sign it.</p>
+      <ol class="entries"></ol>
+      <script is:inline>(function(){var ol=document.currentScript.previousElementSibling;ol.setAttribute('aria-busy','true');ol.previousElementSibling.textContent='Turning the pages…';})();</script>
+      <nav class="turns" aria-label="Pages" hidden>
+        <button class="turn prev" type="button" aria-label="Newer signatures"></button>
+        <span class="folio"></span>
+        <button class="turn next" type="button" aria-label="Older signatures"></button>
+      </nav>
+      <span class="curl" aria-hidden="true"></span>
+      <template>
+        <li>
+          <p class="message"></p>
+          <p class="by"><span class="name"></span><a class="site" rel="nofollow ugc noopener"></a><time></time></p>
+        </li>
+      </template>
+    </section>
+
+    <section class="page right" aria-labelledby="sign-title">
+      <h2 id="sign-title">Sign the book</h2>
+      <p class="welcome">Thanks for stopping by the camp! Say where you came from.</p>
+
+      <!-- With JS off the worker sends the visitor back to one of these, and :target shows it. -->
+      <p id="signed" class="note" role="status" hidden>Thanks for signing! Your entry shows here once it's approved.</p>
+      <p id="invalid" class="note" hidden>The book needs a name of up to 40 characters and a message of up to 500. A site is optional, and must be a web address.</p>
+      <p id="busy" class="note" hidden>That's a lot of signing for one hour. Come back in a while.</p>
+      <p id="unsent" class="note" hidden>The guest book didn't answer. Your words are still here, so try again in a while.</p>
+
+      <form method="post" action={`${site.guestbook}/sign`}>
+        <label for="book-name">Name</label>
+        <input id="book-name" name="name" required maxlength="40" autocomplete="nickname" aria-describedby="book-name-error" />
+        <small id="book-name-error" class="error" hidden></small>
+        <label for="book-message">Message</label>
+        <textarea id="book-message" name="message" required maxlength="500" rows="4" aria-describedby="book-message-error"></textarea>
+        <small id="book-message-error" class="error" hidden></small>
+        <label for="book-site">Your site <span class="optional">(optional)</span></label>
+        <input id="book-site" name="site" inputmode="url" maxlength="200" placeholder="example.com" aria-describedby="book-site-error" />
+        <small id="book-site-error" class="error" hidden></small>
+        <div class="trap" aria-hidden="true">
+          <label for="book-topic">Leave this empty</label>
+          <input id="book-topic" name="topic" tabindex="-1" autocomplete="off" />
+        </div>
+        <button>Sign the book</button>
+      </form>
+    </section>
+  </div>
+</dialog>
+
+<script>
+  // Opens the book over the garden without leaving the page, and keeps it in step with the address: /guestbook/ is the
+  // book open, any other path the book shut. The book's own code loads the first time it opens.
+  const PATH = '/guestbook/';
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[data-book]')!;
+  const stage = document.querySelector('.stage');
+  let code: Promise<typeof import('./book')> | undefined;
+  const load = () => (code ??= import('./book'));
+  // Whether this document made the history entry the book stands on, so closing it can go back rather than add one.
+  let pushed = false;
+  let opener: HTMLElement | null = null;
+
+  const bookLink = (e: Event) => {
+    const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href]');
+    return a && !dialog.contains(a) && a.origin === location.origin && a.pathname === PATH ? a : null;
+  };
+
+  async function show() {
+    document.title = dialog.dataset.title!;
+    const book = await load();
+    if (location.pathname !== PATH) return;
+    if (!dialog.open) dialog.showModal();
+    book.opened(dialog);
+  }
+
+  function sync() {
+    if (location.pathname === PATH) void show();
+    else if (dialog.open) dialog.close();
+  }
+
+  dialog.addEventListener('close', () => {
+    // A book drawn open by the server closes once as it turns modal.
+    if (dialog.open) return;
+    document.title = dialog.dataset.home!;
+    stage?.removeAttribute('inert');
+    if (location.pathname === PATH) {
+      if (pushed) history.back();
+      else history.replaceState(null, '', `/${location.search}`);
+    }
+    opener?.focus({ preventScroll: true });
+    opener = null;
+  });
+
+  // A press on the mailbox starts the book's code on its way before the click lands.
+  document.addEventListener('pointerdown', (e) => {
+    if (bookLink(e)) void load();
+  });
+  // The garden takes a drag's click for itself, so a click that is still whole here is a short press.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = bookLink(e);
+    if (!a) return;
+    e.preventDefault();
+    opener = a;
+    pushed = true;
+    history.pushState(null, '', `${PATH}${location.search}`);
+    void show();
+  });
+
+  dialog.querySelector('[data-close]')!.addEventListener('click', (e) => {
+    e.preventDefault();
+    dialog.close();
+  });
+  // A click that starts and ends on the dimmed garden round the book closes it. One that starts in the book is a
+  // selection that strayed.
+  let downOutside = false;
+  dialog.addEventListener('pointerdown', (e) => (downOutside = e.target === dialog));
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog && downOutside) dialog.close();
+  });
+
+  // The server drew the book open, so turn it modal at once. A modal dialog makes the garden inert, so the server's
+  // inert on the stage can go.
+  if (dialog.open) {
+    dialog.removeAttribute('open');
+    dialog.showModal();
+    stage?.removeAttribute('inert');
+  }
+  addEventListener('popstate', sync);
+  sync();
+</script>
