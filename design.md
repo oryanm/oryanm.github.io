@@ -50,7 +50,7 @@ The landing page is a small isometric scene: 10 draggable objects, 6 fixed featu
    - the clock with the cached sunrise and sunset, or
    - the clock with a neutral sunrise and sunset
 
-   It emits again when Open-Meteo answers, and every minute. The garden shows **the owner's weather and local time** at a fixed place from `site.config.ts`, so the browser calls Open-Meteo directly (CORS, no key, per-visitor rate limits) and there is no server at all. `environment.ts` decodes the response at that boundary, so Open-Meteo's wire shape never leaves it. `deriveEnvironment(obs, place, now)` is pure, and time of day is computed in the owner's timezone.
+   It emits again when Open-Meteo answers, and every minute. The garden shows **the owner's weather and local time** at a fixed place from `site.config.ts`, so the browser calls Open-Meteo directly (CORS, no key, per-visitor rate limits) and the garden needs no server. The site's one server is the guest book's worker in `guestbook/`, which only `/guestbook/` calls. `environment.ts` decodes the response at that boundary, so Open-Meteo's wire shape never leaves it. `deriveEnvironment(obs, place, now)` is pure, and time of day is computed in the owner's timezone.
 
 ## Tradeoffs accepted
 

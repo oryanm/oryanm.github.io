@@ -1,0 +1,9 @@
+name = "guestbook"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "guestbook"
+# The id that `wrangler d1 create guestbook` prints.
+database_id = "REPLACE_WITH_THE_DATABASE_ID"

@@ -1,0 +1,349 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../site.config';
+---
+<Base title="guest book">
+  <main data-guestbook data-api={site.guestbook}>
+    <header>
+      <h1>Guest book</h1>
+    </header>
+    <p class="marquee" aria-hidden="true"><span>~ welcome, traveller ~ pull up a log by the fire ~ sign my guest book ~</span></p>
+
+    <div class="book">
+      <p class="welcome">Thanks for stopping by the camp! Before you go, sign the book and say where you came from.</p>
+
+      <!-- With JS off the worker sends the visitor back to one of these, and :target shows it. -->
+      <p id="signed" class="note" role="status" hidden>Thanks for signing! Your entry shows here once it's approved.</p>
+      <p id="invalid" class="note" hidden>The book needs a name of up to 40 characters and a message of up to 500. A site is optional, and must be a web address.</p>
+      <p id="busy" class="note" hidden>That's a lot of signing for one hour. Come back in a while.</p>
+      <p id="unsent" class="note" hidden>The guest book didn't answer. Your words are still here, so try again in a while.</p>
+
+      <form method="post" action={`${site.guestbook}/sign`}>
+        <fieldset>
+          <legend>Sign the book</legend>
+          <label for="name">Name</label>
+          <input id="name" name="name" required maxlength="40" autocomplete="nickname" aria-describedby="name-error" />
+          <small id="name-error" class="error" hidden></small>
+          <label for="message">Message</label>
+          <textarea id="message" name="message" required maxlength="500" rows="4" aria-describedby="message-error"></textarea>
+          <small id="message-error" class="error" hidden></small>
+          <label for="site">Your site <span class="optional">(optional)</span></label>
+          <input id="site" name="site" inputmode="url" maxlength="200" placeholder="example.com" aria-describedby="site-error" />
+          <small id="site-error" class="error" hidden></small>
+          <div class="trap" aria-hidden="true">
+            <label for="email">Leave this empty</label>
+            <input id="email" name="email" tabindex="-1" autocomplete="off" />
+          </div>
+          <button>Sign the book</button>
+        </fieldset>
+      </form>
+
+      <hr />
+
+      <section aria-labelledby="signatures">
+        <h2 id="signatures">Signatures</h2>
+        <p class="status" role="status">Reading the book takes JavaScript. You can still sign it.</p>
+        <script is:inline>document.currentScript.previousElementSibling.textContent = 'Turning the pages…';</script>
+        <ol class="entries"></ol>
+        <template>
+          <li>
+            <p class="message"></p>
+            <p class="by"><span class="name"></span><a class="site" rel="nofollow ugc noopener"></a><time></time></p>
+          </li>
+        </template>
+      </section>
+    </div>
+
+    <a class="home" href="/">Back to the garden</a>
+  </main>
+</Base>
+
+<script>
+  type Entry = { id: number; name: string; message: string; site: string | null; signedAt: string };
+  type Field = 'name' | 'message' | 'site';
+
+  const root = document.querySelector<HTMLElement>('[data-guestbook]')!;
+  const api = root.dataset.api!;
+  const form = root.querySelector('form')!;
+  const button = form.querySelector('button')!;
+  const status = root.querySelector<HTMLElement>('.status')!;
+  const list = root.querySelector('ol')!;
+  const template = root.querySelector('template')!;
+  const notes = [...root.querySelectorAll<HTMLElement>('.note')];
+  const errors = [...form.querySelectorAll<HTMLElement>('.error')];
+  const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+
+  const say = (text: string) => {
+    status.textContent = text;
+    status.hidden = false;
+  };
+  const showNote = (id: string) => notes.forEach((n) => (n.hidden = n.id !== id));
+
+  // The worker's answer crosses the network, so take only a list, and only a web address as a link.
+  function entriesOf(body: unknown): Entry[] {
+    const entries = (body as { entries?: unknown } | null)?.entries;
+    if (!Array.isArray(entries)) throw new Error('the guest book sent no list of entries');
+    return entries as Entry[];
+  }
+  function webAddress(site: string | null): URL | null {
+    const url = URL.parse(site ?? '');
+    return url && (url.protocol === 'https:' || url.protocol === 'http:') ? url : null;
+  }
+
+  function item(entry: Entry): Node {
+    const li = (template.content.cloneNode(true) as DocumentFragment).firstElementChild!;
+    li.querySelector('.message')!.textContent = entry.message;
+    li.querySelector('.name')!.textContent = entry.name;
+    const link = li.querySelector('a')!;
+    const site = webAddress(entry.site);
+    if (site) {
+      link.href = site.href;
+      link.textContent = site.host;
+    } else link.remove();
+    const time = li.querySelector('time')!;
+    time.dateTime = entry.signedAt;
+    time.textContent = date.format(new Date(entry.signedAt));
+    return li;
+  }
+
+  // A worker that hangs reads as closed after 10 s, not as turning pages for ever.
+  async function load() {
+    try {
+      const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+      if (!res.ok) throw new Error(`the guest book answered ${res.status}`);
+      const entries = entriesOf(await res.json());
+      list.replaceChildren(...entries.map(item));
+      if (entries.length) status.hidden = true;
+      else say('No one has signed yet. The first line is yours.');
+    } catch {
+      say('The guest book is closed for now. Come back in a while.');
+      // The same worker takes signatures, so put the form away, unless the visitor has started writing.
+      if ([...new FormData(form).values()].every((v) => v === '')) form.hidden = true;
+    }
+  }
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    showNote('');
+    errors.forEach((e) => (e.hidden = true));
+    form.querySelectorAll('[aria-invalid]').forEach((f) => f.removeAttribute('aria-invalid'));
+    button.disabled = true;
+    try {
+      const res = await fetch(form.action, { method: 'POST', body: new FormData(form), headers: { accept: 'application/json' } });
+      if (res.status === 201) {
+        form.reset();
+        form.hidden = true;
+        showNote('signed');
+      } else if (res.status === 400) {
+        const { errors: wrong } = (await res.json()) as { errors: Partial<Record<Field, string>> };
+        for (const [name, text] of Object.entries(wrong)) {
+          const error = form.querySelector<HTMLElement>(`#${name}-error`)!;
+          error.textContent = text;
+          error.hidden = false;
+          form.querySelector(`#${name}`)!.setAttribute('aria-invalid', 'true');
+        }
+        form.querySelector<HTMLElement>('[aria-invalid]')?.focus();
+      } else if (res.status === 429) showNote('busy');
+      else throw new Error(`the guest book answered ${res.status}`);
+    } catch {
+      showNote('unsent');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  load();
+</script>
+
+<style>
+  :global(body) {
+    background:
+      radial-gradient(1px 1px at 23px 31px, #fff, transparent),
+      radial-gradient(1px 1px at 131px 87px, #ffe7a3, transparent),
+      radial-gradient(1.5px 1.5px at 74px 142px, #fff2c0, transparent),
+      radial-gradient(1px 1px at 190px 12px, #cfd2c9, transparent),
+      #10142a;
+    background-size: 211px 173px;
+  }
+  main {
+    max-width: 40rem;
+    margin: 3rem auto;
+    padding: 0 1.25rem;
+    color-scheme: light;
+    font-family: Georgia, 'Times New Roman', serif;
+  }
+  h1 {
+    margin: 0;
+    text-align: center;
+    font-size: 2.6rem;
+    font-style: italic;
+    color: #e8c66a;
+    text-shadow: 2px 2px 0 #7a5422;
+  }
+  h1::before,
+  h1::after {
+    content: '✶';
+    margin: 0 0.6rem;
+    font-size: 1.4rem;
+    vertical-align: middle;
+    color: #fff0b0;
+  }
+  .marquee {
+    overflow: hidden;
+    margin: 0.5rem 0 1.25rem;
+    color: #9fbccb;
+    font-family: 'Courier New', monospace;
+    white-space: nowrap;
+  }
+  .marquee span {
+    display: inline-block;
+    padding-left: 100%;
+    animation: scroll 22s linear infinite;
+  }
+  @keyframes scroll {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee {
+      text-align: center;
+    }
+    .marquee span {
+      padding: 0;
+      animation: none;
+    }
+  }
+  .book {
+    padding: 1.5rem 1.75rem;
+    border: 6px ridge #b08d57;
+    background: #fbf3dc;
+    color: #2b2118;
+    box-shadow: 0 0 0 1px #3b2a12, 8px 8px 0 #0008;
+  }
+  .welcome {
+    margin-top: 0;
+    font-size: 1.1rem;
+  }
+  .note {
+    padding: 0.6rem 0.8rem;
+    border: 2px dashed #b88a3a;
+    background: #fff0b0;
+  }
+  .note:target {
+    display: block;
+  }
+  fieldset {
+    display: grid;
+    gap: 0.3rem;
+    margin: 0;
+    border: 2px groove #c9a465;
+    padding: 0.75rem 1rem 1rem;
+  }
+  legend {
+    padding: 0 0.4rem;
+    font-weight: bold;
+  }
+  label {
+    margin-top: 0.4rem;
+  }
+  .optional {
+    color: #6e5a43;
+    font-size: 0.9em;
+  }
+  input,
+  textarea {
+    font: inherit;
+    padding: 0.3rem 0.4rem;
+    border: 2px inset #c9c0a8;
+    background: #fff;
+    color: inherit;
+  }
+  textarea {
+    resize: vertical;
+  }
+  [aria-invalid] {
+    border-color: #ba302e;
+  }
+  .error {
+    color: #882131;
+  }
+  .trap {
+    position: absolute;
+    left: -100vw;
+  }
+  button {
+    justify-self: start;
+    margin-top: 0.8rem;
+    padding: 0.3rem 1rem;
+    border: 3px outset #dcd6c8;
+    background: #c9c3b4;
+    color: #1d1a24;
+    font: bold 1rem 'Courier New', monospace;
+    cursor: pointer;
+  }
+  button:active {
+    border-style: inset;
+  }
+  button:disabled {
+    color: #6f6a68;
+    cursor: progress;
+  }
+  hr {
+    margin: 1.75rem 0 1rem;
+    border: 0;
+    border-top: 3px double #b08d57;
+  }
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.3rem;
+  }
+  .status {
+    font-style: italic;
+    color: #6e5a43;
+  }
+  .entries {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .entries li {
+    padding: 0.75rem 0;
+    border-bottom: 1px dotted #c9a465;
+  }
+  .message {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .by {
+    margin: 0.35rem 0 0;
+    text-align: right;
+    font-size: 0.9rem;
+    color: #6e5a43;
+  }
+  .name {
+    font-family: 'Bradley Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+    font-size: 1.1rem;
+    color: #2b2118;
+    overflow-wrap: anywhere;
+  }
+  .name::before {
+    content: '— ';
+  }
+  /* an inline-block, so the link's underline leaves it out */
+  .by > * + *::before {
+    content: '·';
+    display: inline-block;
+    margin: 0 0.4em;
+    color: #6e5a43;
+  }
+  .site {
+    color: #304272;
+  }
+  .home {
+    display: inline-block;
+    margin-top: 1.25rem;
+    color: #e8c66a;
+  }
+</style>
