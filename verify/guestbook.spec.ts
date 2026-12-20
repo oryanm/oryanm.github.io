@@ -89,7 +89,7 @@ test('a short press on the mailbox opens the book over the dimmed garden at /gue
 for (const [how, shut] of [
   ['Esc', (page: Page) => page.keyboard.press('Escape')],
   ['the close mark', (page: Page) => page.getByRole('link', { name: 'Close the guest book' }).click()],
-  ['a click on the garden beside the book', (page: Page) => page.mouse.click(20, 400)],
+  ['a click on the garden beside the book', async (page: Page) => page.mouse.click(await besideBook(page), 400)],
 ] as const) {
   test(`${how} shuts the book and takes the address back to /`, async ({ page }) => {
     await answerEntries(page, [ada]);
@@ -315,7 +315,8 @@ test.describe('on a phone', () => {
 test.describe('with JS off', () => {
   test.use({ javaScriptEnabled: false });
   test('/guestbook/ shows the book open over the garden, keeps the keyboard in it, and a signature comes back to the thanks note', async ({ page }) => {
-    await page.route(`${site.guestbook}/sign`, (route) => route.fulfill({ status: 303, headers: { location: `${book()}#signed` } }));
+    const signed = `${new URL(book()).origin}/guestbook/#signed`;
+    await page.route(`${site.guestbook}/sign`, (route) => route.fulfill({ status: 303, headers: { location: signed } }));
     await page.goto(book());
     const width = await besideBook(page);
     await page.goto(home());
@@ -333,7 +334,7 @@ test.describe('with JS off', () => {
     await expect(page.getByText(THANKS)).toBeHidden();
     await fill(page);
     await signButton(page).click();
-    await expect(page).toHaveURL(/\/guestbook\/\?[^#]*#signed$/);
+    await expect(page).toHaveURL(signed);
     await expect(page.getByText(THANKS)).toBeVisible();
   });
 });
