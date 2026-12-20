@@ -11,10 +11,9 @@ import { PARTICLES } from './particles';
 import { backdrop, bleed, parts } from './art.generated';
 
 interface Props {
-  // The guest book lies open over the garden, as /guestbook/ draws it.
-  book?: boolean;
+  bookOpen?: boolean;
 }
-const { book = false } = Astro.props;
+const { bookOpen = false } = Astro.props;
 const TITLE = 'The camp in the clearing';
 
 const walls = scene.world.walls.map((w) => ({
@@ -95,10 +94,9 @@ const meetingHelp = scene.objects.flatMap((o) => {
 const HOLD_AT_MOST_MS = 10000;
 const holdScript = `(function(){var c=document.documentElement.classList,show=function(){c.remove('garden-hold')};c.add('garden-hold');addEventListener('load',function(){setTimeout(show)});setTimeout(show,${HOLD_AT_MOST_MS});})();`;
 ---
-<Base title={book ? 'Guest book' : TITLE}>
+<Base title={bookOpen ? 'Guest book' : TITLE}>
   <script is:inline set:html={holdScript} />
-  <!-- Under the open book the garden takes no input. With JS the book is modal, which does the same, and takes this off. -->
-  <div class="stage" inert={book}>
+  <div class="stage" inert={bookOpen}>
     <div class="pan"><div class="field" style={worldVars()}>
       <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`--bx:${bleed.x}px;--by:${bleed.y}px`}>
         <div class="wood" aria-hidden="true" style={`--wood:url("${backdrop.woodFloor}");--wood-snow:url("${backdrop.woodFloorSnow}")`}></div>
@@ -187,7 +185,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
   <p class="sr-only" aria-live="polite" data-announce></p>
   <p class="sr-only" id="garden-keys">Drag to move. With the keyboard, press {keyHelp}, or 0 to send it home.</p>
   {meetingHelp.map((m) => <p class="sr-only" id={`garden-keys-${m.id}`}>{m.text}</p>)}
-  <Book open={book} home={TITLE} />
+  <Book open={bookOpen} homeTitle={TITLE} />
 </Base>
 
 <script>

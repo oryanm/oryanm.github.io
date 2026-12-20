@@ -1,6 +1,4 @@
-/* The guest book: two pages on a leather cover, over the garden. The dialog is the dim over the garden, so it looks
-   the same open by the server (with JS off) as by showModal. Every line of text is 24 px tall and every gap a whole
-   number of lines, so the text sits on the pages' ruled lines. */
+/* The dialog is the dim over the garden, so it looks the same open by the server (with JS off) as by showModal. */
 
 @font-face {
   font-family: 'JetBrains Mono';
@@ -12,7 +10,6 @@
 }
 
 .guestbook {
-  /* the palette's ink, paper, leather and gold, from art/pixel/palette.mjs */
   --ink: #1d1a24;
   --paper-0: #9b927e;
   --paper-1: #c2b79c;
@@ -94,7 +91,6 @@
   background-color: var(--paper-3);
 }
 
-/* The gutter's shadow, in steps */
 .guestbook .left {
   background-image:
     linear-gradient(to left, rgb(46 23 26 / 0.3) 0 3px, rgb(46 23 26 / 0.18) 3px 8px, rgb(46 23 26 / 0.08) 8px 16px, transparent 16px),
@@ -177,7 +173,6 @@
   margin: 0 0.5em;
 }
 
-/* Page turns: a folded corner at each foot of the page */
 .guestbook .turns {
   position: absolute;
   inset: auto 0 0 0;
@@ -239,7 +234,6 @@
   background: linear-gradient(to right, var(--paper-1), var(--paper-2) 8%, var(--paper-3) 50%, var(--paper-2) 92%, var(--paper-1));
 }
 
-/* The signing page */
 .guestbook .welcome {
   margin-bottom: var(--line);
 }
@@ -280,7 +274,6 @@
   box-shadow: inset 0 -2px var(--paper-0);
 }
 
-/* its own lines, which scroll with what is written */
 .guestbook textarea {
   height: calc(4 * var(--line));
   resize: none;
@@ -334,7 +327,6 @@
   cursor: progress;
 }
 
-/* The cover's close mark, in the HUD's box */
 .guestbook .close {
   position: absolute;
   top: -10px;
@@ -355,8 +347,6 @@
   background: var(--gold-3);
 }
 
-/* A narrow window shows one page at a time, with the garden round it and the top of the signing page below: the
-   dialog scrolls from the signatures down to it. */
 @media (max-width: 720px) {
   .guestbook {
     padding: 32px 16px;

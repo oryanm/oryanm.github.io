@@ -4,8 +4,7 @@ interface Props {
 }
 const { title } = Astro.props;
 
-// Prerender internal links on hover or focus (Chrome/Edge). Other browsers ignore the rules. The guest book opens over
-// the garden in place, and its close mark goes back to it, so neither link is worth a second garden.
+// Prerender internal links on hover or focus (Chrome/Edge). Other browsers ignore the rules.
 const speculationRules = JSON.stringify({
   prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/guestbook/*' } }, { not: { selector_matches: '[data-close]' } }] }, eagerness: 'moderate' }],
 });

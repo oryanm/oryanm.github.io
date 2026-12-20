@@ -9,7 +9,6 @@ const SITE = 'https://oryanm.github.io';
 const SALT = 'pepper';
 const NOW = new Date('2026-12-19T12:00:00Z');
 
-// D1 over an in-memory SQLite that runs the real schema.
 function sqlite(): { db: Db; sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
   sql.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
@@ -46,7 +45,6 @@ const list = async (origin = SITE) => {
   return { res, body: (await res.json()) as { entries: Entry[] } };
 };
 const rows = () => sql.prepare('SELECT * FROM entries ORDER BY id').all() as Record<string, unknown>[];
-// What the owner does by hand: wrangler d1 execute ... "UPDATE entries SET approved = 1 WHERE id = ?"
 const approve = (id: number) => sql.prepare('UPDATE entries SET approved = 1 WHERE id = ?').run(id);
 const hour = (n: number) => new Date(NOW.getTime() + n * 3_600_000);
 

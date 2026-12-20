@@ -1,8 +1,6 @@
 import type { Page } from '@playwright/test';
 import { site } from '../src/site.config.ts';
 
-// The guest book's worker, stubbed, so a check or a shot of the book needs no worker and shows the same each time. Its
-// own rules are tested in guestbook/worker.test.ts.
 export const CORS = { 'access-control-allow-origin': '*' };
 
 export type Entry = { id: number; name: string; message: string; signedAt: string };

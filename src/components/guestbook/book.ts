@@ -1,19 +1,16 @@
-// What the open guest book does: reads its entries from the worker, turns their pages and signs. Book.astro loads it the
-// first time the book opens.
 type Entry = { id: number; name: string; message: string; signedAt: string };
 type Field = 'name' | 'message';
+const FETCH_TIMEOUT_MS = 10_000;
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let book: { turnTo: (page: number) => void } | undefined;
 
-// Called on every opening. The entries are read on the first.
 export function opened(dialog: HTMLElement) {
   book ??= bind(dialog);
   book.turnTo(0);
 }
 
-// The worker's answer crosses the network, so take only a list.
 function entriesOf(body: unknown): Entry[] {
   const entries = (body as { entries?: unknown } | null)?.entries;
   if (!Array.isArray(entries)) throw new Error('the guest book sent no list of entries');
@@ -53,13 +50,11 @@ function bind(dialog: HTMLElement) {
     return li;
   }
 
-  // The list is one column as tall as the page, and what does not fit runs on into columns beside it, each a page
-  // wide. Turning a page scrolls the list one column over.
   let page = 0;
   const gap = () => parseFloat(getComputedStyle(list).columnGap) || 0;
-  const pages = () => Math.max(1, Math.round((list.scrollWidth + gap()) / (list.clientWidth + gap())));
+  const overflowColumns = () => Math.max(1, Math.round((list.scrollWidth + gap()) / (list.clientWidth + gap())));
   function turnTo(to: number) {
-    const count = pages();
+    const count = overflowColumns();
     page = Math.min(Math.max(to, 0), count - 1);
     list.scrollLeft = page * (list.clientWidth + gap());
     turns.hidden = count < 2;
@@ -71,7 +66,6 @@ function bind(dialog: HTMLElement) {
     const from = page;
     turnTo(page + by);
     if (page === from || reduced.matches) return;
-    // A sheet sweeps over the page from the corner that was pressed, and leaves the new page behind it.
     const [start, end] = by > 0 ? ['inset(0 0 0 100%)', 'inset(0 100% 0 0)'] : ['inset(0 100% 0 0)', 'inset(0 0 0 100%)'];
     curl.animate([{ clipPath: start }, { clipPath: 'inset(0)' }, { clipPath: end }], { duration: 280, easing: 'steps(7, end)' });
   }
@@ -79,10 +73,9 @@ function bind(dialog: HTMLElement) {
   next.addEventListener('click', () => turn(1));
   new ResizeObserver(() => turnTo(page)).observe(list);
 
-  // A worker that hangs reads as closed after 10 s, not as turning pages for ever.
   async function load() {
     try {
-      const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(10_000) });
+      const res = await fetch(new URL('/entries', api), { headers: { accept: 'application/json' }, signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
       if (!res.ok) throw new Error(`the guest book answered ${res.status}`);
       const entries = entriesOf(await res.json());
       list.replaceChildren(...entries.map(item));
@@ -90,8 +83,8 @@ function bind(dialog: HTMLElement) {
       else say('No one has signed yet. The first line is yours.');
     } catch {
       say('The guest book is closed for now. Come back in a while.');
-      // The same worker takes signatures, so put the form away, unless the visitor has started writing.
-      if ([...new FormData(form).values()].every((v) => v === '')) form.hidden = true;
+      const untouched = [...new FormData(form).values()].every((v) => v === '');
+      if (untouched) form.hidden = true;
     }
     list.removeAttribute('aria-busy');
     turnTo(0);

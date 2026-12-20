@@ -68,7 +68,6 @@ export function startWildlife(root: HTMLElement, { reduced }: { reduced: { reado
   }
 
   const onKey = (e: KeyboardEvent) => {
-    // Under a modal dialog, such as the guest book, the garden takes no keys.
     if (e.key !== 'v' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || isTyping(e.target) || document.querySelector(':modal')) return;
     summon();
   };

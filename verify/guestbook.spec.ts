@@ -4,7 +4,6 @@ import { answerEntries, CORS, type Entry } from './book.ts';
 import { above, drag, spots } from './garden.ts';
 import { gardenUrl, open } from './page.ts';
 
-// The garden by day in clear weather, so the dim round the book is measured against the same light each time.
 const DAY = { time: 'day', weather: 'clear' };
 const home = () => gardenUrl(DAY);
 const book = () => gardenUrl(DAY, undefined, '/guestbook/');
@@ -28,10 +27,8 @@ async function pressMailbox(page: Page) {
   await page.mouse.click(p.x, p.y);
 }
 
-// The width of the window's strip left of the open book.
 const besideBook = async (page: Page) => Math.floor((await dialog(page).locator('.book').boundingBox())!.x) - 8;
 
-// How a strip at the window's left edge looks: how many colours it has, and how bright it is on average.
 async function strip(page: Page, width: number) {
   const png = await page.screenshot({ clip: { x: 0, y: 0, width, height: page.viewportSize()!.height } });
   return page.evaluate(async (b64) => {
@@ -69,7 +66,6 @@ test('a short press on the mailbox opens the book over the dimmed garden at /gue
   const same = () => page.evaluate(() => (window as unknown as { same?: boolean }).same);
   expect(await same(), 'the garden is the page it was, not a fresh load').toBe(true);
   expect(await focusInBook(page), 'focus moves into the book').toBe(true);
-  // the same strip of window with the book hidden, from the page's own garden
   const width = await besideBook(page);
   await page.evaluate(() => document.querySelector<HTMLDialogElement>('dialog[data-book]')!.style.setProperty('visibility', 'hidden'));
   const bare = await strip(page, width);
@@ -111,7 +107,7 @@ test('resting the pointer on the mailbox prerenders no second garden, as it does
     if (/prerender/.test(r.headers()['sec-purpose'] ?? '')) prerendered.push(new URL(r.url()).pathname);
   });
   await open(page, DAY);
-  // Chrome prerenders a link the pointer rests on for 200 ms. The man's page coming after shows it had the time to.
+  // Chrome prerenders a link the pointer rests on for 200 ms.
   const rest = async (id: 'guestbook' | 'about') => {
     const p = await above(page, id, 30);
     await page.mouse.move(p.x, p.y);

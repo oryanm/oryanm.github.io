@@ -1,17 +1,13 @@
 import { Img, P, hash, selout, softShadow, tone } from './draw.mjs';
 
-// A rural mailbox on a wooden post: a galvanized box with a rounded top, its door on the +u end, and a red flag on
-// its lit +v side. Drawn as surfaces sampled in 3D, each shaded by its normal and kept where it is nearest.
 const w = 60,
   h = 72,
   pivot = [28, 64];
 
-// 3D lengths are in px: one tile is 45.25 along the ground, and up is one screen px.
-const S = 32 / 45.25;
+const GROUND_TO_SCREEN = 32 / 45.25;
 const POST = { half: 2.5, h: 38 };
 const BOX = { back: -12, front: 14, half: 6, wall: 8 };
 const FLAG = { u: BOX.back + 9, z: 5, arm: 16, plate: [7, 5] };
-// Toward the light: the top brightest, the +v side lit, the +u end in shade.
 const LIGHT = (() => {
   const [u, v, z] = [0.3, 0.55, 0.8];
   const n = Math.hypot(u, v, z);
@@ -27,12 +23,11 @@ const lit = ([u, v, z]) => Math.max(0, u * LIGHT[0] + v * LIGHT[1] + z * LIGHT[2
 function canvas() {
   const img = new Img(w, h);
   const near = new Float32Array(w * h).fill(-Infinity);
-  // Plots the surface point (u, v, z), moved `dx` screen px, where nothing nearer is drawn yet.
   const plot = (u, v, z, color, dx = 0) => {
-    const x = Math.round(pivot[0] + (u - v) * S + dx);
-    const y = Math.round(pivot[1] + ((u + v) * S) / 2 - z);
+    const x = Math.round(pivot[0] + (u - v) * GROUND_TO_SCREEN + dx);
+    const y = Math.round(pivot[1] + ((u + v) * GROUND_TO_SCREEN) / 2 - z);
     if (!img.in(x, y)) return;
-    const d = u + v + z / S;
+    const d = u + v + z / GROUND_TO_SCREEN;
     if (d <= near[y * w + x]) return;
     near[y * w + x] = d;
     img.set(x, y, typeof color === 'function' ? color(x, y) : color);
@@ -56,7 +51,6 @@ function post(plot) {
   );
 }
 
-// The box's cross-section across u: straight walls, then a half-round top. Each point comes with its normal.
 function section(f) {
   const { half, wall } = BOX;
   span(0, wall, (z) => {
@@ -77,7 +71,6 @@ function box(plot, dx, glint) {
       plot(u, v, base + z, (x, y) => tone(steel, 0.12 + lit(n) * 0.78 + rib + shine, x, y, 0.5), dx);
     });
   });
-  // The door on the front end, a shade darker than the body, with its rim and latch catching the light.
   span(-half, half, (v) => {
     const top = wall + Math.sqrt(Math.max(0, half * half - v * v));
     span(0, top, (z) => {
@@ -88,7 +81,6 @@ function box(plot, dx, glint) {
   });
 }
 
-// The flag's arm swings about its pivot on the +v side: `angle` 90 holds it up, 180 lays it along the box.
 function flag(plot, dx, angle) {
   const { u: pu, z: pz, arm, plate } = FLAG;
   const v = BOX.half + 1;
@@ -117,12 +109,10 @@ function figure({ angle, dx = 0, glint = null }) {
 
 const ground = () => softShadow(new Img(w, h), pivot[0] + 3, pivot[1], 13, 5);
 
-// The flag ticks in the breeze, and the sun runs along the top now and then.
 function idle(i) {
   return ground().blit(figure({ angle: [90, 86, 90, 94][i], glint: [null, null, BOX.back + 4, BOX.front - 6][i] }), 0, 0);
 }
 
-// Dropped by the water, it rattles on its post and drops its flag, flicking off the splash, then stands up straight.
 function refuse(i) {
   const img = ground().blit(figure({ angle: [90, 150, 180, 175, 130, 90][i], dx: [0, -2, 2, -1, 1, 0][i] }), 0, 0);
   if (i > 0 && i < 4)

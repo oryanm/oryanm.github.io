@@ -1,6 +1,3 @@
-// The guest book's API: a Cloudflare Worker over a D1 database. README.md beside it tells how to deploy it.
-
-// The part of D1 the worker uses, so it needs no Cloudflare types and the tests can stand SQLite in for it.
 export type Statement = {
   bind(...values: (string | number | null)[]): Statement;
   all<T>(): Promise<{ results: T[] }>;
@@ -22,7 +19,7 @@ const MAX = { name: 40, message: 500 } as const;
 const SIGNS_PER_HOUR = 3;
 const HOUR_MS = 3_600_000;
 const SHOWN = 100;
-// The page hides this field from people, so whatever fills it in is a bot. It is not called email or the like, which autofill may fill.
+// It is not called email or the like, which autofill may fill.
 const HONEYPOT = 'topic';
 const STATUS = { signed: 201, invalid: 400, busy: 429 } as const satisfies Record<Outcome['kind'], number>;
 
@@ -42,7 +39,6 @@ export async function handle(request: Request, env: Env, now = new Date()): Prom
     const body = outcome.kind === 'invalid' ? { errors: outcome.errors } : outcome.kind === 'busy' ? { error: 'Try again in an hour.' } : { ok: true };
     return Response.json(body, { status: STATUS[outcome.kind], headers: cors });
   }
-  // A form sent with JS off: back to the page, whose note for the outcome shows when the fragment names it.
   return new Response(null, { status: 303, headers: { ...cors, location: `${allowed ?? SITE}/guestbook/#${outcome.kind}` } });
 }
 
