@@ -129,8 +129,9 @@ const { open = false, homeTitle } = Astro.props;
   });
   let downOutside = false;
   dialog.addEventListener('pointerdown', (e) => (downOutside = e.target === dialog));
+  // The second click of a double click on the mailbox lands beside the book it just opened, so only a single click shuts it.
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog && downOutside) dialog.close();
+    if (e.target === dialog && downOutside && e.detail < 2) dialog.close();
   });
 
   if (dialog.open) {

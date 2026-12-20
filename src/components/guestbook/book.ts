@@ -91,7 +91,7 @@ function bind(dialog: HTMLElement) {
     } catch {
       say('The guest book is closed for now. Come back in a while.');
       const untouched = [...new FormData(form).values()].every((v) => v === '');
-      if (untouched) {
+      if (untouched && !form.hidden) {
         form.hidden = true;
         closedByFailedRead = true;
       }

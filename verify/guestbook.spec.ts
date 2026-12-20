@@ -104,17 +104,26 @@ for (const [how, shut] of [
   });
 }
 
-test('a double click on the mailbox opens the book once, and one Back shuts it', async ({ page }) => {
-  await answerEntries(page, [ada]);
-  await open(page, DAY);
-  const p = await above(page, 'guestbook', 30);
-  await page.mouse.dblclick(p.x, p.y);
-  await expect(dialog(page)).toBeVisible();
-  await expect(page).toHaveURL(book());
-  await page.goBack();
-  await expect(dialog(page)).toBeHidden();
-  await expect(page).toHaveURL(home());
-});
+for (const [where, to] of [
+  ['at its home, under the book', null],
+  ['in the meadow, beside the book', spots.meadow],
+] as const) {
+  test(`a double click on the mailbox ${where} opens the book once, and one Back shuts it`, async ({ page }) => {
+    await answerEntries(page, [ada]);
+    await open(page, DAY);
+    if (to) await drag(page, 'guestbook', to);
+    const p = await above(page, 'guestbook', 30);
+    await page.mouse.dblclick(p.x, p.y);
+    await expect(page).toHaveURL(book());
+    await expect(dialog(page)).toBeVisible();
+    const box = (await dialog(page).locator('.book').boundingBox())!;
+    const under = p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
+    expect(under, `the mailbox is ${where}`).toBe(!to);
+    await page.goBack();
+    await expect(dialog(page)).toBeHidden();
+    await expect(page).toHaveURL(home());
+  });
+}
 
 test("the book opens before its code arrives, and Back then shuts it and gives the garden back its title", async ({ page }) => {
   await answerEntries(page, [ada]);
