@@ -229,6 +229,31 @@ export const art: ArtSet = {
       }
     }
   },
+  "mailbox": {
+    "frame": {
+      "w": 60,
+      "h": 72
+    },
+    "pivot": {
+      "x": 28,
+      "y": 64
+    },
+    "hull": "polygon(15px 2px, 15px 4px, 14px 4px, 14px 6px, 12px 6px, 12px 8px, 8px 8px, 8px 10px, 7px 10px, 7px 12px, 6px 12px, 6px 16px, 7px 16px, 7px 18px, 8px 18px, 8px 20px, 7px 20px, 7px 24px, 5px 24px, 5px 26px, 4px 26px, 4px 28px, 19px 28px, 19px 30px, 23px 30px, 23px 66px, 26px 66px, 26px 68px, 31px 68px, 31px 66px, 34px 66px, 34px 36px, 38px 36px, 38px 34px, 42px 34px, 42px 32px, 45px 32px, 45px 30px, 46px 30px, 46px 22px, 51px 22px, 51px 20px, 50px 20px, 50px 18px, 45px 18px, 45px 16px, 43px 16px, 43px 14px, 39px 14px, 39px 12px, 35px 12px, 35px 10px, 31px 10px, 31px 8px, 27px 8px, 27px 6px, 22px 6px, 22px 4px, 18px 4px, 18px 2px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/mailbox-idle.webp?v=962f7e30",
+        "frames": 4,
+        "frameMs": 260,
+        "loop": true
+      },
+      "refuse": {
+        "url": "/art/pixel/mailbox-refuse.webp?v=6f9739d9",
+        "frames": 6,
+        "frameMs": 110,
+        "loop": false
+      }
+    }
+  },
   "man": {
     "frame": {
       "w": 96,

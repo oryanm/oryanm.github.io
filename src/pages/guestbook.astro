@@ -1,10 +1,12 @@
 ---
 import Base from '../layouts/Base.astro';
+import ObjectBadge from '../components/ObjectBadge.astro';
 import { site } from '../site.config';
 ---
 <Base title="guest book">
   <main data-guestbook data-api={site.guestbook}>
     <header>
+      <ObjectBadge id="guestbook" />
       <h1>Guest book</h1>
     </header>
     <p class="marquee" aria-hidden="true"><span>~ welcome, traveller ~ pull up a log by the fire ~ sign my guest book ~</span></p>
@@ -171,6 +173,13 @@ import { site } from '../site.config';
     padding: 0 1.25rem;
     color-scheme: light;
     font-family: Georgia, 'Times New Roman', serif;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
   }
   h1 {
     margin: 0;

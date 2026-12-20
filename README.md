@@ -1,6 +1,6 @@
 # oryanm.github.io
 
-The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and nine of its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere. The frog can be moved around the garden or dropped in the pond.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and ten of its objects link to the other pages, such as the blog, the links page and the guest book, and to a few projects elsewhere. The frog can be moved around the garden or dropped in the pond.
 
 A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
 
@@ -44,7 +44,7 @@ To bump pnpm, change the version in both `mise.toml` and `package.json`.
 
 | Module | Owns |
 |---|---|
-| `src/garden/definition.ts` | The registry: 10 objects, their interactions, `compileScene` |
+| `src/garden/definition.ts` | The registry: 11 objects, their interactions, `compileScene` |
 | `src/garden/world.ts` | The authored layout in tiles: the camp's ground (`courtyard`), walls, features, forest |
 | `src/garden/session.ts` | Layout, gestures, drop resolution, `localStorage`, cross-tab merge |
 | `src/garden/environment.ts` | Weather and clock at the owner's place, debug overrides |
@@ -137,7 +137,7 @@ type SpriteArt = {
 };
 ```
 
-Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `man`, `toad`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
+Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `mailbox`, `man`, `toad`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
 
 Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whole` is `wall`, then `worn`, `broken` and `rubble`. Each is drawn along u with its near end toward the tree corner. Mirror it for segments with `axis: 'v'`. A gap in a wall is a segment that is not in `world.walls`. The log is drawn lying along u. Mirror it for a bench with `axis: 'v'`.
 

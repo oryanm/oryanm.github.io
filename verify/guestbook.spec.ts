@@ -30,6 +30,13 @@ test('lists the approved entries as the worker sends them, each signed with its 
   await page.screenshot({ path: 'screenshots/guestbook.png', fullPage: true });
 });
 
+test("draws the garden's mailbox once, so the browser can morph one into the other", async ({ page }) => {
+  await entries(page, []);
+  await page.goto(book());
+  const named = await page.locator('*').evaluateAll((all) => all.filter((el) => getComputedStyle(el).viewTransitionName === 'obj-guestbook').length);
+  expect(named).toBe(1);
+});
+
 test('shows markup in a message as the characters that were typed', async ({ page }) => {
   await entries(page, [mallory]);
   await page.goto(book());

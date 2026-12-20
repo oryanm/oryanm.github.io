@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repo is the source of <https://oryanm.github.io>, an Astro site. The home page is the garden, an isometric pixel-art scene where nine objects link to the site's other pages and to a few projects elsewhere. `README.md` describes the garden's core and how a renderer draws it.
+This repo is the source of <https://oryanm.github.io>, an Astro site. The home page is the garden, an isometric pixel-art scene where ten objects link to the site's other pages and to a few projects elsewhere. `README.md` describes the garden's core and how a renderer draws it.
 
 A merge to `master` deploys the live site.
 
