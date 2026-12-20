@@ -8,6 +8,7 @@ const vs = hammock.polygon.map((p) => p.v);
 export const spots = {
   open: { u: 13, v: 21 },
   meadow: { u: 4, v: 21 },
+  byBackWall: { u: 4.5, v: 1 },
   byFire: { u: bonfire.dock.u + 0.5, v: bonfire.dock.v + 1.1 },
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
@@ -20,7 +21,7 @@ for (const name of ['open', 'meadow', 'byFire'] as const) {
   if (!isOpen(at)) throw new Error(`spots.${name} in verify/garden.ts, (${at.u}, ${at.v}), is no longer open ground. Move it to a spot the garden lets a piece stand on.`);
 }
 
-const NAVIGATION_GRACE_MS = 900;
+export const NAVIGATION_GRACE_MS = 900;
 export const BY_THE_FEET = 4;
 export const BY_THE_HEAD = 45;
 

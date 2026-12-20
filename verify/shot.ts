@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { browser } from '../playwright.config.ts';
 import type { FeatureId, Haunt, ObjectId, Placement, SpriteArt, Visitor } from '../src/garden';
 import { extras } from '../src/renderers/pixel/art.generated.ts';
+import { answerEntries, SAMPLE } from './book.ts';
 import { footOfEach, gardenUrl, KEY, settled, stopClock, store, visitorArrives } from './page.ts';
 import { serve } from './serve.ts';
 
@@ -35,7 +36,8 @@ Builds the site and screenshots one page of it in a state you name.
   --weather clear|cloud|rain|snow|fog|storm   default clear
   --size <width>x<height>                 window size in px, default 1920x1080
   --scheme light|dark                     colour scheme, default light
-  --path <path>                           page to shoot, default /
+  --path <path>                           page to shoot, default /. /guestbook/ opens the guest book, which shows
+                                          the same few made-up signatures each time
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
   --visit <species[:seed]>                an animal to bring in, such as fox:7, deer:7 or bunny:41, whose path is always the same;
@@ -128,6 +130,7 @@ const chrome = await chromium.launch(browser);
 try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
   if (visit) await stopClock(page);
+  await answerEntries(page, SAMPLE);
   const url = gardenUrl({ time: o.time, weather: o.weather, visit, mark: o.mark ? '1' : undefined }, site.url, o.path);
   const response = await page.goto(url);
   if (!response?.ok()) throw new Error(`--path ${o.path}: the site answered ${response?.status()}, so there is no page to shoot`);
@@ -144,6 +147,8 @@ try {
     if (!(await page.locator('[data-visitor]').count())) throw new Error(`--at ${at}: the visit is over by then`);
   }
   await settled(page);
+  await page.waitForFunction(() => !document.querySelector('dialog[open] [aria-busy="true"]'));
+  await page.evaluate(() => document.fonts.ready);
   mkdirSync(dirname(out), { recursive: true });
   await page.screenshot({ path: out });
   console.log(haunt ? `${out} (${visit}, which rests at ${haunt.id})` : out);

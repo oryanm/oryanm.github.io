@@ -1,6 +1,7 @@
 import { Img, softShadow } from './draw.mjs';
 import { antikythera } from './antikythera.mjs';
 import { book } from './book.mjs';
+import { mailbox } from './mailbox.mjs';
 import { man } from './man.mjs';
 import { door } from './door.mjs';
 import { papers } from './papers.mjs';
@@ -29,6 +30,7 @@ export const objects = {
   stump,
   automaton,
   antikythera,
+  mailbox,
   // by the fire and at the door he stands beside his pivot, and the warm and gaze strips are drawn there
   man: dressedMan(),
   toad,
