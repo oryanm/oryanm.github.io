@@ -9,32 +9,57 @@ const SITE = 'https://oryanm.github.io';
 const SALT = 'pepper';
 const NOW = new Date('2026-12-19T12:00:00Z');
 
-function sqlite(): { db: Db; sql: DatabaseSync } {
+// The schema.sql of the first deploy, which the deployed table was made from.
+const FIRST_SCHEMA = `CREATE TABLE IF NOT EXISTS entries (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  message TEXT NOT NULL,
+  signed_at TEXT NOT NULL,
+  approved INTEGER NOT NULL DEFAULT 0,
+  ip_hash TEXT NOT NULL
+);`;
+const file = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
+
+// D1 answers each statement over the network, so another request's statement can run between two of one request's.
+const roundTrip = () => new Promise((resolve) => setTimeout(resolve, 1));
+
+function sqlite(schema: string): { db: Db; sql: DatabaseSync } {
   const sql = new DatabaseSync(':memory:');
-  sql.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'));
+  sql.exec(schema);
   const statement = (s: StatementSync, params: SQLInputValue[]): Statement => ({
     bind: (...values) => statement(s, values),
-    all: async <T>() => ({ results: s.all(...params) as T[] }),
-    first: async <T>() => (s.get(...params) as T | undefined) ?? null,
-    run: async () => s.run(...params),
+    all: async <T>() => {
+      await roundTrip();
+      return { results: s.all(...params) as T[] };
+    },
+    run: async () => {
+      await roundTrip();
+      return { meta: { changes: Number(s.run(...params).changes) } };
+    },
   });
   return { db: { prepare: (query) => statement(sql.prepare(query), []) }, sql };
 }
 
 let sql: DatabaseSync;
 let env: Env;
-beforeEach(() => {
-  const local = sqlite();
+const use = (schema: string) => {
+  const local = sqlite(schema);
   sql = local.sql;
   env = { DB: local.db, SALT };
-});
+};
+beforeEach(() => use(file('./schema.sql')));
 
 type Form = Record<string, string>;
-const sign = (form: Form, { json = true, ip = '203.0.113.7', origin = SITE, now = NOW } = {}) =>
+const formData = (form: Form) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(form)) data.append(key, value);
+  return data;
+};
+const sign = (form: Form, { json = true, ip = '203.0.113.7', origin = SITE, now = NOW, multipart = false } = {}) =>
   handle(
     new Request(`${API}/sign`, {
       method: 'POST',
-      body: new URLSearchParams(form),
+      body: multipart ? formData(form) : new URLSearchParams(form),
       headers: { origin, 'cf-connecting-ip': ip, ...(json && { accept: 'application/json' }) },
     }),
     env,
@@ -82,6 +107,42 @@ describe('the guest book', () => {
     expect(rows()).toEqual([]);
   });
 
+  it('takes a signature sent as multipart form data, as the page sends it', async () => {
+    expect((await sign({ name: 'Ada', message: 'Lovely camp.' }, { multipart: true })).status).toBe(201);
+    expect(rows()).toMatchObject([{ name: 'Ada', message: 'Lovely camp.' }]);
+  });
+
+  it('never gives a new entry the id of a deleted one, so approving by id reaches only the entry the owner saw', async () => {
+    await sign({ name: 'Ada', message: 'hi' });
+    await sign({ name: 'Mallory', message: 'spam' });
+    sql.prepare('DELETE FROM entries WHERE id = 2').run();
+    await sign({ name: 'Bob', message: 'hi' });
+    expect(rows().map((r) => [r.id, r.name])).toEqual([
+      [1, 'Ada'],
+      [3, 'Bob'],
+    ]);
+  });
+
+  it('migrate-1.sql keeps every entry of the first table, and leaves it as schema.sql makes a fresh one', async () => {
+    use(FIRST_SCHEMA);
+    for (const name of ['Ada', 'Bob', 'Mallory']) await sign({ name, message: 'hi' });
+    approve(1);
+    const before = rows();
+
+    sql.exec(file('./migrate-1.sql'));
+    expect(rows()).toEqual(before);
+    sql.prepare('DELETE FROM entries WHERE id = 3').run();
+    await sign({ name: 'Grace', message: 'hi' }, { ip: '198.51.100.1' });
+    expect(rows().map((r) => r.id), 'the deleted newest id is not given again').toEqual([1, 2, 4]);
+
+    const shape = (db: DatabaseSync) =>
+      db
+        .prepare("SELECT type, name, sql FROM sqlite_master WHERE type IN ('table', 'index') ORDER BY name")
+        .all()
+        .map((r) => ({ ...r, sql: String(r.sql).replace(/"/g, '').replace(/\s+/g, ' ') }));
+    expect(shape(sql)).toEqual(shape(sqlite(file('./schema.sql')).sql));
+  });
+
   it('takes a name of 40 characters and a message of 500', async () => {
     expect((await sign({ name: '🌲'.repeat(40), message: 'm'.repeat(500) })).status).toBe(201);
     expect(rows()[0]).toMatchObject({ name: '🌲'.repeat(40), approved: 0 });
@@ -107,6 +168,12 @@ describe('the guest book', () => {
 
     expect(rows().map((r) => r.ip_hash)).toContain(createHash('sha256').update(`${SALT}203.0.113.7`).digest('hex'));
     expect(JSON.stringify(rows())).not.toContain('203.0.113.7');
+  });
+
+  it('lets through three of five signs one visitor sends at once', async () => {
+    const answers = await Promise.all([1, 2, 3, 4, 5].map(() => sign({ name: 'Ada', message: 'hi' })));
+    expect(answers.map((r) => r.status).sort()).toEqual([201, 201, 201, 429, 429]);
+    expect(rows()).toHaveLength(3);
   });
 
   it('sends a form posted with JS off back to the page, to the note for what happened', async () => {

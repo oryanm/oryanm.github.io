@@ -25,6 +25,16 @@ pnpm dlx wrangler deploy
 
 `wrangler deploy` prints the worker's address, `https://guestbook.oryan-mat.workers.dev`. If it ever changes, put the new one in `guestbook` in `src/site.config.ts` and push the site.
 
+## Migrate
+
+A table made by the first `schema.sql` can give a new entry the id of a deleted one, and has no indexes. `migrate-1.sql` rebuilds it as `schema.sql` makes it now and keeps every entry. Run it once. A second run would let the next entry take the id of the newest deleted one again.
+
+```sh
+pnpm dlx wrangler d1 execute guestbook --remote --file migrate-1.sql
+```
+
+`worker.test.ts` runs it over a table made by the first `schema.sql`.
+
 ## Moderate
 
 List the entries that wait, approve one, or delete one, here with id 7:

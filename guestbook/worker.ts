@@ -1,8 +1,7 @@
 export type Statement = {
   bind(...values: (string | number | null)[]): Statement;
   all<T>(): Promise<{ results: T[] }>;
-  first<T>(): Promise<T | null>;
-  run(): Promise<unknown>;
+  run(): Promise<{ meta: { changes: number } }>;
 };
 export type Db = { prepare(sql: string): Statement };
 export type Env = { DB: Db; SALT: string };
@@ -57,12 +56,12 @@ async function sign(request: Request, env: Env, now: Date): Promise<Outcome> {
 
   const ipHash = await sha256(env.SALT + (request.headers.get('cf-connecting-ip') ?? ''));
   const since = new Date(now.getTime() - HOUR_MS).toISOString();
-  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM entries WHERE ip_hash = ? AND signed_at > ?').bind(ipHash, since).first<{ n: number }>();
-  if ((recent?.n ?? 0) >= SIGNS_PER_HOUR) return { kind: 'busy' };
-
   const { name, message } = parsed.signature;
-  await env.DB.prepare('INSERT INTO entries (name, message, signed_at, ip_hash) VALUES (?, ?, ?, ?)').bind(name, message, now.toISOString(), ipHash).run();
-  return { kind: 'signed' };
+  // The count and the insert are one statement, so signs sent at once can't all pass the count before any inserts.
+  const insert = `INSERT INTO entries (name, message, signed_at, ip_hash) SELECT ?1, ?2, ?3, ?4
+    WHERE (SELECT COUNT(*) FROM entries WHERE ip_hash = ?4 AND signed_at > ?5) < ?6`;
+  const { meta } = await env.DB.prepare(insert).bind(name, message, now.toISOString(), ipHash, since, SIGNS_PER_HOUR).run();
+  return meta.changes ? { kind: 'signed' } : { kind: 'busy' };
 }
 
 function parse(form: FormData): { signature: Signature } | { errors: Partial<Record<Field, string>> } {
