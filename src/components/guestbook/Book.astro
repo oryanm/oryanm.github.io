@@ -28,7 +28,7 @@ const { open = false, home } = Astro.props;
       <template>
         <li>
           <p class="message"></p>
-          <p class="by"><span class="name"></span><a class="site" rel="nofollow ugc noopener"></a><time></time></p>
+          <p class="by"><span class="name"></span><time></time></p>
         </li>
       </template>
     </section>
@@ -39,7 +39,7 @@ const { open = false, home } = Astro.props;
 
       <!-- With JS off the worker sends the visitor back to one of these, and :target shows it. -->
       <p id="signed" class="note" role="status" hidden>Thanks for signing! Your entry shows here once it's approved.</p>
-      <p id="invalid" class="note" hidden>The book needs a name of up to 40 characters and a message of up to 500. A site is optional, and must be a web address.</p>
+      <p id="invalid" class="note" hidden>The book needs a name of up to 40 characters and a message of up to 500.</p>
       <p id="busy" class="note" hidden>That's a lot of signing for one hour. Come back in a while.</p>
       <p id="unsent" class="note" hidden>The guest book didn't answer. Your words are still here, so try again in a while.</p>
 
@@ -50,9 +50,6 @@ const { open = false, home } = Astro.props;
         <label for="book-message">Message</label>
         <textarea id="book-message" name="message" required maxlength="500" rows="4" aria-describedby="book-message-error"></textarea>
         <small id="book-message-error" class="error" hidden></small>
-        <label for="book-site">Your site <span class="optional">(optional)</span></label>
-        <input id="book-site" name="site" inputmode="url" maxlength="200" placeholder="example.com" aria-describedby="book-site-error" />
-        <small id="book-site-error" class="error" hidden></small>
         <div class="trap" aria-hidden="true">
           <label for="book-topic">Leave this empty</label>
           <input id="book-topic" name="topic" tabindex="-1" autocomplete="off" />

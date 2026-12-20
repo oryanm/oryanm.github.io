@@ -52,13 +52,13 @@ const hour = (n: number) => new Date(NOW.getTime() + n * 3_600_000);
 
 describe('the guest book', () => {
   it('keeps a new entry off the list until it is approved, then lists it without how it was moderated', async () => {
-    expect((await sign({ name: ' Ada ', message: 'Lovely camp.\nThe frog says hi.', site: 'https://ada.example/' })).status).toBe(201);
+    expect((await sign({ name: ' Ada ', message: 'Lovely camp.\nThe frog says hi.' })).status).toBe(201);
     expect((await list()).body.entries).toEqual([]);
 
     approve(1);
     const { res, body } = await list();
     expect(res.status).toBe(200);
-    expect(body.entries).toEqual([{ id: 1, name: 'Ada', message: 'Lovely camp.\nThe frog says hi.', site: 'https://ada.example/', signedAt: NOW.toISOString() }]);
+    expect(body.entries).toEqual([{ id: 1, name: 'Ada', message: 'Lovely camp.\nThe frog says hi.', signedAt: NOW.toISOString() }]);
   });
 
   it('lists the newest first and at most 100', async () => {
@@ -71,13 +71,10 @@ describe('the guest book', () => {
     expect(entries.at(-1)!.name).toBe('n1');
   });
 
-  it('turns away a sign with no name, an overlong name or message, or a site that is not a web address, and stores nothing', async () => {
+  it('turns away a sign with no name, or an overlong name or message, and stores nothing', async () => {
     const cases: [Form, string[]][] = [
       [{ name: '   ', message: 'hi' }, ['name']],
       [{ name: 'x'.repeat(41), message: 'y'.repeat(501) }, ['message', 'name']],
-      [{ name: 'Eve', message: 'hi', site: 'javascript:alert(1)' }, ['site']],
-      [{ name: 'Eve', message: 'hi', site: 'ftp://files.example' }, ['site']],
-      [{ name: 'Eve', message: 'hi', site: 'not a site' }, ['site']],
     ];
     for (const [form, fields] of cases) {
       const res = await sign(form);
@@ -87,9 +84,9 @@ describe('the guest book', () => {
     expect(rows()).toEqual([]);
   });
 
-  it('takes a name of 40 characters, a message of 500, and a bare domain as an https site', async () => {
-    expect((await sign({ name: '🌲'.repeat(40), message: 'm'.repeat(500), site: 'ada.example' })).status).toBe(201);
-    expect(rows()[0]).toMatchObject({ name: '🌲'.repeat(40), site: 'https://ada.example/', approved: 0 });
+  it('takes a name of 40 characters and a message of 500', async () => {
+    expect((await sign({ name: '🌲'.repeat(40), message: 'm'.repeat(500) })).status).toBe(201);
+    expect(rows()[0]).toMatchObject({ name: '🌲'.repeat(40), approved: 0 });
   });
 
   it('counts a line break as one character, as the page does, and stores it as one', async () => {

@@ -1,7 +1,7 @@
 // What the open guest book does: reads its entries from the worker, turns their pages and signs. Book.astro loads it the
 // first time the book opens.
-type Entry = { id: number; name: string; message: string; site: string | null; signedAt: string };
-type Field = 'name' | 'message' | 'site';
+type Entry = { id: number; name: string; message: string; signedAt: string };
+type Field = 'name' | 'message';
 
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -13,19 +13,11 @@ export function opened(dialog: HTMLElement) {
   book.turnTo(0);
 }
 
-// The worker's answer crosses the network, so take only a list, and only a web address as a link.
+// The worker's answer crosses the network, so take only a list.
 function entriesOf(body: unknown): Entry[] {
   const entries = (body as { entries?: unknown } | null)?.entries;
   if (!Array.isArray(entries)) throw new Error('the guest book sent no list of entries');
   return entries as Entry[];
-}
-function webAddress(site: string | null): URL | null {
-  try {
-    const url = new URL(site ?? '');
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url : null;
-  } catch {
-    return null;
-  }
 }
 
 function bind(dialog: HTMLElement) {
@@ -55,12 +47,6 @@ function bind(dialog: HTMLElement) {
     const li = (template.content.cloneNode(true) as DocumentFragment).firstElementChild!;
     li.querySelector('.message')!.textContent = entry.message;
     li.querySelector('.name')!.textContent = entry.name;
-    const link = li.querySelector('a')!;
-    const site = webAddress(entry.site);
-    if (site) {
-      link.href = site.href;
-      link.textContent = site.host;
-    } else link.remove();
     const time = li.querySelector('time')!;
     time.dateTime = entry.signedAt;
     time.textContent = date.format(new Date(entry.signedAt));
@@ -91,11 +77,6 @@ function bind(dialog: HTMLElement) {
   }
   prev.addEventListener('click', () => turn(-1));
   next.addEventListener('click', () => turn(1));
-  // Tab onto a site link on another page turns to that page, rather than let the list scroll off the page's edges.
-  list.addEventListener('focusin', (e) => {
-    const at = (e.target as Element).getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft;
-    turnTo(Math.floor(at / (list.clientWidth + gap())));
-  });
   new ResizeObserver(() => turnTo(page)).observe(list);
 
   // A worker that hangs reads as closed after 10 s, not as turning pages for ever.

@@ -172,15 +172,9 @@
   content: '— ';
 }
 
-/* an inline-block, so the link's underline leaves it out */
 .guestbook .by > * + *::before {
   content: '·';
-  display: inline-block;
   margin: 0 0.5em;
-}
-
-.guestbook .site {
-  color: #304272;
 }
 
 /* Page turns: a folded corner at each foot of the page */
@@ -271,11 +265,6 @@
 
 .guestbook label {
   font-weight: 700;
-}
-
-.guestbook .optional {
-  font-weight: 400;
-  color: var(--leather-2);
 }
 
 .guestbook input,

@@ -4,7 +4,6 @@ CREATE TABLE IF NOT EXISTS entries (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
   message TEXT NOT NULL,
-  site TEXT,
   signed_at TEXT NOT NULL,
   approved INTEGER NOT NULL DEFAULT 0,
   ip_hash TEXT NOT NULL

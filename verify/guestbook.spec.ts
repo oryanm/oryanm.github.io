@@ -10,8 +10,8 @@ const home = () => gardenUrl(DAY);
 const book = () => gardenUrl(DAY, undefined, '/guestbook/');
 const THANKS = "Thanks for signing! Your entry shows here once it's approved.";
 
-const ada: Entry = { id: 2, name: 'Ada', message: 'Lovely camp.\nThe frog says hi.', site: 'https://ada.example/', signedAt: '2026-12-18T10:00:00.000Z' };
-const mallory: Entry = { id: 1, name: 'Mallory', message: 'I tried <b>x</b> here', site: 'javascript:alert(1)', signedAt: '2026-12-01T10:00:00.000Z' };
+const ada: Entry = { id: 2, name: 'Ada', message: 'Lovely camp.\nThe frog says hi.', signedAt: '2026-12-18T10:00:00.000Z' };
+const mallory: Entry = { id: 1, name: 'Mallory', message: 'I tried <b>x</b> here', signedAt: '2026-12-01T10:00:00.000Z' };
 const many = (n: number): Entry[] =>
   Array.from({ length: n }, (_, i) => ({ ...ada, id: n - i, name: `Guest ${i + 1}`, message: `Entry number ${i + 1}, signed on a long winter evening by the fire.` }));
 
@@ -138,10 +138,6 @@ test('/guestbook/ loads with the book open, each entry as the text it was signed
   const rows = dialog(page).locator('.entries li');
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText('Ada');
-  const link = rows.first().getByRole('link', { name: 'ada.example' });
-  await expect(link).toHaveAttribute('href', 'https://ada.example/');
-  await expect(link).toHaveAttribute('rel', 'nofollow ugc noopener');
-  await expect(rows.last().getByRole('link'), 'a site that is not a web address is no link').toHaveCount(0);
   await expect(rows.last().locator('.message'), 'markup in a message shows as the characters typed').toHaveText('I tried <b>x</b> here');
   await expect(rows.locator('b')).toHaveCount(0);
   expect(await focusInBook(page)).toBe(true);
@@ -175,14 +171,14 @@ test('signing sends what was typed and shows that the entry waits for approval',
 
 test('a field the worker turns away says why beside it', async ({ page }) => {
   await answerEntries(page, [ada]);
-  await page.route(`${site.guestbook}/sign`, (route) => route.fulfill({ status: 400, json: { errors: { site: 'A site is a web address, such as example.com.' } }, headers: CORS }));
+  const why = 'Sign with a name of up to 40 characters.';
+  await page.route(`${site.guestbook}/sign`, (route) => route.fulfill({ status: 400, json: { errors: { name: why } }, headers: CORS }));
   await page.goto(book());
   await fill(page);
-  await page.getByLabel('Your site').fill('not a site');
   await signButton(page).click();
-  await expect(page.getByText('A site is a web address, such as example.com.')).toBeVisible();
-  await expect(page.getByLabel('Your site')).toHaveAccessibleDescription('A site is a web address, such as example.com.');
-  await expect(page.getByLabel('Your site')).toBeFocused();
+  await expect(page.getByText(why)).toBeVisible();
+  await expect(page.getByLabel('Name')).toHaveAccessibleDescription(why);
+  await expect(page.getByLabel('Name')).toBeFocused();
 });
 
 test('with the worker down, the book says it is closed and puts the form away', async ({ page }) => {
@@ -214,12 +210,6 @@ test.describe('with more signatures than fit on a page', () => {
     await expect(rows.last()).toBeInViewport();
     await page.getByRole('button', { name: 'Newer signatures' }).click();
     await expect(folio).toHaveText(`${pages - 1} / ${pages}`);
-
-    // as Tab does, onto a site link on the next page
-    await rows.last().getByRole('link').focus();
-    await expect(folio, 'focus on a signature on another page turns the book to that page').toHaveText(`${pages} / ${pages}`);
-    await expect(rows.last()).toBeInViewport();
-    expect(await dialog(page).locator('.entries').evaluate((ol) => ol.scrollLeft % (ol.clientWidth + parseFloat(getComputedStyle(ol).columnGap))), 'the list stands on a page edge').toBe(0);
   });
 });
 
