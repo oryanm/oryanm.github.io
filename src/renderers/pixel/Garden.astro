@@ -1,0 +1,200 @@
+---
+import Base from '../../layouts/Base.astro';
+import Ground from './Ground.astro';
+import Woods from './Woods.astro';
+import Book from '../../components/guestbook/Book.astro';
+import { scene, worldVars, transitionName, prePaintScript, homeOf, standsAt, TILE, WALL_SPRITE, type FeatureId, type UV } from '../../garden';
+import '../../garden/projection.css';
+import './pixel.css';
+import { art, extras, campTrees, clipStyle, isFlat, keyStops, lamps, lampStyle, phase, pieceStyle, restingClip, rimTrees, shine } from './markup';
+import { PARTICLES } from './particles';
+import { backdrop, bleed, parts } from './art.generated';
+
+interface Props {
+  bookOpen?: boolean;
+}
+const { bookOpen = false } = Astro.props;
+const TITLE = 'The camp in the clearing';
+
+const walls = scene.world.walls.map((w) => ({
+  at: { u: (w.from.u + w.to.u) / 2, v: (w.from.v + w.to.v) / 2 },
+  a: art[WALL_SPRITE[w.wear]],
+  mirror: w.axis === 'v',
+}));
+// A bench is long and a piece's foot is a point, so no single sort position puts the bench behind a piece by its near
+// end and in front of one by its far end. Each bench draws as slices cut at screen columns, each sorting by its own
+// middle. A slice's pivot moves with its foot, so the slices draw exactly where the whole bench would. A piece set
+// against a bench sorts right while its body is under about 24 px wide there: its foot stands 8 px of screen height
+// off the bench's centre line, a slice's ends about 2 px, and half the body's width has to fit in what is left.
+// A feature lying along an axis is such a bench.
+const SLICES = 8;
+const featureIds = Object.keys(scene.features) as FeatureId[];
+const centre = (poly: readonly UV[]): UV => ({ u: poly.reduce((s, p) => s + p.u, 0) / poly.length, v: poly.reduce((s, p) => s + p.v, 0) / poly.length });
+const benchSlices = featureIds.flatMap((id) => {
+  const { axis, polygon, sprite } = scene.features[id];
+  if (!axis) return [];
+  const a = art[sprite];
+  const at = centre(polygon);
+  const mirror = axis === 'v';
+  const along = polygon.map((p) => p[axis]);
+  const step = (Math.max(...along) - Math.min(...along)) / SLICES;
+  // Slices run left to right on screen: toward higher u along u, toward lower v along v.
+  const px = (tiles: number) => (tiles * TILE.w) / 2;
+  // Cut on even columns, so a cut is a whole screen pixel at 50% browser zoom too.
+  const cut = (k: number) => (k === 0 ? 0 : k === SLICES ? a.frame.w : 2 * Math.round((a.pivot.x + px((k - SLICES / 2) * step)) / 2));
+  return Array.from({ length: SLICES }, (_, i) => {
+    const right = (i - (SLICES - 1) / 2) * step;
+    const [du, dv] = mirror ? [0, -right] : [right, 0];
+    const pivot = { x: a.pivot.x + px(du - dv), y: a.pivot.y + ((du + dv) * TILE.h) / 2 };
+    const clip = `inset(0 ${a.frame.w - cut(i + 1)}px 0 ${cut(i)}px)`;
+    return { id, a, mirror, style: pieceStyle({ ...a, pivot }, { u: at.u + du, v: at.v + dv }, `clip-path:${clip}`) };
+  });
+});
+// A feature whose sprite comes in parts draws one piece per part, each standing on its own foot and sorting there:
+// the hammock's trees sort as trees do, its cloth at its dock.
+const featurePieces = featureIds.filter((id) => !scene.features[id].axis).flatMap((id) => {
+  const f = scene.features[id];
+  const a = art[f.sprite];
+  const at = centre(f.polygon);
+  const cut = parts[f.sprite];
+  if (!cut) return [{ id, a, style: pieceStyle(a, at) }];
+  const background = a.clips.supports ? `;background-image:url("${a.clips.supports.url}")` : '';
+  return cut.map((p) => ({ id, a, style: pieceStyle({ ...a, pivot: p.pivot }, { u: at.u + p.du, v: at.v + p.dv }, `clip-path:${p.clip}${background}`) }));
+});
+const trees = rimTrees();
+// Where each object stands before the session opens, and the pose it holds there.
+const starts = new Map(
+  scene.objects.map((o) => {
+    const home = homeOf(o);
+    return [o.id, { at: standsAt(scene, home), clip: restingClip(o.id, home.kind === 'docked' ? home.feature : undefined) }];
+  }),
+);
+
+// Non-interactive scenery: statues and pottery left in the ruins, and the camp's supplies by the tent.
+const ornaments: { sprite: keyof typeof extras; at: { u: number; v: number } }[] = [
+  { sprite: 'statueLyre', at: { u: 8.125, v: 1.5 } },
+  { sprite: 'statueOwl', at: { u: 1.5, v: 8.125 } },
+  { sprite: 'statue', at: { u: 16.125, v: 1.75 } },
+  { sprite: 'amphora', at: { u: 1.0, v: 17.6 } },
+  { sprite: 'amphora', at: { u: 1.05, v: 18.45 } },
+  { sprite: 'urn', at: { u: 12.4, v: 0.95 } },
+  { sprite: 'crate', at: { u: 14.45, v: 5.85 } },
+  { sprite: 'basket', at: { u: 15.2, v: 5.6 } },
+];
+const treeHouseWindow = { at: scene.features.treeHouse.dock, lift: 100, radius: 1, color: '#ffc46b', flicker: false };
+const keyHelp = scene.featureIds.map((f, i) => `${i + 1} ${scene.features[f].label}`).join(', ');
+// The keys that only some objects have, for the objects they meet.
+const meetingHelp = scene.objects.flatMap((o) => {
+  const stops = keyStops(o.id).flatMap((s, i) => (typeof s === 'string' ? [] : [`${i + 1} ${scene.byId.get(s.object)!.label}`]));
+  return stops.length ? [{ id: o.id, text: `Or press ${stops.join(', ')}.` }] : [];
+});
+// Hides the stage until mount.ts shows it. The class comes from this script, so the garden still paints with JS off.
+// If mount never runs, the stage shows a turn after `load`. A picture that stalls can hold `load` back indefinitely, so
+// the stage shows after 10 s whatever is still on the way.
+const HOLD_AT_MOST_MS = 10000;
+const holdScript = `(function(){var c=document.documentElement.classList,show=function(){c.remove('garden-hold')};c.add('garden-hold');addEventListener('load',function(){setTimeout(show)});setTimeout(show,${HOLD_AT_MOST_MS});})();`;
+---
+<Base title={bookOpen ? 'Guest book' : TITLE}>
+  <script is:inline set:html={holdScript} />
+  <div class="stage" inert={bookOpen}>
+    <div class="pan"><div class="field" style={worldVars()}>
+      <div class="garden-world pixel-garden" data-garden data-phase="day" data-weather="clear" style={`--bx:${bleed.x}px;--by:${bleed.y}px`}>
+        <div class="wood" aria-hidden="true" style={`--wood:url("${backdrop.woodFloor}");--wood-snow:url("${backdrop.woodFloorSnow}")`}></div>
+        <Ground />
+        <div class="wood-trees" aria-hidden="true" style={`--wood-trees:url("${backdrop.woodTrees}")`}></div>
+        <Woods layer="back" />
+
+        {trees.map((t) => (
+          <div class="piece scenery" aria-hidden="true" style={pieceStyle(t.a, t.p, `--layer:${t.layer}`)}>
+            <span class="spr" style={clipStyle(t.a, 'idle', phase(t.i))}></span>
+          </div>
+        ))}
+
+        {walls.map((w, i) => (
+          <div class={`piece scenery${w.mirror ? ' mirror' : ''}`} aria-hidden="true" style={pieceStyle(w.a, w.at, '--layer:-1')}>
+            <span class="spr" style={clipStyle(w.a, 'idle', phase(i, 3))}></span>
+          </div>
+        ))}
+
+        {benchSlices.map((b) => (
+          <div class={`piece feature${b.mirror ? ' mirror' : ''}`} data-feature={b.id} aria-hidden="true" style={b.style}>
+            <span class="spr" style={clipStyle(b.a, 'idle')}></span>
+          </div>
+        ))}
+
+        {campTrees.map((t, i) => (
+          <div class="piece scenery" data-camp-tree aria-hidden="true" style={pieceStyle(t.a, t.at)}>
+            <span class="spr" style={clipStyle(t.a, 'idle', phase(i, 11))}></span>
+          </div>
+        ))}
+
+        {ornaments.map((o, i) => {
+          const a = extras[o.sprite];
+          return (
+            <div class="piece scenery" aria-hidden="true" style={pieceStyle(a, o.at)}>
+              <span class="spr" style={clipStyle(a, 'idle', phase(i, 5))}></span>
+            </div>
+          );
+        })}
+
+        {featurePieces.map((f) => (
+          <div class={`piece feature${isFlat(f.id) ? ' flat' : ''}`} data-feature={f.id} aria-hidden="true" style={f.style}>
+            <span class="spr" style={clipStyle(f.a, 'idle', 0)}></span>
+          </div>
+        ))}
+
+        {scene.objects.map((o, i) => {
+          const a = art[o.sprite];
+          const start = starts.get(o.id)!;
+          const Piece = o.href ? 'a' : 'div';
+          return (
+            <Piece class="piece object" data-object={o.id} data-sprite={o.sprite} data-label={o.label} aria-label={o.label}
+               {...(o.href ? { href: o.href } : { role: 'img', tabindex: 0 })}
+               aria-describedby={['garden-keys', ...(o.meets ? [`garden-keys-${o.id}`] : [])].join(' ')} draggable="false"
+               style={pieceStyle(a, start.at, `view-transition-name:${transitionName(o.id)}`)}>
+              <span class="spr" style={clipStyle(a, start.clip, phase(i, 9))}></span>
+              <span class="hit" style={`clip-path:${a.hull}`}></span>
+            </Piece>
+          );
+        })}
+
+        <Woods layer="front" />
+        <div class="sky clouds" aria-hidden="true" style={`--clouds:url("${backdrop.clouds}")`}></div>
+        {['desat', 'tint'].map((layer) => (
+          <div class={`sky ${layer}`} aria-hidden="true">
+            {featureIds.flatMap((id) => scene.features[id].lights.map((l) => (
+              <span class:list={['lamp', { flicker: l.flicker }]} data-feature-lamp={id} style={lampStyle(l, l.at, shine(scene.features[id].sprite, 'idle'))}></span>
+            )))}
+            <span class="lamp" style={lampStyle(treeHouseWindow, treeHouseWindow.at, 1)}></span>
+            {scene.objects.flatMap((o) => {
+              const l = lamps[o.sprite];
+              return l ? [<span class:list={['lamp', { flicker: l.flicker }]} data-object={o.id} style={lampStyle(l, starts.get(o.id)!.at, shine(o.sprite, starts.get(o.id)!.clip))}></span>] : [];
+            })}
+          </div>
+        ))}
+        <div class="sky fog" aria-hidden="true" style={`--fog:url("${backdrop.fog}")`}></div>
+        <canvas class="sky particles" width={PARTICLES.w} height={PARTICLES.h} aria-hidden="true"></canvas>
+        <div class="sky flash" aria-hidden="true"></div>
+      </div>
+    </div></div>
+  </div>
+  <script is:inline set:html={prePaintScript(scene)} />
+
+  <div class="hud" aria-hidden="true"><span data-hud>{scene.objects.length} things in the garden</span></div>
+  <p class="toast" data-toast aria-hidden="true"></p>
+  <p class="sr-only" aria-live="polite" data-announce></p>
+  <p class="sr-only" id="garden-keys">Drag to move. With the keyboard, press {keyHelp}, or 0 to send it home.</p>
+  {meetingHelp.map((m) => <p class="sr-only" id={`garden-keys-${m.id}`}>{m.text}</p>)}
+  <Book open={bookOpen} homeTitle={TITLE} />
+</Base>
+
+<script>
+  import { mountPixelGarden } from './mount';
+  const root = document.querySelector<HTMLElement>('[data-garden]');
+  if (root) {
+    const dispose = mountPixelGarden(root);
+    addEventListener('pagehide', (e) => {
+      if (!e.persisted) dispose();
+    });
+  }
+</script>

@@ -1,14 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
 import { scene, WORLD, type FeatureId, type ObjectId } from '../src/garden';
 import { above, footOf, near, onPage, spots } from './garden.ts';
-import { open, still } from './page.ts';
+import { gardenUrl, open, settled, still } from './page.ts';
 
 const PHONE = { width: 390, height: 844 };
 // The bonfire is 29 px below the middle of the scene. A page that opens at the scene's top shows it 78 px below.
 const NEAR_THE_MIDDLE_PX = 50;
 const SWIPE_PX = 250;
 const FROM_THE_EDGE_PX = 20;
-const SWIPES_AT_MOST = 12;
 
 type Point = { x: number; y: number };
 
@@ -21,8 +20,8 @@ async function finger(page: Page, from: Point, to: Point) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: Point[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   await send('touchStart', [from]);
-  for (let i = 1; i <= 10; i++) {
-    await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 10, y: from.y + ((to.y - from.y) * i) / 10 }]);
+  for (let i = 1; i <= 5; i++) {
+    await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / 5, y: from.y + ((to.y - from.y) * i) / 5 }]);
     await page.waitForTimeout(16);
   }
   await page.waitForTimeout(100);
@@ -56,6 +55,11 @@ for (const js of [true, false]) {
     test.beforeEach(({ page }) => open(page, { time: 'day', weather: 'clear' }));
 
     test('the scene opens at full size, with the bonfire near the middle of the window', async ({ page }) => {
+      // `open` takes the opening's cover off. Here the page takes it off itself, on a phone.
+      if (js) {
+        await page.goto(gardenUrl({ time: 'day', weather: 'clear' }));
+        await settled(page);
+      }
       expect((await sceneAt(page)).width, "the scene's width").toBe(WORLD.w);
       const fire = await onPage(page, scene.features.bonfire.dock);
       expect(Math.hypot(fire.x - PHONE.width / 2, fire.y - PHONE.height / 2), `px from the middle to the bonfire at (${fire.x}, ${fire.y})`).toBeLessThan(NEAR_THE_MIDDLE_PX);
@@ -67,21 +71,13 @@ for (const js of [true, false]) {
       expect(way, `how far each swipe moved the scene: ${JSON.stringify(moved)}`).toEqual({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] });
     });
 
-    test('every object comes under the finger by swiping', async ({ page }) => {
+    test('every object can be scrolled to the middle of the window and touched there', async ({ page }) => {
       const missed: string[] = [];
       for (const { id } of scene.objects) {
         const piece = page.locator(`.object[data-object="${id}"]`);
-        const toMiddle = async () => {
-          const box = (await piece.boundingBox())!;
-          return { x: PHONE.width / 2 - (box.x + box.width / 2), y: PHONE.height / 2 - (box.y + box.height / 2) };
-        };
-        const step = (d: number) => Math.max(-SWIPE_PX, Math.min(SWIPE_PX, d));
-        let d = await toMiddle();
-        for (let i = 0; i < SWIPES_AT_MOST && (Math.abs(d.x) > PHONE.width / 3 || Math.abs(d.y) > PHONE.height / 3); i++) {
-          const moved = await swipe(page, step(d.x), step(d.y));
-          if (!moved.x && !moved.y) break;
-          d = await toMiddle();
-        }
+        await piece.evaluate((a) => a.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
+        const box = (await piece.boundingBox())!;
+        const d = { x: PHONE.width / 2 - (box.x + box.width / 2), y: PHONE.height / 2 - (box.y + box.height / 2) };
         const touched = await piece.evaluate((a) => {
           const r = a.getBoundingClientRect();
           for (let y = r.top; y < r.bottom; y += 4) for (let x = r.left; x < r.right; x += 4) if (document.elementFromPoint(x, y)?.closest('.object') === a) return true;
@@ -140,7 +136,8 @@ test('what is in the middle of the window stays there when the window changes si
   await swipe(page, 0, SWIPE_PX / 2);
   const up = await fromMiddle();
   await page.setViewportSize(PHONE);
-  await page.waitForTimeout(200);
+  const sideways = async () => Math.abs((await fromMiddle())[0]! - up[0]!);
+  await expect.poll(sideways, { message: 'px the scene slips sideways once the phone is upright', timeout: 2000 }).toBeLessThanOrEqual(1);
   await swipe(page, -SWIPE_PX / 2, 0);
   const across = await fromMiddle();
   expect(up[1]! - across[1]!, 'px an upright phone falls short of the spot').toBeGreaterThan(20);

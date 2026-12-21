@@ -8,6 +8,7 @@ const vs = hammock.polygon.map((p) => p.v);
 export const spots = {
   open: { u: 13, v: 21 },
   meadow: { u: 4, v: 21 },
+  byBackWall: { u: 4.5, v: 1 },
   byFire: { u: bonfire.dock.u + 0.5, v: bonfire.dock.v + 1.1 },
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
@@ -20,7 +21,9 @@ for (const name of ['open', 'meadow', 'byFire'] as const) {
   if (!isOpen(at)) throw new Error(`spots.${name} in verify/garden.ts, (${at.u}, ${at.v}), is no longer open ground. Move it to a spot the garden lets a piece stand on.`);
 }
 
-const NAVIGATION_GRACE_MS = 900;
+export const NAVIGATION_GRACE_MS = 900;
+export const BY_THE_FEET = 4;
+export const BY_THE_HEAD = 45;
 
 export const ground = (at: UV): Placement => ({ kind: 'ground', at });
 export const docked = (feature: FeatureId): Placement => ({ kind: 'docked', feature });
@@ -43,26 +46,28 @@ export async function above(page: Page, id: ObjectId, lift: number) {
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
+export const objectAt = (page: Page, p: { x: number; y: number }) =>
+  page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, p);
+
 export const imgOf = (page: Page, id: ObjectId) => page.locator(`.object[data-object="${id}"] .spr`).evaluate((s: HTMLElement) => s.style.getPropertyValue('--img'));
 export const manImg = (page: Page) => imgOf(page, 'about');
 
 export const zIndex = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => parseFloat(getComputedStyle(el).zIndex));
 
-export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = 4 } = {}) {
+export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, navigationGrace = false } = {}) {
   const grab = await above(page, id, lift);
   const target = await onPage(page, to);
-  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-object]')?.dataset.object, grab);
-  expect(hit, `pointer lands on ${id}'s hit area`).toBe(id);
+  expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
   const end = { x: target.x, y: target.y - lift * target.k };
   await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();
-  for (let i = 1; i <= 20; i++) {
-    await page.mouse.move(grab.x + ((end.x - grab.x) * i) / 20, grab.y + ((end.y - grab.y) * i) / 20);
+  for (let i = 1; i <= 10; i++) {
+    await page.mouse.move(grab.x + ((end.x - grab.x) * i) / 10, grab.y + ((end.y - grab.y) * i) / 10);
     await page.waitForTimeout(16);
   }
   await during();
   await page.mouse.up();
-  await page.waitForTimeout(NAVIGATION_GRACE_MS);
+  if (navigationGrace) await page.waitForTimeout(NAVIGATION_GRACE_MS);
 }
 
 export const hammockOrder = (page: Page, id: ObjectId) =>

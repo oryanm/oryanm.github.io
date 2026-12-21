@@ -6,7 +6,7 @@ const { title } = Astro.props;
 
 // Prerender internal links on hover or focus (Chrome/Edge). Other browsers ignore the rules.
 const speculationRules = JSON.stringify({
-  prerender: [{ where: { href_matches: '/*' }, eagerness: 'moderate' }],
+  prerender: [{ where: { and: [{ href_matches: '/*' }, { not: { href_matches: '/guestbook/*' } }, { not: { selector_matches: '[data-close]' } }] }, eagerness: 'moderate' }],
 });
 ---
 <!doctype html>

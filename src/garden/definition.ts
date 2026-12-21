@@ -123,6 +123,16 @@ const objects = [
     },
   },
   {
+    id: 'guestbook',
+    label: 'Guest book',
+    sprite: 'mailbox',
+    href: '/guestbook/',
+    home: { u: 20, v: 15 },
+    interactions: {
+      pond: { clip: 'refuse', settle: 'return', say: 'The mailbox keeps its letters dry.' },
+    },
+  },
+  {
     id: 'about',
     label: 'About me',
     sprite: 'man',

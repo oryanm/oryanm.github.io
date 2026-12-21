@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { browser } from '../playwright.config.ts';
 import type { FeatureId, Haunt, ObjectId, Placement, SpriteArt, Visitor } from '../src/garden';
 import { extras } from '../src/renderers/pixel/art.generated.ts';
+import { answerEntries, SAMPLE } from './book.ts';
 import { footOfEach, gardenUrl, KEY, settled, stopClock, store, visitorArrives } from './page.ts';
 import { serve } from './serve.ts';
 
@@ -35,12 +36,14 @@ Builds the site and screenshots one page of it in a state you name.
   --weather clear|cloud|rain|snow|fog|storm   default clear
   --size <width>x<height>                 window size in px, default 1920x1080
   --scheme light|dark                     colour scheme, default light
-  --path <path>                           page to shoot, default /
+  --path <path>                           page to shoot, default /. /guestbook/ opens the guest book, which shows
+                                          the same few made-up signatures each time
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
-  --visit <species[:seed]>                an animal to bring in, such as fox:7, whose path is always the same; alone it
-                                          takes a fresh path, and its seed is printed
+  --visit <species[:seed]>                an animal to bring in, such as fox:7, deer:7 or bunny:41, whose path is always the same;
+                                          alone it takes a fresh path, and its seed is printed
   --at <seconds>                          how far into its visit to shoot, default the middle of its rest
+  --mark                                  draw the dashed box that &mark draws round the animal
 
 Example: pnpm shot --time night --weather snow --size 390x844 --place about=hammock --place stalker=4,21`;
 
@@ -64,6 +67,7 @@ function options() {
         out: { type: 'string' },
         visit: { type: 'string' },
         at: { type: 'string' },
+        mark: { type: 'boolean', default: false },
         help: { type: 'boolean', short: 'h' },
       },
     }).values;
@@ -87,9 +91,10 @@ const inPath = new URL(o.path, 'http://site').searchParams;
 for (const flag of ['time', 'weather', 'visit']) if (inPath.has(flag)) fail(`--path ${o.path} sets ${flag} in its query. Use --${flag} instead`);
 
 const visitor = o.visit === undefined ? undefined : parseVisit(`?${new URLSearchParams({ visit: o.visit })}`, Math.random);
-if (o.visit !== undefined && !visitor) fail(`--visit ${o.visit} is not an animal the garden knows, or an animal and a whole number such as fox:7. Animals: ${wildlife.map((s) => s.id).join(', ')}`);
+if (o.visit !== undefined && !visitor) fail(`--visit ${o.visit} is not an animal the garden knows, or an animal and a whole number such as deer:7. Animals: ${wildlife.map((s) => s.id).join(', ')}`);
 if (o.visit !== undefined && new URL(o.path, 'http://site').pathname !== '/') fail(`--visit brings an animal into the garden, and --path ${o.path} is another page`);
 if (o.at !== undefined && o.visit === undefined) fail('--at needs --visit');
+if (o.mark && o.visit === undefined) fail('--mark needs --visit');
 // The seed is in what the page is asked for, so it walks the path this reckons with.
 const visit = visitor && `${visitor.species.id}:${visitor.seed}`;
 const haunt = visitor && hauntOf(visitor, footprints);
@@ -125,7 +130,8 @@ const chrome = await chromium.launch(browser);
 try {
   const page = await chrome.newPage({ viewport: { width: Number(size[1]), height: Number(size[2]) }, colorScheme: o.scheme });
   if (visit) await stopClock(page);
-  const url = gardenUrl({ time: o.time, weather: o.weather, visit }, site.url, o.path);
+  await answerEntries(page, SAMPLE);
+  const url = gardenUrl({ time: o.time, weather: o.weather, visit, mark: o.mark ? '1' : undefined }, site.url, o.path);
   const response = await page.goto(url);
   if (!response?.ok()) throw new Error(`--path ${o.path}: the site answered ${response?.status()}, so there is no page to shoot`);
   if (places.length) {
@@ -141,6 +147,8 @@ try {
     if (!(await page.locator('[data-visitor]').count())) throw new Error(`--at ${at}: the visit is over by then`);
   }
   await settled(page);
+  await page.waitForFunction(() => !document.querySelector('dialog[open] [aria-busy="true"]'));
+  await page.evaluate(() => document.fonts.ready);
   mkdirSync(dirname(out), { recursive: true });
   await page.screenshot({ path: out });
   console.log(haunt ? `${out} (${visit}, which rests at ${haunt.id})` : out);

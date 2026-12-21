@@ -1,12 +1,14 @@
 # oryanm.github.io
 
-The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and nine of its objects link to the other pages, such as the blog and the links page, and to a few projects elsewhere. The frog can be moved around the garden or dropped in the pond.
+The source of <https://oryanm.github.io>, an Astro site. The home page is the garden, the camp in the clearing. It is an isometric pixel-art scene, and ten of its objects link to the other pages, such as the blog, the links page and the guest book, and to a few projects elsewhere. The frog can be moved around the garden or dropped in the pond.
 
 A push to `master` builds the site and deploys it to GitHub Pages. The workflow is `.github/workflows/deploy.yml`.
 
 Posts are Markdown files in `src/content/blog/`. In a post's front matter, `lang` names the language of a post that is not in English, and `heading` is the title its own page shows when that differs from the title in the list.
 
 The blog and the links page wear the forest look, which is dark only and takes its colours from the darcula-forest theme. `src/layouts/Forest.astro` is its shell, and `src/forest/` holds its styles and parts. Its fonts are in `public/fonts/`, each beside its licence. `src/forest/darcula-forest-color-theme.json` highlights the code in a post. It is a copy of the VS Code theme that the darcula-forest generator writes, so copy it again when the theme changes. The links are data in `src/links.ts`. The other pages keep the plain look of `src/layouts/Base.astro`.
+
+The guest book is an open book over the garden, not a page of its own. `src/renderers/pixel/Garden.astro` draws the garden for both `/` and `/guestbook/`, and on `/guestbook/` it draws the book, `src/components/guestbook/Book.astro`, open over it, so it shows with JS off. On `/` a short press on the mailbox opens the same book in place and moves the address to `/guestbook/`. Back, Esc, the close mark and a click beside the book shut it. The book reads and takes signatures through a Cloudflare Worker over a D1 database. Its code, and how to deploy it and approve entries, are in `guestbook/`. The book finds the worker at `guestbook` in `src/site.config.ts`.
 
 The site used to be a Jekyll blog. `src/legacy.ts` maps each URL that moved to its new page, and the build writes a redirect stub at each of those old paths. The tag `jekyll-final` is the last Jekyll commit.
 
@@ -42,7 +44,7 @@ To bump pnpm, change the version in both `mise.toml` and `package.json`.
 
 | Module | Owns |
 |---|---|
-| `src/garden/definition.ts` | The registry: 10 objects, their interactions, `compileScene` |
+| `src/garden/definition.ts` | The registry: 11 objects, their interactions, `compileScene` |
 | `src/garden/world.ts` | The authored layout in tiles: the camp's ground (`courtyard`), walls, features, forest |
 | `src/garden/session.ts` | Layout, gestures, drop resolution, `localStorage`, cross-tab merge |
 | `src/garden/environment.ts` | Weather and clock at the owner's place, debug overrides |
@@ -135,28 +137,28 @@ type SpriteArt = {
 };
 ```
 
-Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `man`, `toad`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
+Sprite names are the object sprites (`papers`, `door`, `sapling`, `radio`, `stump`, `automaton`, `antikythera`, `book`, `mailbox`, `man`, `toad`), the feature sprites (`treeHouse`, `pond`, `hammock`, `bonfire`, `well`, `tent`, `log`), and the scenery sprites `wall`, `wallWorn`, `wallBroken`, `wallRubble` and `forestTree`. `requiredClips()` lists the clips each sprite needs: `idle`, plus every interaction clip for objects, plus the reaction clip for features. Add a test that asserts `checkArtSet(yourSet)` returns `[]`.
 
 Each wall segment has a `wear`, and `WALL_SPRITE` names the sprite for it: `whole` is `wall`, then `worn`, `broken` and `rubble`. Each is drawn along u with its near end toward the tree corner. Mirror it for segments with `axis: 'v'`. A gap in a wall is a segment that is not in `world.walls`. The log is drawn lying along u. Mirror it for a bench with `axis: 'v'`.
 
 ## Visiting animals
 
-An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox is the only species so far. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
+An animal fades in somewhere in the forest round the camp, walks a few steps, rests for a while, walks on and fades out. It never enters the camp, nor the meadow within two tiles of its two open edges, which reads as part of the camp. Trees often hide part of it, and sometimes all of it. The fox, the buck and the bunny are equally likely to visit. The fox sits down to rest and the buck lowers its head to graze. The bunny hops, and lands from its last hop already seated, so it has no clip between the two. The first visitor comes one to three minutes after the page opens, and each later one two to six minutes after the last has left. There is never more than one.
 
-Press `v` on the garden to bring a visitor now, on a fresh path, in place of any that is there. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. Each visit has a seed, a whole number that stands for its path. The page writes it on the animal's element as `data-visitor-seed`, so you can bring a path you saw again. `pnpm shot --visit fox:7 --at 15` shoots the garden 15 seconds into the visit of seed 7.
+Press `v` on the garden to bring a visitor now, on a fresh path, in place of any that is there. An animal brought by `v` or by `?visit` rests for the least time its species does, so its whole visit is known beforehand. Each visit has a seed, a whole number that stands for its path. The page writes it on the animal's element as `data-visitor-seed`, so you can bring a path you saw again. `pnpm shot --visit deer:7 --at 15` shoots the garden 15 seconds into the deer's visit of seed 7, and `--mark` adds the dashed box that `&mark` draws. The species and seed together determine the path.
 
-Animals are not garden objects. They can't be dragged or linked, nothing about them is saved, and `ArtSet` does not list them. `src/garden/wildlife.ts` holds a table of the species, `wildlife`, and a table of where an animal may go, `ROAM`. `wander(species, rng, inTheWay)` makes a path by the rules in `ROAM`, and `hauntOf(visitor, inTheWay)` makes the one a seed stands for. The path keeps out of the camp and that meadow, and off the walls, the live trees and whatever the renderer passes as in the way. It is a `Haunt`, which is a starting point and a list of steps: a walk toward +u or +v, one rest, and another walk. A change to `ROAM`, to the fox's stride or to the woods gives every seed a new path.
+Animals are not garden objects. They can't be dragged or linked, nothing about them is saved, and `ArtSet` does not list them. `src/garden/wildlife.ts` holds a table of the species, `wildlife`, and a table of where an animal may go, `ROAM`. `wander(species, rng, inTheWay)` makes a path by the rules in `ROAM`, and `hauntOf(visitor, inTheWay)` makes the one a seed stands for. The path keeps out of the camp and that meadow, and off the walls, the live trees and whatever the renderer passes as in the way. It is a `Haunt`, which is a starting point and a list of steps: a walk toward +u or +v, one rest, and another walk. A change to `ROAM` or to the woods gives every seed a new path, and a change to a species' stride gives each of its seeds one.
 
 `planVisit` turns a haunt into a timeline, and `poseAt(visit, ms)` gives the position, clip, frame, mirroring and opacity at any moment. Draw only from `poseAt`. Under reduced motion, pass `still: true`, and the animal fades in at its rest spot and holds one frame.
 
-The pixel renderer passes the foot of every tree, shrub, rock and log outside the camp's square, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer.
+The pixel renderer passes the foot of every tree, shrub, rock and log outside the camp's square, live and painted, as in the way. `src/renderers/pixel/thicket.ts` lists them. `src/renderers/pixel/visitor.ts` draws the animal on a small canvas and cuts the shapes of the nearer painted trees out of it, because the page can't sort an element between two trees of one woods layer. The canvas extends equally far on both sides of the animal's foot. Its half-width is the distance from the foot to the farther edge of the frame, so the buck's antlers fit even when the sprite is mirrored.
 
 A walk is a whole number of loops of the walk clip, so the place where an animal rests follows from its starting point, its `stride` and its loops. `restSpot` computes it.
 
 To add a species, do the following:
 
-1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's strips are built from a 3D model, as `.claude/skills/blender-sprite/SKILL.md` tells.
-2. If it has a clip that takes it from standing to resting, name that clip in `settle`. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
+1. Draw its sprite with the nose to +v, and add it to `extras` in `art/pixel/scenery.mjs`. It needs an `idle` clip for its rest and a `walk` clip if it walks. The fox's, the deer's and the bunny's strips are built from 3D models, as `.claude/skills/blender-sprite/SKILL.md` tells, and carry their own shadows. The fox's model is in that skill's examples. The deer's and the bunny's are not in this repo. A sprite's foot need not be in the middle of its frame.
+2. If it has a clip that takes it from standing to resting, name that clip in `settle`. An animal whose walk ends on the first frame of `idle`, as the bunny's hop does, needs none. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
 3. Add its row to `wildlife`, then shoot a few seeds on each side of the camp, at rest and on the way.
 
 ## Debug parameters
@@ -165,7 +167,7 @@ Add these to the garden URL, `/`, to force a look:
 
 - `?time=dawn|day|dusk|night` or `?time=HH:MM` (the owner's local time)
 - `&weather=clear|cloud|rain|snow|fog|storm`
-- `&visit=fox` or `&visit=fox:<seed>` brings an animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
+- `&visit=fox`, `&visit=deer`, `&visit=bunny`, or any of them with `:<seed>`, such as `&visit=deer:21`, brings that animal once the stage shows. A species alone takes a fresh path, and a seed always gives the same one.
 - `&mark` draws a dashed box round every visiting animal, labelled with its species and seed. Nothing hides the box, so it finds an animal that the trees hide. It marks the ones `v` brings and the ones that come by themselves too.
 
 `watchEnvironment` reads the time and the weather, and reports `source: 'debug'`.

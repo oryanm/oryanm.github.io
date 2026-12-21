@@ -229,6 +229,31 @@ export const art: ArtSet = {
       }
     }
   },
+  "mailbox": {
+    "frame": {
+      "w": 60,
+      "h": 72
+    },
+    "pivot": {
+      "x": 28,
+      "y": 64
+    },
+    "hull": "polygon(15px 2px, 15px 4px, 14px 4px, 14px 6px, 12px 6px, 12px 8px, 8px 8px, 8px 10px, 7px 10px, 7px 12px, 6px 12px, 6px 16px, 7px 16px, 7px 18px, 8px 18px, 8px 20px, 7px 20px, 7px 24px, 5px 24px, 5px 26px, 4px 26px, 4px 28px, 19px 28px, 19px 30px, 23px 30px, 23px 66px, 26px 66px, 26px 68px, 31px 68px, 31px 66px, 34px 66px, 34px 36px, 38px 36px, 38px 34px, 42px 34px, 42px 32px, 45px 32px, 45px 30px, 46px 30px, 46px 22px, 51px 22px, 51px 20px, 50px 20px, 50px 18px, 45px 18px, 45px 16px, 43px 16px, 43px 14px, 39px 14px, 39px 12px, 35px 12px, 35px 10px, 31px 10px, 31px 8px, 27px 8px, 27px 6px, 22px 6px, 22px 4px, 18px 4px, 18px 2px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/mailbox-idle.webp?v=962f7e30",
+        "frames": 4,
+        "frameMs": 260,
+        "loop": true
+      },
+      "refuse": {
+        "url": "/art/pixel/mailbox-refuse.webp?v=6f9739d9",
+        "frames": 6,
+        "frameMs": 110,
+        "loop": false
+      }
+    }
+  },
   "man": {
     "frame": {
       "w": 96,
@@ -1227,6 +1252,62 @@ export const extras = {
         "frames": 14,
         "frameMs": 70,
         "loop": false
+      }
+    }
+  },
+  "deer": {
+    "frame": {
+      "w": 106,
+      "h": 106
+    },
+    "pivot": {
+      "x": 70,
+      "y": 79
+    },
+    "hull": "polygon(45px 6px, 45px 8px, 44px 8px, 44px 10px, 43px 10px, 43px 12px, 39px 12px, 39px 14px, 37px 14px, 37px 16px, 35px 16px, 35px 18px, 33px 18px, 33px 20px, 30px 20px, 30px 22px, 29px 22px, 29px 24px, 28px 24px, 28px 26px, 26px 26px, 26px 28px, 25px 28px, 25px 30px, 22px 30px, 22px 32px, 23px 32px, 23px 34px, 20px 34px, 20px 36px, 19px 36px, 19px 38px, 22px 38px, 22px 40px, 16px 40px, 16px 42px, 17px 42px, 17px 44px, 14px 44px, 14px 46px, 13px 46px, 13px 48px, 16px 48px, 16px 50px, 12px 50px, 12px 52px, 11px 52px, 11px 54px, 15px 54px, 15px 56px, 10px 56px, 10px 58px, 9px 58px, 9px 60px, 13px 60px, 13px 62px, 8px 62px, 8px 64px, 9px 64px, 9px 68px, 8px 68px, 8px 70px, 9px 70px, 9px 72px, 8px 72px, 8px 74px, 9px 74px, 9px 78px, 10px 78px, 10px 80px, 11px 80px, 11px 82px, 21px 82px, 21px 84px, 23px 84px, 23px 86px, 28px 86px, 28px 88px, 36px 88px, 36px 90px, 38px 90px, 38px 92px, 40px 92px, 40px 94px, 43px 94px, 43px 92px, 58px 92px, 58px 90px, 62px 90px, 62px 88px, 65px 88px, 65px 86px, 69px 86px, 69px 84px, 73px 84px, 73px 82px, 78px 82px, 78px 80px, 82px 80px, 82px 78px, 85px 78px, 85px 76px, 89px 76px, 89px 74px, 93px 74px, 93px 72px, 96px 72px, 96px 70px, 98px 70px, 98px 68px, 97px 68px, 97px 62px, 96px 62px, 96px 54px, 93px 54px, 93px 52px, 91px 52px, 91px 48px, 93px 48px, 93px 46px, 94px 46px, 94px 44px, 98px 44px, 98px 42px, 100px 42px, 100px 38px, 98px 38px, 98px 36px, 94px 36px, 94px 34px, 87px 34px, 87px 32px, 83px 32px, 83px 30px, 72px 30px, 72px 28px, 71px 28px, 71px 26px, 59px 26px, 59px 24px, 48px 24px, 48px 8px, 47px 8px, 47px 6px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/deer-idle.webp?v=bbfd72d8",
+        "frames": 58,
+        "frameMs": 100,
+        "loop": true
+      },
+      "walk": {
+        "url": "/art/pixel/deer-walk.webp?v=ccb0bd6e",
+        "frames": 20,
+        "frameMs": 60,
+        "loop": true
+      },
+      "lower": {
+        "url": "/art/pixel/deer-lower.webp?v=302ca20f",
+        "frames": 19,
+        "frameMs": 60,
+        "loop": false
+      }
+    }
+  },
+  "bunny": {
+    "frame": {
+      "w": 56,
+      "h": 60
+    },
+    "pivot": {
+      "x": 28,
+      "y": 46
+    },
+    "hull": "polygon(21px 6px, 21px 8px, 19px 8px, 19px 10px, 18px 10px, 18px 12px, 17px 12px, 17px 14px, 16px 14px, 16px 16px, 15px 16px, 15px 18px, 14px 18px, 14px 20px, 13px 20px, 13px 22px, 12px 22px, 12px 24px, 11px 24px, 11px 26px, 10px 26px, 10px 32px, 9px 32px, 9px 34px, 10px 34px, 10px 36px, 9px 36px, 9px 38px, 8px 38px, 8px 42px, 7px 42px, 7px 44px, 6px 44px, 6px 46px, 7px 46px, 7px 48px, 9px 48px, 9px 50px, 8px 50px, 8px 54px, 12px 54px, 12px 56px, 14px 56px, 14px 58px, 16px 58px, 16px 56px, 20px 56px, 20px 54px, 29px 54px, 29px 52px, 33px 52px, 33px 50px, 37px 50px, 37px 48px, 40px 48px, 40px 46px, 43px 46px, 43px 44px, 44px 44px, 44px 42px, 45px 42px, 45px 40px, 46px 40px, 46px 34px, 45px 34px, 45px 28px, 44px 28px, 44px 26px, 43px 26px, 43px 22px, 42px 22px, 42px 16px, 40px 16px, 40px 14px, 35px 14px, 35px 12px, 26px 12px, 26px 10px, 25px 10px, 25px 8px, 23px 8px, 23px 6px)",
+    "clips": {
+      "walk": {
+        "url": "/art/pixel/bunny-walk.webp?v=78160f36",
+        "frames": 12,
+        "frameMs": 50,
+        "loop": true
+      },
+      "idle": {
+        "url": "/art/pixel/bunny-idle.webp?v=958a0952",
+        "frames": 60,
+        "frameMs": 100,
+        "loop": true
       }
     }
   }

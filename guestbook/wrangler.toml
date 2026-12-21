@@ -1,0 +1,8 @@
+name = "guestbook"
+main = "worker.ts"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "guestbook"
+database_id = "f0363803-9401-483b-9fd7-b85ec465af83"

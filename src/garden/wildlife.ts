@@ -7,7 +7,7 @@ import { world } from './world';
 const TIMING = {
   first: [60_000, 180_000], // from the page's start to the first visitor
   gap: [120_000, 360_000], // from one visitor's leaving to the next one's arrival
-  foxStay: [20_000, 45_000], // rounded to whole loops of its idle clip
+  stay: [20_000, 45_000], // how long an animal rests, rounded to whole loops of its idle clip
   fade: 900,
 } as const;
 
@@ -48,7 +48,11 @@ export type Species = Readonly<{
   stayMs: readonly [number, number];
 }>;
 
-export const wildlife: readonly Species[] = [{ id: 'fox', label: 'fox', sprite: 'fox', stride: 0.625, settle: 'sit', stayMs: TIMING.foxStay }];
+export const wildlife: readonly Species[] = [
+  { id: 'fox', label: 'fox', sprite: 'fox', stride: 0.625, settle: 'sit', stayMs: TIMING.stay },
+  { id: 'deer', label: 'deer', sprite: 'deer', stride: 0.875, settle: 'lower', stayMs: TIMING.stay },
+  { id: 'bunny', label: 'bunny', sprite: 'bunny', stride: 0.75, stayMs: TIMING.stay },
+];
 
 // A round patch of ground that something stands on, so an animal may not.
 export type Footprint = Readonly<{ at: UV; radius: number }>;
