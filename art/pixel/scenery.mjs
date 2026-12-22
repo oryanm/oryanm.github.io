@@ -1,6 +1,7 @@
 import { Img, P, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
 import { amphora } from './amphora.mjs';
 import { basket } from './basket.mjs';
+import { beaver } from './beaver.mjs';
 import { bench } from './bench.mjs';
 import { bunny } from './bunny.mjs';
 import { bush } from './bush.mjs';
@@ -262,4 +263,5 @@ export const extras = {
   fox,
   deer,
   bunny,
+  beaver,
 };

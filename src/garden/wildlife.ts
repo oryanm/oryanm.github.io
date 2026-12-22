@@ -19,7 +19,7 @@ export const ROAM = {
   wall: 0.35, // clear of a wall's line
   tree: 0.35, // clear of the middle of a live tree's foot
   berth: 0.1, // clear of the edge of each footprint
-  loops: [3, 4, 5, 6], // how many loops of the walk clip a walk may take
+  loops: [3, 4, 5, 6], // how many loops of the walk clip a walk may take, unless its species names its own
   near: 2.5, // how far from the place it heads for it may rest, along each axis
   looks: 200, // rest spots looked at there before it heads for another place
   places: 50, // places tried before giving up
@@ -42,6 +42,7 @@ export type Species = Readonly<{
   label: string;
   sprite: string;
   stride?: number; // tiles one loop of the walk clip covers; absent for an animal that never walks
+  loops?: readonly number[]; // how many loops of the walk clip a walk may take, in place of ROAM's
   // The clip that takes it from standing to resting, played backwards to get up. Its first frame is the pose the walk
   // clip begins on, and its last is the idle clip's first.
   settle?: string;
@@ -52,6 +53,7 @@ export const wildlife: readonly Species[] = [
   { id: 'fox', label: 'fox', sprite: 'fox', stride: 0.625, settle: 'sit', stayMs: TIMING.stay },
   { id: 'deer', label: 'deer', sprite: 'deer', stride: 0.875, settle: 'lower', stayMs: TIMING.stay },
   { id: 'bunny', label: 'bunny', sprite: 'bunny', stride: 0.75, stayMs: TIMING.stay },
+  { id: 'beaver', label: 'beaver', sprite: 'beaver', stride: 0.375, loops: [5, 7, 8, 10], settle: 'sit', stayMs: TIMING.stay },
 ];
 
 // A round patch of ground that something stands on, so an animal may not.
@@ -72,13 +74,11 @@ const standing: readonly Readonly<{ box: Box; clear: number }>[] = [
   ...world.forest.trees.map((at) => ({ box: span(at, at), clear: ROAM.tree })),
 ];
 
-const walks: readonly Walk[] = (['u', 'v'] as const).flatMap((walk) => ROAM.loops.map((loops) => ({ walk, loops })));
-
 // A short path through the forest round the camp: a walk in, a rest and a walk out. Each walk runs along one axis, so its
 // whole way is checked as one box. The animal heads for a place drawn evenly from the forest, and rests at the first spot
 // looked at near there that has a clear way in and out. Most spots with room for that are near the camp, so a rest spot
 // drawn evenly, with no place to head for, would leave the deep wood nearly empty. The haunt is named after its rest spot.
-export function wander({ id, stride }: Species, rng: Rng, inTheWay: readonly Footprint[]): Haunt {
+export function wander({ id, stride, loops: counts = ROAM.loops }: Species, rng: Rng, inTheWay: readonly Footprint[]): Haunt {
   const between = (least: number, most: number) => least + rng() * (most - least);
   const pick = <T>(list: readonly T[]): T => list[Math.floor(rng() * list.length)]!;
   const blocks = [...standing, ...inTheWay.map(({ at, radius }) => ({ box: span(at, at), clear: radius + ROAM.berth }))];
@@ -86,7 +86,8 @@ export function wander({ id, stride }: Species, rng: Rng, inTheWay: readonly Foo
     const { x, y } = toScreen(p);
     return x >= ROAM.edge && x <= WORLD.w - ROAM.edge && y >= ROAM.edge && y <= WORLD.h - ROAM.edge;
   };
-  const longest = Math.max(...ROAM.loops) * (stride ?? 0);
+  const walks: readonly Walk[] = (['u', 'v'] as const).flatMap((walk) => counts.map((loops) => ({ walk, loops })));
+  const longest = Math.max(...counts) * (stride ?? 0);
 
   for (let n = 0; n < ROAM.places; n++) {
     const place = toGrid({ x: between(ROAM.edge, WORLD.w - ROAM.edge), y: between(ROAM.edge, WORLD.h - ROAM.edge) });

@@ -40,8 +40,8 @@ Builds the site and screenshots one page of it in a state you name.
                                           the same few made-up signatures each time
   --place <object>=<feature, object or u,v>  where an object stands; repeat it for more
   --out <file>                            default screenshots/<time>-<weather>-<size>.png
-  --visit <species[:seed]>                an animal to bring in, such as fox:7, deer:7 or bunny:41, whose path is always the same;
-                                          alone it takes a fresh path, and its seed is printed
+  --visit <species[:seed]>                an animal to bring in, such as fox:7, deer:7, bunny:41 or beaver:143, whose path is
+                                          always the same; alone it takes a fresh path, and its seed is printed
   --at <seconds>                          how far into its visit to shoot, default the middle of its rest
   --mark                                  draw the dashed box that &mark draws round the animal
 

@@ -16,6 +16,9 @@ const GRAZES_BEHIND_THE_WALL = 19; // left of the camp, behind the left wall: it
 // The seated bunny draws about 750 pixels, its shadow included.
 const SITS_FACING_V = 41; // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
 const SITS_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
+// The seated beaver draws about 1,190 pixels, its shadow included.
+const NIBBLES_FACING_V = 143; // right of the camp, behind the low end of the right wall, facing +v: all of it shows
+const NIBBLES_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored, its tail behind a small spruce: about 950 show
 const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`fox:${IN_THE_OPEN}`]: 500,
   [`fox:${IN_THE_FRONT_WOOD}`]: 300,
@@ -25,6 +28,8 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
   [`bunny:${SITS_FACING_V}`]: 600,
   [`bunny:${SITS_FACING_U}`]: 700,
+  [`beaver:${NIBBLES_FACING_V}`]: 1150,
+  [`beaver:${NIBBLES_FACING_U}`]: 880,
 };
 const HIDDEN_BELOW = 20;
 const LOOKS = 5;
@@ -34,6 +39,7 @@ const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
 const fox = speciesOf('fox');
 const deer = speciesOf('deer');
 const bunny = speciesOf('bunny');
+const beaver = speciesOf('beaver');
 
 // A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
 function known(seed: number, species = fox) {
@@ -143,8 +149,8 @@ async function expectOnSpot(page: Page, spot: { x: number; y: number }, what = '
   expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on ${what} (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
 }
 
-const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated' } as const;
-const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits' } as const;
+const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated', beaver: 'sits up with a twig' } as const;
+const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits', beaver: 'nibbles' } as const;
 
 for (const [species, seed] of [
   [fox, IN_THE_OPEN],
@@ -153,6 +159,8 @@ for (const [species, seed] of [
   [deer, GRAZES_BEHIND_THE_WALL],
   [bunny, SITS_FACING_V],
   [bunny, SITS_FACING_U],
+  [beaver, NIBBLES_FACING_V],
+  [beaver, NIBBLES_FACING_U],
 ] as const) {
   const { id, label } = species;
   const settles = SETTLES[id as keyof typeof SETTLES];
@@ -250,6 +258,7 @@ test.describe('under reduced motion', () => {
     [fox, IN_THE_OPEN],
     [deer, GRAZES_IN_THE_OPEN],
     [bunny, SITS_FACING_V],
+    [beaver, NIBBLES_FACING_V],
   ] as const)
     test(`the ${species.label} is at its rest spot from the first frame it shows, and never moves`, async ({ page }) => {
       await stopClock(page);
