@@ -1310,6 +1310,37 @@ export const extras = {
         "loop": true
       }
     }
+  },
+  "beaver": {
+    "frame": {
+      "w": 76,
+      "h": 52
+    },
+    "pivot": {
+      "x": 35,
+      "y": 40
+    },
+    "hull": "polygon(25px 6px, 25px 8px, 21px 8px, 21px 10px, 20px 10px, 20px 12px, 17px 12px, 17px 16px, 10px 16px, 10px 18px, 9px 18px, 9px 20px, 8px 20px, 8px 28px, 9px 28px, 9px 36px, 10px 36px, 10px 40px, 11px 40px, 11px 42px, 12px 42px, 12px 44px, 14px 44px, 14px 46px, 19px 46px, 19px 48px, 32px 48px, 32px 46px, 42px 46px, 42px 44px, 47px 44px, 47px 42px, 49px 42px, 49px 40px, 66px 40px, 66px 38px, 68px 38px, 68px 36px, 70px 36px, 70px 30px, 69px 30px, 69px 26px, 66px 26px, 66px 24px, 55px 24px, 55px 22px, 49px 22px, 49px 20px, 47px 20px, 47px 18px, 44px 18px, 44px 16px, 42px 16px, 42px 14px, 39px 14px, 39px 12px, 37px 12px, 37px 10px, 34px 10px, 34px 8px, 32px 8px, 32px 6px)",
+    "clips": {
+      "idle": {
+        "url": "/art/pixel/beaver-idle.webp?v=160f2aa3",
+        "frames": 69,
+        "frameMs": 100,
+        "loop": true
+      },
+      "walk": {
+        "url": "/art/pixel/beaver-walk.webp?v=98358657",
+        "frames": 16,
+        "frameMs": 70,
+        "loop": true
+      },
+      "sit": {
+        "url": "/art/pixel/beaver-sit.webp?v=9e53b0d6",
+        "frames": 18,
+        "frameMs": 70,
+        "loop": false
+      }
+    }
   }
 } satisfies Record<string, SpriteArt>;
 

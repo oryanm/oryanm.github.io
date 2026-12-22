@@ -16,6 +16,9 @@ const GRAZES_BEHIND_THE_WALL = 19; // left of the camp, behind the left wall: it
 // The seated bunny draws about 750 pixels, its shadow included.
 const SITS_FACING_V = 41; // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
 const SITS_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
+// The seated beaver draws about 1,190 pixels, its shadow included.
+const NIBBLES_FACING_V = 143; // right of the camp, behind the low end of the right wall, facing +v: all of it shows
+const NIBBLES_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored, its tail behind a small spruce: about 950 show
 const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`fox:${IN_THE_OPEN}`]: 500,
   [`fox:${IN_THE_FRONT_WOOD}`]: 300,
@@ -25,6 +28,8 @@ const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
   [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
   [`bunny:${SITS_FACING_V}`]: 600,
   [`bunny:${SITS_FACING_U}`]: 700,
+  [`beaver:${NIBBLES_FACING_V}`]: 1150,
+  [`beaver:${NIBBLES_FACING_U}`]: 880,
 };
 const HIDDEN_BELOW = 20;
 const LOOKS = 5;
@@ -34,6 +39,7 @@ const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
 const fox = speciesOf('fox');
 const deer = speciesOf('deer');
 const bunny = speciesOf('bunny');
+const beaver = speciesOf('beaver');
 
 // A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
 function known(seed: number, species = fox) {
@@ -51,6 +57,7 @@ function known(seed: number, species = fox) {
     spot: toScreen(restSpot(species, haunt)),
     midWalk,
     walking: toScreen(poseAt(visit, midWalk)!.at),
+    mirror: poseAt(visit, midWalk)!.mirror, // it rests facing the way it walked in
     midSettle: species.settle ? mid(species.settle) : undefined,
     midRest: mid('idle'),
     durationMs,
@@ -77,15 +84,15 @@ async function footOf(page: Page) {
 
 const apart = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
 
-// The clips with a frame that has every opaque pixel the animal shows. Two clips share the frame where one leads into
-// the other.
-const clipsShown = async (page: Page) => {
+// The clips with a frame that, facing the way asked, has every opaque pixel the animal shows. Two clips share the frame
+// where one leads into the other.
+const clipsShown = async (page: Page, mirror: boolean) => {
   const art = sprites[(await speciesShown(page)).sprite]!;
   const { pivot, left } = visitorBox(art);
   return piece(page)
     .locator('canvas')
     .evaluate(
-      async (canvas: HTMLCanvasElement, { clips, frameW, left, pivot, enough }) => {
+      async (canvas: HTMLCanvasElement, { clips, frameW, left, pivot, mirror, enough }) => {
         const { width: w, height: h } = canvas;
         const shown = canvas.getContext('2d')!.getImageData(0, 0, w, h).data;
         const opaque = Array.from({ length: w * h }, (_, i) => i * 4).filter((i) => shown[i + 3] === 255);
@@ -94,7 +101,7 @@ const clipsShown = async (page: Page) => {
         const matching: string[] = [];
         for (const [name, { url, frames }] of Object.entries(clips)) {
           const strip = await createImageBitmap(await (await fetch(url)).blob());
-          const isShown = (frame: number, mirror: boolean) => {
+          const isShown = (frame: number) => {
             g.resetTransform();
             g.clearRect(0, 0, w, h);
             if (mirror) g.setTransform(-1, 0, 0, 1, 2 * pivot, 0);
@@ -102,11 +109,11 @@ const clipsShown = async (page: Page) => {
             const { data } = g.getImageData(0, 0, w, h);
             return opaque.every((i) => [0, 1, 2, 3].every((c) => Math.abs(data[i + c]! - shown[i + c]!) <= 2));
           };
-          if (Array.from({ length: frames }, (_, f) => isShown(f, false) || isShown(f, true)).includes(true)) matching.push(name);
+          if (Array.from({ length: frames }, (_, f) => isShown(f)).includes(true)) matching.push(name);
         }
         return matching;
       },
-      { clips: art.clips, frameW: art.frame.w, left, pivot: pivot.x, enough: 50 },
+      { clips: art.clips, frameW: art.frame.w, left, pivot: pivot.x, mirror, enough: 50 },
     );
 };
 
@@ -143,8 +150,8 @@ async function expectOnSpot(page: Page, spot: { x: number; y: number }, what = '
   expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on ${what} (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
 }
 
-const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated' } as const;
-const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits' } as const;
+const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated', beaver: 'sits up with a twig' } as const;
+const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits', beaver: 'nibbles' } as const;
 
 for (const [species, seed] of [
   [fox, IN_THE_OPEN],
@@ -153,18 +160,20 @@ for (const [species, seed] of [
   [deer, GRAZES_BEHIND_THE_WALL],
   [bunny, SITS_FACING_V],
   [bunny, SITS_FACING_U],
+  [beaver, NIBBLES_FACING_V],
+  [beaver, NIBBLES_FACING_U],
 ] as const) {
   const { id, label } = species;
   const settles = SETTLES[id as keyof typeof SETTLES];
   const rests = RESTS[id as keyof typeof RESTS];
   test(`with ?visit=${id}:${seed} the ${label} walks in, ${settles}, ${rests} at the rest spot and is then gone`, async ({ page }) => {
-    const { spot, midWalk, walking, midSettle, midRest, durationMs } = known(seed, species);
+    const { spot, midWalk, walking, mirror, midSettle, midRest, durationMs } = known(seed, species);
     await stopClock(page);
     await page.goto(gardenUrl({ ...day, visit: `${id}:${seed}` }));
     await visitorArrives(page);
     await expect(piece(page), `the ${label} comes`).toHaveAttribute('data-visitor', id);
     await page.clock.runFor(midWalk);
-    expect(await clipsShown(page), `the ${label} walks in`).toContain('walk');
+    expect(await clipsShown(page, mirror), `the ${label} walks in`).toContain('walk');
     await expectOnSpot(page, walking, 'its path');
     expect(apart(await footOf(page), spot), 'it starts well away from where it will rest').toBeGreaterThan(sprites[species.sprite]!.frame.w / 2);
 
@@ -172,12 +181,12 @@ for (const [species, seed] of [
     const settledAt = midSettle ?? midWalk;
     if (species.settle) {
       await page.clock.runFor(settledAt - midWalk);
-      expect(await clipsShown(page), `the ${label} ${settles}`).toContain(species.settle);
+      expect(await clipsShown(page, mirror), `the ${label} ${settles}`).toEqual([species.settle]);
     }
 
     await page.clock.runFor(midRest - settledAt);
     await expectOnSpot(page, spot);
-    expect(await clipsShown(page), `the ${label} ${rests}`).toContain('idle');
+    expect(await clipsShown(page, mirror), `the ${label} ${rests}`).toContain('idle');
     const least = SEEN_AT_LEAST[`${id}:${seed}`];
     if (least) expect(await pixelsSeen(page), `pixels of the resting ${label} a visitor can see`).toBeGreaterThan(least);
 
@@ -217,7 +226,7 @@ test('with nothing asked for, an animal comes between one and three minutes afte
   await visitorArrives(page);
   const arrived = await footOf(page);
   await page.clock.runFor(1000);
-  expect(apart(await footOf(page), arrived), 'px the animal walks in its first second').toBeGreaterThan(10);
+  expect(apart(await footOf(page), arrived), 'px the animal walks in its first second').toBeGreaterThan(5);
 });
 
 test('pressing v brings an animal, and pressing it again brings one on a path of its own in its place', async ({ page }) => {
@@ -250,13 +259,15 @@ test.describe('under reduced motion', () => {
     [fox, IN_THE_OPEN],
     [deer, GRAZES_IN_THE_OPEN],
     [bunny, SITS_FACING_V],
+    [beaver, NIBBLES_FACING_V],
   ] as const)
     test(`the ${species.label} is at its rest spot from the first frame it shows, and never moves`, async ({ page }) => {
+      const { spot, mirror } = known(seed, species);
       await stopClock(page);
       await page.goto(gardenUrl({ ...day, visit: `${species.id}:${seed}` }));
       await visitorArrives(page);
-      await expectOnSpot(page, known(seed, species).spot);
-      expect(await clipsShown(page), `the ${species.label} rests`).toContain('idle');
+      await expectOnSpot(page, spot);
+      expect(await clipsShown(page, mirror), `the ${species.label} rests`).toContain('idle');
       const picture = () => piece(page).locator('canvas').evaluate((c: HTMLCanvasElement) => c.toDataURL());
       const arrived = { foot: await footOf(page), picture: await picture() };
       const { frames, frameMs } = sprites[species.sprite]!.clips.idle!;

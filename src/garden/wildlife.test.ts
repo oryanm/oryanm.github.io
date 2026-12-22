@@ -17,12 +17,14 @@ const LEAVES = WALK_IN + SIT + STAY + GET_UP + WALK_OUT;
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
 
-const [fox, deer, bunny] = wildlife as [Species, Species, Species];
-// The clip timings of each species' art, as art/pixel/fox.mjs, art/pixel/deer.mjs and art/pixel/bunny.mjs give them.
+const [fox, deer, bunny, beaver] = wildlife as [Species, Species, Species, Species];
+// The clip timings of each species' art, as art/pixel/fox.mjs, art/pixel/deer.mjs, art/pixel/bunny.mjs and
+// art/pixel/beaver.mjs give them.
 const artClips = {
   fox: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, sit: { frames: 14, frameMs: 70 } },
   deer: { idle: { frames: 58, frameMs: 100 }, walk: { frames: 20, frameMs: 60 }, lower: { frames: 19, frameMs: 60 } },
   bunny: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 12, frameMs: 50 } },
+  beaver: { idle: { frames: 69, frameMs: 100 }, walk: { frames: 16, frameMs: 70 }, sit: { frames: 18, frameMs: 70 } },
 };
 
 describe('a visit', () => {
@@ -95,7 +97,7 @@ describe('a visit', () => {
   });
 });
 
-describe.each([fox, deer, bunny])('a path through the forest for the $id', (animal) => {
+describe.each([fox, deer, bunny, beaver])('a path through the forest for the $id', (animal) => {
   const animalClips = artClips[animal.id as keyof typeof artClips];
   // A made-up wood: a thing half a tile wide every 1.7 tiles over the whole world box.
   const wood: Footprint[] = [];
@@ -140,7 +142,7 @@ describe.each([fox, deer, bunny])('a path through the forest for the $id', (anim
   });
 
   it('is a short walk in, one rest and a short walk out', () => {
-    const short = { walk: expect.stringMatching(/^[uv]$/), loops: expect.toSatisfy((n: number) => ROAM.loops.includes(n as 3)) };
+    const short = { walk: expect.stringMatching(/^[uv]$/), loops: expect.toSatisfy((n: number) => (animal.loops ?? ROAM.loops).includes(n)) };
     for (const { haunt } of paths) expect(haunt.steps).toEqual([short, 'rest', short]);
   });
 
@@ -183,9 +185,9 @@ describe('nextVisit', () => {
     }
   });
 
-  it('brings a fox on a low roll, a deer on a middle one and a bunny on a high one', () => {
+  it('brings a fox, a deer, a bunny and a beaver, each on its own quarter of the rolls', () => {
     const species = rolls.map((roll) => nextVisit(() => roll, true).species.id);
-    expect(species).toEqual(['fox', 'fox', 'deer', 'bunny', 'bunny']);
+    expect(species).toEqual(['fox', 'deer', 'bunny', 'beaver', 'beaver']);
   });
 
   it('gives a visit a seed of its own', () => {
@@ -204,6 +206,7 @@ describe('parseVisit', () => {
     expect(parseVisit('?visit=deer:7', half)).toEqual({ species: deer, seed: 7 });
     expect(parseVisit('?visit=deer', half)).toEqual({ species: deer, seed: 50_000 });
     expect(parseVisit('?visit=bunny:7', half)).toEqual({ species: bunny, seed: 7 });
+    expect(parseVisit('?visit=beaver:7', half)).toEqual({ species: beaver, seed: 7 });
   });
 
   it.each(['', '?visit=', '?visit=heron', '?visit=heron:7', '?visit=fox:', '?visit=fox:left-gap', '?visit=fox:-1', '?visit=fox:1.5', '?visit=:7', '?visit=fox:7:x'])('takes %j as no visit', (search) => {
