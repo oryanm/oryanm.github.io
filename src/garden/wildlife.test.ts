@@ -106,8 +106,13 @@ describe.each([fox, deer, bunny, beaver])('a path through the forest for the $id
   const paths = Array.from({ length: 300 }, (_, seed) => {
     const haunt = hauntOf({ species: animal, seed }, wood);
     const visit = planVisit(animal, haunt, animalClips, { stayMs: 6000, still: false });
+    // Each place it stands, once: it holds one for a whole walk frame, and for its whole rest.
     const stood: UV[] = [];
-    for (let t = 0; t < visit.durationMs; t += 10) stood.push(poseAt(visit, t)!.at);
+    for (let t = 0; t < visit.durationMs; t += 10) {
+      const { at } = poseAt(visit, t)!;
+      const last = stood.at(-1);
+      if (at.u !== last?.u || at.v !== last.v) stood.push(at);
+    }
     return { seed, haunt, stood };
   });
   const everywhere = paths.flatMap(({ seed, stood }) => stood.map((at) => ({ seed, at })));

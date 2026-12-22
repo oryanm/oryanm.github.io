@@ -94,7 +94,10 @@ export function wander({ id, stride, loops: counts = ROAM.loops }: Species, rng:
     if (gap(span(place, place), camp.box) < camp.clear) continue;
     const reach = span({ u: place.u - ROAM.near - longest, v: place.v - ROAM.near - longest }, { u: place.u + ROAM.near + longest, v: place.v + ROAM.near + longest });
     const nearby = blocks.filter(({ box, clear }) => gap(reach, box) < clear);
-    const isClear = (a: UV, b: UV) => isInside(a) && isInside(b) && nearby.every(({ box, clear }) => gap(span(a, b), box) >= clear);
+    const isClear = (a: UV, b: UV) => {
+      const way = span(a, b);
+      return isInside(a) && isInside(b) && nearby.every(({ box, clear }) => gap(way, box) >= clear);
+    };
     for (let look = 0; look < ROAM.looks; look++) {
       const spot = { u: place.u + between(-ROAM.near, ROAM.near), v: place.v + between(-ROAM.near, ROAM.near) };
       if (!isClear(spot, spot)) continue;
