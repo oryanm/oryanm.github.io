@@ -64,7 +64,6 @@ a{color:inherit}
 blockquote{margin:1.4rem 0;padding:.2rem 0 .2rem 1.3rem;border-left:2px solid var(--gold);font-size:1.06em;font-style:italic;max-width:60ch;color:var(--ink)}
 blockquote .src{display:block;margin-top:.5rem;font-style:normal;font-family:var(--ui);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
 .dropcap::first-letter{font-family:var(--disp);float:left;font-size:3.35em;line-height:.86;padding:.06em .12em 0 0;color:var(--gold)}
-/* hero */
 header.hero{padding:4.2rem 0 1rem;text-align:left;border-bottom:1px double var(--line-strong);position:relative}
 header.hero h1{font-size:clamp(2.3rem,6vw,3.9rem);letter-spacing:.045em}
 header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);max-width:56ch;margin-top:1.1rem;line-height:1.55}
@@ -73,13 +72,11 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 .epigraph{margin:1.8rem 0 2.2rem;font-size:1.13em;font-style:italic;max-width:62ch}
 .epigraph .src{font-style:normal;font-family:var(--ui);font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);display:block;margin-top:.45rem}
 .dot{width:.55em;height:.55em;border-radius:50%;display:inline-block}
-/* wheel section */
 .wheelwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:1.6rem;align-items:start}
 @media (min-width:821px){.wheelwrap{margin-inline:-.8rem}}
 @media (min-width:1366px){.wheelwrap{grid-template-columns:minmax(0,1fr) clamp(300px,23vw,330px);margin-inline:-1.9rem}}
 .wheelcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:.8rem;overflow-x:auto}
-/* .vnode text is 18.7 of the drawing's 1180 units, so 11px on screen at this width */
-.wheelcard svg{display:block;width:100%;min-width:700px;height:auto}
+.wheelcard svg{--drawing:1180px;--label:18.7;--smallest-label:11.1;display:block;width:100%;min-width:calc(var(--drawing)*var(--smallest-label)/var(--label));height:auto}
 .wheeltools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.2rem 0 .8rem}
 .tabs{display:flex;gap:.5rem}
 .wheeltools input[type=search]{font-family:var(--ui);font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;padding:.42rem .7rem;flex:0 1 17rem;min-width:0}
@@ -105,7 +102,6 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 #dossier .usernote .lbl{color:var(--gold)}
 .xref{display:inline-block;font-family:var(--ui);font-size:.76rem;padding:.14rem .55rem;margin:.15rem .25rem .15rem 0;border:1px solid var(--line-strong);border-radius:99px;background:none;color:var(--ink);cursor:pointer}
 .xref:hover{background:var(--surface2)}
-/* index view */
 #indexview{display:none}
 #indexview.on{display:block}
 .famgroup{margin:1.4rem 0}
@@ -113,8 +109,7 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 .chips{display:flex;flex-wrap:wrap;gap:.45rem}
 .chips button{font-family:var(--ui);font-size:.82rem;padding:.32rem .7rem;border-radius:99px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);cursor:pointer}
 .chips button:hover{background:var(--surface2)}
-/* wheel svg */
-.vnode{cursor:pointer;font-family:var(--ui);font-size:18.7px;fill:var(--ink)}
+.vnode{cursor:pointer;font-family:var(--ui);font-size:calc(var(--label)*1px);fill:var(--ink)}
 .vnode circle.core{stroke:var(--ground);stroke-width:1.4}
 .vnode.hub{font-family:var(--disp);letter-spacing:.08em}
 .vnode.dim{opacity:.16}
@@ -126,7 +121,6 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 .sector{stroke:none}
 .halotext{font-family:var(--disp);font-size:18.7px;letter-spacing:.1em;fill:var(--ink-soft)}
 .instnote{font-family:var(--ui);font-size:.78rem;color:var(--ink-soft);border:1px dashed var(--line-strong);border-radius:4px;padding:.45rem .7rem;margin:.6rem 0 .2rem}
-/* cards, tables, figures */
 figure{margin:1.8rem 0}
 figure .figscroll{overflow-x:auto}
 figure svg{width:100%;min-width:960px;height:auto;display:block}
@@ -139,7 +133,6 @@ td{padding:.62rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;f
 tr:last-child td{border-bottom:none}
 td b{font-family:var(--ui);font-weight:600;font-size:.85em}
 .meanmid{background:var(--q-tem-soft);font-weight:700}
-/* authors */
 .authgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(315px,100%),1fr));gap:.9rem;margin-top:1.4rem}
 details.auth{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden}
 details.auth summary{list-style:none;cursor:pointer;padding:.95rem 1.1rem;display:block}
@@ -152,24 +145,19 @@ details.auth .body{padding:.2rem 1.1rem 1.1rem;font-size:.95rem;border-top:1px s
 details.auth .body p{margin:.7rem 0}
 details.auth .keys{font-family:var(--ui);font-size:.74rem;color:var(--ink-soft);letter-spacing:.03em;margin-top:.6rem}
 details.auth[open] summary .thesis{opacity:.75}
-/* timeline */
 .tlwrap{overflow-x:auto;padding:.4rem 0 1rem}
-/* ladder + vice pairing */
 .pairgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:.7rem;margin-top:1rem}
 .pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.7rem .9rem;font-family:var(--ui);font-size:.86rem}
 .pair .vice{color:var(--q-cou);text-align:right}
 .pair .vs{font-family:var(--disp);font-size:.66rem;color:var(--ink-soft);letter-spacing:.1em}
 .pair .virt{color:var(--q-tem);font-weight:600}
 .pair small{display:block;font-size:.72rem;color:var(--ink-soft);font-weight:400}
-/* notes mapped */
 .notegrid{display:grid;gap:.8rem;margin-top:1.2rem}
 .note{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:4px;padding:.9rem 1.1rem;font-size:.95rem}
 .note .yours{font-family:var(--ui);font-size:.76rem;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);display:block;margin-bottom:.3rem}
 .note p{margin:.35rem 0;max-width:none}
-/* questions */
 ol.qs{padding-left:1.3rem;max-width:68ch}
 ol.qs li{margin:.9rem 0}
-/* sources */
 .srcs{font-size:.92rem;columns:2;column-gap:2.6rem;max-width:none}
 .srcs p{break-inside:avoid;max-width:none;margin:.5rem 0}
 @media(max-width:820px){.srcs{columns:1}}
@@ -307,7 +295,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
       <g font-size="11" fill="var(--ink-soft)" text-anchor="middle" style="font-family:var(--ui)">
         <text x="70" y="118">500 BC</text><text x="490" y="118">AD 1</text><text x="905" y="118">500</text><text x="1310" y="118">1300</text><text x="1560" y="118">1800</text>
       </g>
-      <!-- philosophy: above -->
       <g text-anchor="middle" style="font-family:var(--ui)" font-size="11.6">
         <g><line x1="140" y1="130" x2="140" y2="96" stroke="var(--q-wis)"/><circle cx="140" cy="130" r="3.4" fill="var(--q-wis)"/><text x="132" y="86" fill="var(--ink)" font-weight="600">Plato</text><text x="132" y="72" fill="var(--ink-soft)" font-size="10">canon founded · Rep. IV</text></g>
         <g><line x1="192" y1="130" x2="192" y2="46" stroke="var(--q-wis)"/><circle cx="192" cy="130" r="3.4" fill="var(--q-wis)"/><text x="192" y="36" fill="var(--ink)" font-weight="600">Aristotle</text><text x="192" y="22" fill="var(--ink-soft)" font-size="10">mean · phronēsis · habit</text></g>
@@ -319,7 +306,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
         <g><line x1="734" y1="130" x2="734" y2="46" stroke="var(--q-theo)"/><circle cx="734" cy="130" r="3.4" fill="var(--q-theo)"/><text x="762" y="36" fill="var(--ink)" font-weight="600">Plotinus → Porphyry</text><text x="762" y="22" fill="var(--ink-soft)" font-size="10">grades: civic → purifying → exemplary</text></g>
         <g><line x1="830" y1="130" x2="830" y2="96" stroke="var(--q-theo)"/><circle cx="830" cy="130" r="3.4" fill="var(--q-theo)"/><text x="830" y="86" fill="var(--ink)" font-weight="600">Macrobius</text><text x="830" y="72" fill="var(--ink-soft)" font-size="10">4×4 grid to the Latin West</text></g>
       </g>
-      <!-- scripture/church: below -->
       <g text-anchor="middle" style="font-family:var(--ui)" font-size="11.6">
         <g><line x1="96" y1="130" x2="96" y2="176" stroke="var(--q-jus)"/><circle cx="96" cy="130" r="3.4" fill="var(--q-jus)"/><text x="96" y="192" fill="var(--ink)" font-weight="600">Proverbs · Job · Eccl.</text><text x="96" y="206" fill="var(--ink-soft)" font-size="10">fear of the LORD (older &amp; ongoing)</text></g>
         <g><line x1="430" y1="130" x2="430" y2="176" stroke="var(--q-jus)"/><circle cx="430" cy="130" r="3.4" fill="var(--q-jus)"/><text x="430" y="192" fill="var(--ink)" font-weight="600">Wisdom 8:7 · 4 Macc · Philo</text><text x="430" y="206" fill="var(--ink-soft)" font-size="10">the four named in Greek Scripture</text></g>
@@ -446,7 +432,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
         <text x="490" y="34" fill="var(--ink-soft)" letter-spacing=".18em" text-anchor="middle" style="font-family:var(--disp)">THE VIRTUE</text>
         <text x="860" y="34" fill="var(--ink-soft)" letter-spacing=".18em" text-anchor="middle" style="font-family:var(--disp)">MAXIMUS</text>
         <text x="860" y="50" fill="var(--ink-soft)" font-size="10" text-anchor="middle" font-style="italic">Centuries on Love — its discipline</text>
-        <!-- left: soul powers -->
         <g>
           <rect x="30" y="72" width="180" height="64" rx="4" fill="var(--q-wis-soft)" stroke="var(--q-wis)"/>
           <text x="120" y="99" text-anchor="middle" fill="var(--ink)" font-weight="600">Reason</text>
@@ -458,7 +443,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="120" y="319" text-anchor="middle" fill="var(--ink)" font-weight="600">Appetite</text>
           <text x="120" y="337" text-anchor="middle" fill="var(--ink-soft)" font-size="10.5" font-style="italic">epithymētikon — the many</text>
         </g>
-        <!-- center: virtues -->
         <g>
           <rect x="392" y="72" width="196" height="64" rx="4" fill="none" stroke="var(--q-wis)" stroke-width="1.6"/>
           <text x="490" y="99" text-anchor="middle" fill="var(--q-wis)" letter-spacing=".1em" style="font-family:var(--disp)">WISDOM</text>
@@ -470,7 +454,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="490" y="319" text-anchor="middle" fill="var(--q-tem)" letter-spacing=".1em" style="font-family:var(--disp)">TEMPERANCE</text>
           <text x="490" y="337" text-anchor="middle" fill="var(--ink-soft)" font-size="10.5">pleasure in tune with reason</text>
         </g>
-        <!-- right: maximus -->
         <g>
           <rect x="770" y="72" width="180" height="64" rx="4" fill="var(--surface2)" stroke="var(--line-strong)"/>
           <text x="860" y="99" text-anchor="middle" fill="var(--ink)" font-weight="600">prayer &amp; contemplation</text>
@@ -488,7 +471,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
         </g>
         <text x="300" y="94" text-anchor="middle" fill="var(--ink-soft)" font-size="10" font-style="italic">perfected, becomes</text>
         <text x="678" y="94" text-anchor="middle" fill="var(--ink-soft)" font-size="10" font-style="italic">is given, as discipline,</text>
-        <!-- justice band -->
         <rect x="30" y="396" width="920" height="52" rx="4" fill="var(--q-jus-soft)" stroke="var(--q-jus)" stroke-width="1.6"/>
         <text x="490" y="419" text-anchor="middle" fill="var(--q-jus)" letter-spacing=".14em" style="font-family:var(--disp)">JUSTICE</text>
         <text x="490" y="437" text-anchor="middle" fill="var(--ink-soft)" font-size="10.5">not a fourth power but the right order of all three — “each doing its own” (Rep. 433a); the will rendering each his due (ST II-II 58); the powers’ concord Godward (Maximus)</text>
@@ -522,13 +504,11 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="480" y="56">the ladder of supplement</text>
           <text x="790" y="56">the ladder of the desert — Prakt. prol. 8; CC 1.2</text>
         </g>
-        <!-- rails -->
         <g stroke="var(--line-strong)" stroke-width="1.2">
           <line x1="110" y1="90" x2="110" y2="580"/><line x1="230" y1="90" x2="230" y2="580"/>
           <line x1="420" y1="90" x2="420" y2="580"/><line x1="540" y1="90" x2="540" y2="580"/>
           <line x1="730" y1="90" x2="730" y2="580"/><line x1="850" y1="90" x2="850" y2="580"/>
         </g>
-        <!-- Romans: 5 rungs -->
         <g text-anchor="middle">
           <g stroke="var(--line-strong)"><line x1="110" y1="560" x2="230" y2="560"/><line x1="110" y1="445" x2="230" y2="445"/><line x1="110" y1="330" x2="230" y2="330"/><line x1="110" y1="215" x2="230" y2="215"/><line x1="110" y1="100" x2="230" y2="100"/></g>
           <text x="170" y="552" fill="var(--ink)">suffering</text>
@@ -538,7 +518,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="170" y="92" fill="var(--q-lov)" font-weight="600">love poured out</text>
           <text x="170" y="596" fill="var(--ink-soft)" font-size="10" font-style="italic">“hope does not put us to shame”</text>
         </g>
-        <!-- 2 Peter: 8 rungs -->
         <g text-anchor="middle">
           <g stroke="var(--line-strong)"><line x1="420" y1="560" x2="540" y2="560"/><line x1="420" y1="494" x2="540" y2="494"/><line x1="420" y1="428" x2="540" y2="428"/><line x1="420" y1="362" x2="540" y2="362"/><line x1="420" y1="296" x2="540" y2="296"/><line x1="420" y1="230" x2="540" y2="230"/><line x1="420" y1="164" x2="540" y2="164"/><line x1="420" y1="100" x2="540" y2="100"/></g>
           <text x="480" y="552" fill="var(--ink)">faith</text>
@@ -551,7 +530,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="480" y="92" fill="var(--q-lov)" font-weight="600">love</text>
           <text x="480" y="596" fill="var(--ink-soft)" font-size="10" font-style="italic">a Hellenistic sorites, baptized</text>
         </g>
-        <!-- Evagrius: 7 rungs -->
         <g text-anchor="middle">
           <g stroke="var(--line-strong)"><line x1="730" y1="560" x2="850" y2="560"/><line x1="730" y1="483" x2="850" y2="483"/><line x1="730" y1="406" x2="850" y2="406"/><line x1="730" y1="329" x2="850" y2="329"/><line x1="730" y1="252" x2="850" y2="252"/><line x1="730" y1="175" x2="850" y2="175"/><line x1="730" y1="100" x2="850" y2="100"/></g>
           <text x="790" y="552" fill="var(--ink)">faith</text>
@@ -563,7 +541,6 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
           <text x="790" y="92" fill="var(--ink)" font-size="11">knowledge → <tspan font-style="italic">theologia</tspan></text>
           <text x="790" y="596" fill="var(--ink-soft)" font-size="10" font-style="italic">“love is the offspring of dispassion”</text>
         </g>
-        <!-- axis -->
         <g>
           <path d="M40 560 L40 110" stroke="currentColor" fill="none" marker-end="url(#ar3)"/>
           <text x="40" y="586" text-anchor="middle" fill="var(--ink-soft)" font-size="10.5">fear · struggle</text>
@@ -744,7 +721,6 @@ const FAM = {
   lov:{label:"Love · Caritas", css:"--q-lov", soft:"--q-lov-soft"}
 };
 const NODES = [
-// ————— CENTER & HUBS —————
 {id:"caritas", f:"lov", hub:true, n:"Love", g:"agapē · ἀγάπη", l:"caritas",
  b:"The center of the whole structure: friendship of man with God (ST II-II 23.1, on John 15:15) and the form of every other virtue — it does not replace prudence, justice, courage or temperance but directs their every act to the last end (23.8). Without it, courage and liberality themselves profit nothing (1 Cor 13:3).",
  pl:[["Paul","the greatest of the three that abide (1 Cor 13:13); its anatomy: patient, kind, without envy or boast, bearing–believing–hoping–enduring all things (13:4–8)"],["Augustine","the four cardinal virtues are four forms of love (De Mor. I.15.25); virtue is the order of love (Civ. Dei 15.22)"],["Maximus","“a good disposition of the soul by which one prefers nothing that exists to the knowledge of God” (CC 1.1); the synthesis of every virtue"],["Aquinas","form of the virtues; friendship with God; greatest of all virtues (ST II-II 23; I-II 66.6)"]],
@@ -792,7 +768,6 @@ const NODES = [
  q:[["Rejoice in hope, be patient in tribulation, be constant in prayer.","Romans 12:12"]],
  v:"Despair (the good abandoned as impossible) and presumption (seized as already secured) — pusillanimity and presumption writ eternal (ST II-II 20–21).",
  x:["fides","caritas","magnanimity","fear"]},
-// ————— LOVE RING —————
 {id:"peace", f:"lov", ring:true, ang:-90, n:"Peace", g:"eirēnē · εἰρήνη", l:"pax",
  b:"Not truce but “the tranquility of order” (Augustine, Civ. Dei 19.13) — charity’s internal act, the concord love establishes in and between souls.",
  pl:[["Paul","third fruit of the Spirit (Gal 5:22); “the peace of God … will guard your hearts” (Phil 4:7)"],["Jesus","“Blessed are the peacemakers, for they shall be called sons of God” (Mt 5:9)"],["Aquinas","effect of charity (ST II-II 29)"]],
@@ -828,7 +803,6 @@ const NODES = [
  b:"Active generosity of character — the sixth fruit of the Spirit, kindness with its sleeves rolled up; “full of goodness, filled with all knowledge” (Rom 15:14).",
  pl:[["Paul","fruit of the Spirit (Gal 5:22)"],["Psalms","“taste and see that the LORD is good” (34:8) — creaturely goodness as likeness"]],
  x:["kindness","mercy"]},
-// ————— WISDOM QUADRANT —————
 {id:"fear", f:"wis", arc:1, n:"Fear of the LORD", g:"yir’at YHWH", l:"timor Domini",
  b:"“The beginning of wisdom” (Prov 9:10) — reverence that makes teachable. In the gift-lists it stands first going up and last coming down (Isa 11:2–3); Augustine’s staircase starts here and ends in wisdom’s peace.",
  pl:[["Proverbs & Job","wisdom’s beginning and definition (Prov 1:7; Job 28:28)"],["Sirach","its root and crown (1:14–20)"],["Aquinas","gift attached to hope (reverence refusing presumption) and to temperance (ST II-II 19)"]],
@@ -895,7 +869,6 @@ const NODES = [
  pl:[["Proverbs","6:6–11; “whatever your hand finds to do, do it with your might” (Eccl 9:10)"],["Paul","“Do not be slothful in zeal, be fervent in spirit” (Rom 12:11)"],["Aquinas","solicitude belongs to prudence (ST II-II 47.9); acedia its opposite number (35)"]],
  x:["industry","prudence"],
  u:"Unsorted on the worked list — because it is triple-seated: care (prudence), toil (courage), and the cure of acedia (charity’s joy)."},
-// ————— JUSTICE QUADRANT —————
 {id:"religion", f:"jus", arc:1, n:"Religion", g:"eusebeia · εὐσέβεια", l:"religio",
  b:"Worship due to God — justice’s chief potential part, since this debt can never be paid in full. Its acts: devotion, prayer, sacrifice, vows, praise. Plato had already filed piety as a part of justice; the Stoics agreed; Aquinas built the whole edifice.",
  pl:[["Plato","piety the part of justice concerned with service of the gods (Euthyphro 12e)"],["Stoics","eusebeia under justice (Stobaeus 2.61)"],["Aquinas","religio, chief among justice’s potential parts (ST II-II 81)"]],
@@ -982,7 +955,6 @@ const NODES = [
  b:"The turn itself — a change of mind that changes direction. No pagan catalogue has it: the sage corrects his errors, but metanoia grieves, confesses, and is remade. Aquinas, characteristically, still finds it a drawer: the penitent wills to right the wrong done to God — a part of justice.",
  pl:[["The gospel","its first word: “Repent, for the kingdom of heaven is at hand” (Mt 3:2; 4:17)"],["Paul","“godly grief produces a repentance that leads to salvation without regret” (2 Cor 7:10)"],["Climacus","step 5: the renewal of baptism, “the daughter of hope and the refusal of despair”"],["Symeon","the door of conscious grace — no virtue real that has not passed through it"],["Aquinas","penance a species of justice (ST III 85.3)"],["Ezra–Nehemiah","its corporate form: Israel confesses its sins and signs a covenant (Neh 9–10)"]],
  x:["penthos","humility","fides"]},
-// ————— COURAGE QUADRANT —————
 {id:"magnanimity", f:"cou", arc:1, n:"Magnanimity", g:"megalopsychia · μεγαλοψυχία", l:"magnanimitas",
  b:"The stretch of spirit toward great things worthy of great honor — Aristotle’s “adornment of the virtues,” whose portrait walks slowly and does not remember wrongs. Aquinas reconciles it with humility: magnanimity judges God’s gifts in us truly, humility our own deficiency truly — both are right.",
  pl:[["Aristotle","NE IV.3 — claiming great honors because worthy of them; its flanks vanity and small-souledness"],["Stoics","megalopsychia a sub-virtue of courage (Stobaeus 2.61)"],["Aquinas","part of fortitude; compatible with humility (ST II-II 129, esp. 129.3 ad 4); pusillanimity condemned by the buried talent (133, on Mt 25)"]],
@@ -1037,7 +1009,6 @@ const NODES = [
  b:"Witness unto death — for Aquinas the crown of fortitude, because it holds fast to truth and justice against the greatest of evils. 4 Maccabees had already moved courage’s exemplar from the battlefield to the witness-stand.",
  pl:[["4 Maccabees","Eleazar and the seven brothers: devout reason master of fire and rack (chs. 5–17)"],["Jesus","“greater love has no one than this, that someone lay down his life” (Jn 15:13)"],["Aquinas","endurance, fortitude’s chief act, carried to death (ST II-II 124.2)"]],
  x:["endurance","caritas"]},
-// ————— TEMPERANCE QUADRANT —————
 {id:"continence", f:"tem", arc:1, n:"Continence", g:"enkrateia · ἐγκράτεια", l:"continentia",
  b:"Ruling bad desire without yet being free of it — for Aristotle less than full virtue (the temperate no longer fight), but dignified by Scripture as a fruit of the Spirit: less sanguine about the flesh’s docility, it honors the fight.",
  pl:[["Aristotle","enkrateia below temperance: the continent has base appetites and rules them (NE VII.9)"],["Stoics","a sub-virtue of temperance (Stobaeus 2.60)"],["Paul","fruit of the Spirit (Gal 5:23); “every athlete exercises self-control in all things” (1 Cor 9:25); preached to Felix until he trembled (Acts 24:25)"],["2 Peter","the ladder’s fourth rung (1:6)"]],
@@ -1128,7 +1099,6 @@ const NODES = [
  u:"Unsorted on the worked list — twin-seated: temperance’s even keel, charity’s joy."},
 ];
 
-// ————— geometry —————
 const SVG_NS = "http://www.w3.org/2000/svg";
 const rota = document.getElementById("rota");
 const C = 590, R_CORE = 92, R_RING = 132, R_HUB = 207, R_A1 = 302, R_A2 = 362, R_SEC_IN = 160, R_SEC_OUT = 558, R_HALO = 570;
@@ -1140,12 +1110,14 @@ const famC = f => `var(${FAM[f].css})`, famS = f => `var(${FAM[f].soft})`;
 const byId = {}; NODES.forEach(n=>byId[n.id]=n);
 const pos = {};
 
-// assign angles: the two arcs share one fan, so an inner label runs out between two outer nodes
+function innerBetweenOuter(q){
+  const along = arc => NODES.filter(n=>n.f===q && n.arc===arc).map((n,i,arr)=>({n, at:(i+0.5)/arr.length}));
+  return [...along(1), ...along(2)].sort((a,b)=>a.at-b.at).map(o=>o.n);
+}
 for(const q in QUAD){
   const Q = QUAD[q];
-  const along = arc => NODES.filter(n=>n.f===q && n.arc===arc).map((n,i,arr)=>({n, at:(i+0.5)/arr.length}));
-  const fan = [...along(1), ...along(2)].sort((a,b)=>a.at-b.at);
-  fan.forEach(({n},i)=>{
+  const fan = innerBetweenOuter(q);
+  fan.forEach((n,i)=>{
     n._a = Q.s + (i+0.5)*(Q.e-Q.s)/fan.length;
     pos[n.id] = pt(n._a, n.arc===1 ? R_A1 : R_A2);
   });
@@ -1154,16 +1126,13 @@ for(const q in QUAD){
 NODES.filter(n=>n.ring).forEach(n=>{ n._a = n.ang; pos[n.id] = pt(n.ang, R_RING); });
 pos["caritas"] = [C,C];
 
-// layers
 const gSec = el("g",{},rota), gSpk = el("g",{},rota), gX = el("g",{},rota), gN = el("g",{},rota);
 
-// sectors
 for(const q in QUAD){
   const Q = QUAD[q], s = Q.s+1, e = Q.e-1;
   const [x1,y1] = pt(s,R_SEC_IN), [x2,y2] = pt(s,R_SEC_OUT), [x3,y3] = pt(e,R_SEC_OUT), [x4,y4] = pt(e,R_SEC_IN);
   el("path",{d:`M${x1} ${y1} L${x2} ${y2} A${R_SEC_OUT} ${R_SEC_OUT} 0 0 1 ${x3} ${y3} L${x4} ${y4} A${R_SEC_IN} ${R_SEC_IN} 0 0 0 ${x1} ${y1} Z`, fill:famS(q), "class":"sector"},gSec);
 }
-// theōsis halo — the wheel opens upward (2 Pet 1:4; Maximus, Amb. 7; Palamas)
 el("circle",{cx:C,cy:C,r:R_HALO,fill:"none",stroke:"var(--line-strong)","stroke-dasharray":"2 9","stroke-width":1.2,opacity:.8},gSec);
 {
   const [hx1,hy1] = pt(-180,R_HALO), [hx2,hy2] = pt(0,R_HALO);
@@ -1172,7 +1141,6 @@ el("circle",{cx:C,cy:C,r:R_HALO,fill:"none",stroke:"var(--line-strong)","stroke-
   const htp = el("textPath",{startOffset:"50%","text-anchor":"middle",href:"#haloPath"},ht);
   htp.textContent = "ΘΕΩΣΙΣ · THE WHEEL OPENS UPWARD — LIKENESS BY GRACE · THEAETETUS 176B · 2 PETER 1:4 · MAXIMUS · PALAMAS";
 }
-// spokes
 for(const q in QUAD){
   const [hx,hy] = pos["hub-"+q];
   const [cx0,cy0] = pt(QUAD[q].c, R_CORE);
@@ -1187,7 +1155,6 @@ NODES.filter(n=>n.ring).forEach(n=>{
   el("line",{x1,y1,x2,y2,stroke:famC(n.f),"class":"spoke"},gSpk);
 });
 
-// contested links
 const XPAIRS = [["patience","hub-wis"],["humility","magnanimity"],["kindness","caritas"],["religion","fides"],["vindication","meekness"],["cheer","joy"],["equanimity","caritas"],["liberality","alms"],["friendliness","philadelphia"],["fear","spes"],["directness","truth"],["diligence","industry"],["penthos","joy"],["nepsis","sobriety"],["repentance","humility"]];
 const xEls = [];
 XPAIRS.forEach(([a,b])=>{
@@ -1198,7 +1165,6 @@ XPAIRS.forEach(([a,b])=>{
   xEls.push({a,b,el:p});
 });
 
-// nodes
 const nodeEls = {};
 function nodeGroup(n){
   const g = el("g",{"class":"vnode","tabindex":"0",role:"button","aria-label":`${n.n} — ${FAM[n.f].label}`},gN);
@@ -1208,7 +1174,6 @@ function nodeGroup(n){
   nodeEls[n.id]=g;
   return g;
 }
-// satellites: radial labels
 NODES.filter(n=>n.arc).forEach(n=>{
   const g = nodeGroup(n);
   const [x,y] = pos[n.id];
@@ -1219,7 +1184,6 @@ NODES.filter(n=>n.arc).forEach(n=>{
   if(n.u){ el("circle",{cx:x,cy:y,r:9,fill:"none",stroke:"var(--gold)","stroke-width":1,"stroke-dasharray":"2 3"},g); }
   if(n.inst){ el("rect",{x:x-8.5,y:y-8.5,width:17,height:17,fill:"none",stroke:"var(--ink-soft)","stroke-width":1,opacity:.85,transform:`rotate(45 ${x} ${y})`},g); }
 });
-// ring nodes: horizontal labels
 NODES.filter(n=>n.ring).forEach(n=>{
   const g = nodeGroup(n);
   const [x,y] = pos[n.id];
@@ -1233,7 +1197,6 @@ NODES.filter(n=>n.ring).forEach(n=>{
   if(rest.length) el("tspan",{x, dx:c>0?14:-14, dy:20},t).textContent = rest.join(" ");
   if(n.u){ el("circle",{cx:x,cy:y,r:10,fill:"none",stroke:"var(--gold)","stroke-width":1,"stroke-dasharray":"2 3"},g); }
 });
-// hubs
 for(const q in QUAD){
   const n = byId["hub-"+q]; const g = nodeGroup(n); g.classList.add("hub");
   const [x,y] = pos[n.id];
@@ -1242,7 +1205,6 @@ for(const q in QUAD){
   const t = el("text",{x,y,dy:6.5,"text-anchor":"middle",fill:famC(q)},g);
   t.textContent = QUAD[q].label;
 }
-// center
 {
   const n = byId["caritas"]; const g = nodeGroup(n); g.classList.add("hub");
   el("circle",{cx:C,cy:C,r:R_CORE,fill:famS("lov"),stroke:famC("lov"),"stroke-width":2},g);
@@ -1253,7 +1215,6 @@ for(const q in QUAD){
   el("tspan",{x:C,dy:24},t3).textContent = "the virtues";
 }
 
-// ————— dossier —————
 const dossier = document.getElementById("dossier");
 let selected = null, showX = false;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
@@ -1279,27 +1240,25 @@ function select(id){
   }));
   dossier.scrollTop = 0;
 }
-// below the view the dossier comes up to the reader; beside it, the page moves only if the heading is out of the window
+const dossierIsBesideWheel = () => getComputedStyle(dossier).position==="sticky";
 function openDossier(id){
   select(id);
-  if(getComputedStyle(dossier).position==="sticky") dossier.querySelector("h3").scrollIntoView({block:"nearest"});
+  if(dossierIsBesideWheel()) dossier.querySelector("h3").scrollIntoView({block:"nearest"});
   else dossier.scrollIntoView();
 }
 
-// ————— search —————
-// best first: how a name starts, then any name, then a virtue's sorting note, then the notes of the four hubs, which quote whole columns
+const NAME_START = 0, ANY_NAME = 1, SORTING_NOTE = 2, HUB_NOTE = 3, NO_MATCH = -1;
 function find(q){
   if(!q) return NODES;
   const rank = n => {
-    if(n.n.toLowerCase().startsWith(q)) return 0;
-    if((n.n+" "+(n.g||"")+" "+(n.l||"")).toLowerCase().includes(q)) return 1;
-    if(!(n.u||"").toLowerCase().includes(q)) return -1;
-    return n.id.startsWith("hub-") ? 3 : 2;
+    if(n.n.toLowerCase().startsWith(q)) return NAME_START;
+    if((n.n+" "+(n.g||"")+" "+(n.l||"")).toLowerCase().includes(q)) return ANY_NAME;
+    if(!(n.u||"").toLowerCase().includes(q)) return NO_MATCH;
+    return n.id.startsWith("hub-") ? HUB_NOTE : SORTING_NOTE;
   };
-  return NODES.map(n=>({n, r:rank(n)})).filter(o=>o.r>=0).sort((a,b)=>a.r-b.r).map(o=>o.n);
+  return NODES.map(n=>({n, r:rank(n)})).filter(o=>o.r!==NO_MATCH).sort((a,b)=>a.r-b.r).map(o=>o.n);
 }
 
-// ————— index view —————
 const indexview = document.getElementById("indexview");
 function buildIndex(hits){
   let h = "";
@@ -1315,7 +1274,6 @@ function buildIndex(hits){
   indexview.innerHTML = h;
   indexview.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>openDossier(b.dataset.go)));
 }
-// ————— controls —————
 const tabWheel = document.getElementById("tabWheel"), tabIndex = document.getElementById("tabIndex");
 const wheelview = document.getElementById("wheelview");
 function setTab(w){
