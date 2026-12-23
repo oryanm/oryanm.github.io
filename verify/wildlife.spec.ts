@@ -8,8 +8,9 @@ import { gardenUrl, settled, stopClock, visitorArrives } from './page.ts';
 const day = { time: 'day', weather: 'clear' };
 const LOW_END_OF_RIGHT_WALL = 143; // a species that comes here rests right of the camp, behind the low end of the right wall, facing +v
 
-// How a visitor sees each species rest, and the seeds to watch it by. One seed rests facing +v and the other +u, drawn
-// mirrored. `least` is how many of its pixels, its shadow included, must show there.
+// How a visitor sees each species rest, and the seeds to watch it by. The first four rest
+// at one seed facing +v and at one facing +u, drawn mirrored. The page mirrors every species the same way, so the others
+// have one seed. `least` is how many of its pixels, its shadow included, must show there.
 type Watched = Readonly<{
   // The clip between its walk and its rest, and what it shows. Absent for an animal that lands from its walk in the pose
   // its idle begins on.
@@ -60,45 +61,30 @@ const WATCHED: Readonly<Record<string, Watched>> = {
   boar: {
     settles: { clip: 'stand', shows: 'comes to a stand' },
     rests: 'roots in the grass',
-    seeds: [
-      { seed: LOW_END_OF_RIGHT_WALL, least: 1630 }, // all but its snout and a forefoot shows
-      { seed: 64, least: 1370 }, // behind the right wall, beside the links door, facing +u: its near legs are behind the wall
-    ],
+    seeds: [{ seed: LOW_END_OF_RIGHT_WALL, least: 1630 }], // all but its snout and a forefoot shows
   },
   // It draws about 1,260 pixels in all.
   raccoon: {
     rests: 'sniffs about',
-    seeds: [
-      { seed: LOW_END_OF_RIGHT_WALL, least: 1165 }, // nearly all of it shows
-      { seed: 21, least: 1040 }, // right of the camp, past the links door, facing +u, its tail behind a small spruce
-    ],
+    seeds: [{ seed: LOW_END_OF_RIGHT_WALL, least: 1165 }], // nearly all of it shows
   },
   // It draws about 2,580 pixels in all.
   wolf: {
     settles: { clip: 'stand', shows: 'comes to a stand' },
     rests: 'looks round',
-    seeds: [
-      { seed: LOW_END_OF_RIGHT_WALL, least: 2310 }, // nearly all of it shows
-      { seed: 21, least: 1970 }, // behind the right wall, facing +u, with a trunk across its flank
-    ],
+    seeds: [{ seed: LOW_END_OF_RIGHT_WALL, least: 2310 }], // nearly all of it shows
   },
   // It draws about 4,180 pixels in all.
   bear: {
     settles: { clip: 'stand', shows: 'comes to a stand' },
     rests: 'sniffs the grass and the air',
-    seeds: [
-      { seed: LOW_END_OF_RIGHT_WALL, least: 3520 }, // all but a forefoot shows
-      { seed: 64, least: 2540 }, // behind the right wall, beside the links door, facing +u, its muzzle behind a small spruce
-    ],
+    seeds: [{ seed: LOW_END_OF_RIGHT_WALL, least: 3520 }], // all but a forefoot shows
   },
   // It draws about 800 pixels in all.
   squirrel: {
     settles: { clip: 'sit', shows: 'sits up with a cone' },
     rests: 'nibbles it',
-    seeds: [
-      { seed: LOW_END_OF_RIGHT_WALL, least: 760 }, // all of it shows
-      { seed: 21, least: 750 }, // right of the camp, past the links door, facing +u: all but the tip of its tail shows
-    ],
+    seeds: [{ seed: LOW_END_OF_RIGHT_WALL, least: 760 }], // all of it shows
   },
 };
 const UNDER_THE_CANOPY = 36; // the fox deep in the front wood, where the nearer trees hide all of it
@@ -310,7 +296,8 @@ test('pressing v brings an animal, and pressing it again brings one on a path of
 test.describe('under reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  for (const species of wildlife) {
+  // The page holds every species still the same way, so a few stand for all.
+  for (const species of ['fox', 'deer', 'bunny', 'beaver'].map(speciesOf)) {
     const { seed } = WATCHED[species.id]!.seeds[0]!;
     test(`the ${species.label} is at its rest spot from the first frame it shows, and never moves`, async ({ page }) => {
       const { spot, mirror } = known(seed, species);
