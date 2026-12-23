@@ -7,8 +7,8 @@ import Base from '../layouts/Base.astro';
 <style is:inline>
 :root{
   --ground:#F3EEE2; --surface:#FBF8F0; --surface2:#EBE3CF; --ink:#2B2417; --ink-soft:#6E6350;
-  --line:#D9CFB6; --line-strong:#B9AC8C; --gold:#9A6D0B;
-  --q-wis:#2D5FA8; --q-jus:#9A6D0B; --q-cou:#B03A2E; --q-tem:#2E7D5B; --q-theo:#6E4A8E; --q-lov:#A63A5A;
+  --line:#D9CFB6; --line-strong:#B9AC8C; --gold:#825C09;
+  --q-wis:#2D5FA8; --q-jus:#825C09; --q-cou:#B03A2E; --q-tem:#2E7D5B; --q-theo:#6E4A8E; --q-lov:#A63A5A;
   --q-wis-soft:rgba(45,95,168,.09); --q-jus-soft:rgba(154,109,11,.10); --q-cou-soft:rgba(176,58,46,.08); --q-tem-soft:rgba(46,125,91,.09); --q-theo-soft:rgba(110,74,142,.09); --q-lov-soft:rgba(166,58,90,.10);
   --shadow:0 1px 2px rgba(43,36,23,.06),0 8px 28px -12px rgba(43,36,23,.18);
   --serif:"Cardo",Georgia,"Times New Roman",serif;
@@ -85,6 +85,7 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 /* .vnode text is 18.7 of the drawing's 1180 units, so 11px on screen at this width */
 .wheelcard svg{display:block;width:100%;min-width:700px;height:auto}
 .wheeltools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.2rem 0 .8rem}
+.tabs{display:flex;gap:.5rem}
 .wheeltools input[type=search]{font-family:var(--ui);font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;padding:.42rem .7rem;flex:0 1 17rem;min-width:0}
 .searchnote{font-family:var(--ui);font-size:.85rem;margin:0 0 .8rem}
 .searchnote:empty{margin:0}
@@ -282,9 +283,11 @@ kbd{font-family:var(--ui);font-size:.75em;border:1px solid var(--line-strong);bo
   <p class="eyebrow">Section II</p>
   <h2>The Wheel</h2>
   <p>Every virtue in the tradition’s extended family, arranged as the manuscripts arranged them — a <em>rota</em>. The four quadrants are the cardinal virtues with their parts on two arcs; faith and hope stand inside; love holds the hub with its own offspring around it. <strong>Click any node</strong> (or use the Index tab) to open its dossier: names in Greek and Latin, where each tradition files it, its opposed vices, its scriptural anchors — and, for every virtue that appears on the worked list sorted in Section VIII, a sorting note (✦ in the Index). Dashed arcs mark <strong>contested placements</strong> — virtues the traditions file in different houses. Two further marks come from the Byzantines: a small diamond ◇ flags the <strong>bodily instruments</strong> — fasting, discipline, silence, plain living, toil — which John of Damascus ranks as tools of virtue rather than virtues (right use makes them virtue; display makes them passion); and the faint outer halo names where the whole wheel opens — <span class="gk">theōsis</span>, likeness by grace, which is no virtue at all but what the virtues are <em>for</em> (2 Pet 1:4; Palamas).</p>
-  <div class="wheeltools" role="tablist" aria-label="Wheel views">
-    <button class="tab" id="tabWheel" role="tab" aria-selected="true" aria-controls="wheelview">Wheel</button>
-    <button class="tab" id="tabIndex" role="tab" aria-selected="false" aria-controls="indexview">Index</button>
+  <div class="wheeltools">
+    <div class="tabs" role="tablist" aria-label="Wheel views">
+      <button class="tab" id="tabWheel" role="tab" aria-selected="true" aria-controls="wheelview">Wheel</button>
+      <button class="tab" id="tabIndex" role="tab" aria-selected="false" aria-controls="indexview">Index</button>
+    </div>
     <button class="tglbtn" id="xToggle" aria-pressed="false">Show contested placements</button>
     <input type="search" id="vSearch" placeholder="Find a virtue… (e.g. patience)" aria-label="Search virtues">
   </div>
@@ -1263,7 +1266,7 @@ function select(id){
   for(const k in nodeEls) nodeEls[k].classList.toggle("sel", k===id);
   xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===id || o.b===id));
   let h = `<div class="fam"><span class="dot" style="background:${famC(n.f)}"></span>${FAM[n.f].label}${n.hub?" · principal virtue":""}</div>`;
-  h += `<h3>${esc(n.n)}</h3>`;
+  h += `<h3 tabindex="-1">${esc(n.n)}</h3>`;
   h += `<div class="names">${esc(n.g||"")}${n.g&&n.l?" — ":""}${esc(n.l||"")}</div>`;
   if(n.inst) h += `<div class="instnote">◇ Bodily instrument — John of Damascus ranks this among the “virtues of the body”: a tool of the soul’s virtue, not yet the virtue. Used with humility it sanctifies; performed for display it becomes a passion (On the Virtues and the Vices; cf. Colossians 2:20–23).</div>`;
   h += `<p class="brief">${n.b}</p>`;
@@ -1273,12 +1276,17 @@ function select(id){
   if(n.x && n.x.length){ h += `<div class="blk"><div class="lbl">See also</div>` + n.x.filter(x=>byId[x]).map(x=>`<button class="xref" data-go="${x}">${esc(byId[x].n)}</button>`).join("") + `</div>`; }
   if(n.u){ h += `<div class="usernote"><div class="lbl" style="font-family:var(--ui);font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.3rem">Sorting note · Section VIII</div>${n.u}</div>`; }
   dossier.innerHTML = h;
-  dossier.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{ select(b.dataset.go); }));
+  dossier.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
+    openDossier(b.dataset.go);
+    dossier.querySelector("h3").focus({preventScroll:stacked()});
+  }));
+  dossier.scrollTop = 0;
 }
-// where the dossier is stacked below the view, bring it up to the reader
+// below the view, not beside it
+const stacked = () => getComputedStyle(dossier).position!=="sticky";
 function openDossier(id){
   select(id);
-  if(getComputedStyle(dossier).position!=="sticky") dossier.scrollIntoView();
+  if(stacked()) dossier.scrollIntoView();
 }
 
 // ————— search —————
@@ -1316,12 +1324,17 @@ const wheelview = document.getElementById("wheelview");
 function setTab(w){
   tabWheel.setAttribute("aria-selected",w?"true":"false");
   tabIndex.setAttribute("aria-selected",w?"false":"true");
+  tabWheel.tabIndex = w?0:-1;
+  tabIndex.tabIndex = w?-1:0;
   wheelview.style.display = w?"":"none";
   indexview.classList.toggle("on",!w);
   if(w) wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
 }
 tabWheel.addEventListener("click",()=>setTab(true));
 tabIndex.addEventListener("click",()=>setTab(false));
+for(const [tab, other] of [[tabWheel,tabIndex],[tabIndex,tabWheel]]){
+  tab.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); other.click(); other.focus(); } });
+}
 const xt = document.getElementById("xToggle");
 xt.addEventListener("click",()=>{
   showX = !showX;
