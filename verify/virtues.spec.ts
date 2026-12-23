@@ -25,7 +25,7 @@ test.describe('in a 1440 px window', () => {
     expect(dossier!.x, 'the dossier starts right of the wheel').toBeGreaterThanOrEqual(drawing!.x + drawing!.width);
   });
 
-  test('a search finds a virtue by its sorting note, holds when the tab changes, and Enter opens the match', async ({ page }) => {
+  test('a search finds a virtue by another of its names, holds when the tab changes, and Enter opens the match', async ({ page }) => {
     await visit(page);
     await search(page).fill('compassion');
     await tab(page, 'Index').click();
