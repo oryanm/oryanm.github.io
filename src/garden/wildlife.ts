@@ -54,6 +54,11 @@ export const wildlife: readonly Species[] = [
   { id: 'deer', label: 'deer', sprite: 'deer', stride: 0.875, settle: 'lower', stayMs: TIMING.stay },
   { id: 'bunny', label: 'bunny', sprite: 'bunny', stride: 0.75, stayMs: TIMING.stay },
   { id: 'beaver', label: 'beaver', sprite: 'beaver', stride: 0.375, loops: [5, 7, 8, 10], settle: 'sit', stayMs: TIMING.stay },
+  { id: 'boar', label: 'boar', sprite: 'boar', stride: 0.6875, settle: 'stand', stayMs: TIMING.stay },
+  { id: 'raccoon', label: 'raccoon', sprite: 'raccoon', stride: 0.4375, loops: [5, 6, 7, 9], stayMs: TIMING.stay },
+  { id: 'wolf', label: 'wolf', sprite: 'wolf', stride: 1, settle: 'stand', stayMs: TIMING.stay },
+  { id: 'bear', label: 'bear', sprite: 'bear', stride: 0.875, settle: 'stand', stayMs: TIMING.stay },
+  { id: 'squirrel', label: 'squirrel', sprite: 'squirrel', stride: 0.75, settle: 'sit', stayMs: TIMING.stay },
 ];
 
 // A round patch of ground that something stands on, so an animal may not.

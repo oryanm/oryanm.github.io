@@ -17,14 +17,17 @@ const LEAVES = WALK_IN + SIT + STAY + GET_UP + WALK_OUT;
 const visit = planVisit(badger, sett, clips, { stayMs: STAY, still: false });
 const pose = (t: number): Pose => poseAt(visit, t)!;
 
-const [fox, deer, bunny, beaver] = wildlife as [Species, Species, Species, Species];
-// The clip timings of each species' art, as art/pixel/fox.mjs, art/pixel/deer.mjs, art/pixel/bunny.mjs and
-// art/pixel/beaver.mjs give them.
-const artClips = {
+// The clip timings of each species' art, as the file named after it in art/pixel gives them.
+const artClips: Readonly<Record<string, Parameters<typeof planVisit>[2]>> = {
   fox: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, sit: { frames: 14, frameMs: 70 } },
   deer: { idle: { frames: 58, frameMs: 100 }, walk: { frames: 20, frameMs: 60 }, lower: { frames: 19, frameMs: 60 } },
   bunny: { idle: { frames: 60, frameMs: 100 }, walk: { frames: 12, frameMs: 50 } },
   beaver: { idle: { frames: 69, frameMs: 100 }, walk: { frames: 16, frameMs: 70 }, sit: { frames: 18, frameMs: 70 } },
+  boar: { idle: { frames: 70, frameMs: 100 }, walk: { frames: 16, frameMs: 60 }, stand: { frames: 8, frameMs: 60 } },
+  raccoon: { idle: { frames: 66, frameMs: 100 }, walk: { frames: 16, frameMs: 65 } },
+  wolf: { idle: { frames: 70, frameMs: 100 }, walk: { frames: 16, frameMs: 70 }, stand: { frames: 10, frameMs: 70 } },
+  bear: { idle: { frames: 70, frameMs: 100 }, walk: { frames: 20, frameMs: 70 }, stand: { frames: 12, frameMs: 70 } },
+  squirrel: { idle: { frames: 70, frameMs: 100 }, walk: { frames: 12, frameMs: 60 }, sit: { frames: 17, frameMs: 70 } },
 };
 
 describe('a visit', () => {
@@ -97,8 +100,8 @@ describe('a visit', () => {
   });
 });
 
-describe.each([fox, deer, bunny, beaver])('a path through the forest for the $id', (animal) => {
-  const animalClips = artClips[animal.id as keyof typeof artClips];
+describe.each(wildlife)('a path through the forest for the $id', (animal) => {
+  const animalClips = artClips[animal.id]!;
   // A made-up wood: a thing half a tile wide every 1.7 tiles over the whole world box.
   const wood: Footprint[] = [];
   for (let u = -20; u <= 48; u += 1.7) for (let v = -20; v <= 48; v += 1.7) wood.push({ at: { u, v }, radius: 0.25 });
@@ -152,7 +155,7 @@ describe.each([fox, deer, bunny, beaver])('a path through the forest for the $id
   });
 
   it('never jumps: it moves by at most one walk frame at a time', () => {
-    const frame = animal.stride! / animalClips.walk.frames;
+    const frame = animal.stride! / animalClips.walk!.frames;
     const steps = paths.flatMap(({ stood }) => stood.slice(1).map((b, k) => b.u - stood[k]!.u + b.v - stood[k]!.v));
     expect(steps.filter((step) => Math.abs(step) > FLOAT && Math.abs(step - frame) > FLOAT)).toEqual([]);
     expect(steps.some((step) => Math.abs(step - frame) <= FLOAT)).toBe(true);
@@ -190,9 +193,10 @@ describe('nextVisit', () => {
     }
   });
 
-  it('brings a fox, a deer, a bunny and a beaver, each on its own quarter of the rolls', () => {
-    const species = rolls.map((roll) => nextVisit(() => roll, true).species.id);
-    expect(species).toEqual(['fox', 'deer', 'bunny', 'beaver', 'beaver']);
+  it('brings each animal as often as any other', () => {
+    const visits = { fox: 0, deer: 0, bunny: 0, beaver: 0, boar: 0, raccoon: 0, wolf: 0, bear: 0, squirrel: 0 };
+    for (let i = 0; i < 900; i++) visits[nextVisit(() => (i + 0.5) / 900, true).species.id as keyof typeof visits]++;
+    expect(visits).toEqual({ fox: 100, deer: 100, bunny: 100, beaver: 100, boar: 100, raccoon: 100, wolf: 100, bear: 100, squirrel: 100 });
   });
 
   it('gives a visit a seed of its own', () => {
@@ -205,13 +209,11 @@ describe('parseVisit', () => {
   const half = () => 0.5;
 
   it('reads a species and a seed, or a species alone with a fresh seed', () => {
-    expect(parseVisit('?time=night&visit=fox:7', half)).toEqual({ species: fox, seed: 7 });
-    expect(parseVisit('?visit=fox:0', half)).toEqual({ species: fox, seed: 0 });
-    expect(parseVisit('?visit=fox', half)).toEqual({ species: fox, seed: 50_000 });
-    expect(parseVisit('?visit=deer:7', half)).toEqual({ species: deer, seed: 7 });
-    expect(parseVisit('?visit=deer', half)).toEqual({ species: deer, seed: 50_000 });
-    expect(parseVisit('?visit=bunny:7', half)).toEqual({ species: bunny, seed: 7 });
-    expect(parseVisit('?visit=beaver:7', half)).toEqual({ species: beaver, seed: 7 });
+    for (const species of wildlife) {
+      expect(parseVisit(`?time=night&visit=${species.id}:7`, half)).toEqual({ species, seed: 7 });
+      expect(parseVisit(`?visit=${species.id}:0`, half)).toEqual({ species, seed: 0 });
+      expect(parseVisit(`?visit=${species.id}`, half)).toEqual({ species, seed: 50_000 });
+    }
   });
 
   it.each(['', '?visit=', '?visit=heron', '?visit=heron:7', '?visit=fox:', '?visit=fox:left-gap', '?visit=fox:-1', '?visit=fox:1.5', '?visit=:7', '?visit=fox:7:x'])('takes %j as no visit', (search) => {
