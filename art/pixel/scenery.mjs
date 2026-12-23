@@ -1,8 +1,10 @@
 import { Img, P, clamp, compose, hash, leaves, shear, swayRow, tone, wave } from './draw.mjs';
 import { amphora } from './amphora.mjs';
 import { basket } from './basket.mjs';
+import { bear } from './bear.mjs';
 import { beaver } from './beaver.mjs';
 import { bench } from './bench.mjs';
+import { boar } from './boar.mjs';
 import { bunny } from './bunny.mjs';
 import { bush } from './bush.mjs';
 import { bushLow } from './bush-low.mjs';
@@ -14,12 +16,15 @@ import { flowerBush } from './flower-bush.mjs';
 import { fox } from './fox.mjs';
 import { oliveTree } from './olives.mjs';
 import { pines } from './pines.mjs';
+import { raccoon } from './raccoon.mjs';
+import { squirrel } from './squirrel.mjs';
 import { statue, statueLyre, statueOwl } from './statues.mjs';
 import { tiles } from './tileset.mjs';
 import { urn } from './urn.mjs';
 import { walls } from './walls-arches.mjs';
 import { oaks, oakSpec } from './oaks.mjs';
 import { drawSpruce, spruces } from './blue-spruce.mjs';
+import { wolf } from './wolf.mjs';
 
 // ---------- trees ----------
 
@@ -264,4 +269,9 @@ export const extras = {
   deer,
   bunny,
   beaver,
+  boar,
+  raccoon,
+  wolf,
+  bear,
+  squirrel,
 };

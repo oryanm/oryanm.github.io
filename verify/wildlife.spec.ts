@@ -6,40 +6,108 @@ import { visitorBox } from '../src/renderers/pixel/visitor';
 import { gardenUrl, settled, stopClock, visitorArrives } from './page.ts';
 
 const day = { time: 'day', weather: 'clear' };
-// The seated fox draws 722 pixels, its shadow included. Each seed's fox rests in a different kind of place.
-const IN_THE_OPEN = 33; // in a gap in the back wood behind the right wall, with next to nothing nearer: nearly all of it shows
-const IN_THE_FRONT_WOOD = 125; // deep in the front wood, over a tree behind it and under nearer ones: more than half of it shows
-const UNDER_THE_CANOPY = 36; // deep in the front wood, where the nearer trees hide all of it
-// The grazing deer draws about 2,200 pixels, its shadow included.
-const GRAZES_IN_THE_OPEN = 21; // right of the camp, among the trunks past the links door, facing +u: most of it shows
-const GRAZES_BEHIND_THE_WALL = 19; // left of the camp, behind the left wall: its back and antlers show over the roof
-// The seated bunny draws about 750 pixels, its shadow included.
-const SITS_FACING_V = 41; // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
-const SITS_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
-// The seated beaver draws about 1,190 pixels, its shadow included.
-const NIBBLES_FACING_V = 143; // right of the camp, behind the low end of the right wall, facing +v: all of it shows
-const NIBBLES_FACING_U = 21; // right of the camp, past the links door, facing +u, drawn mirrored, its tail behind a small spruce: about 950 show
-const SEEN_AT_LEAST: Readonly<Record<string, number>> = {
-  [`fox:${IN_THE_OPEN}`]: 500,
-  [`fox:${IN_THE_FRONT_WOOD}`]: 300,
-  // The deer faces +u here, drawn mirrored, and shows about 1,670. Its mirror image reaches past its frame on the side
-  // of its antlers: cut at the frame's edge, it loses their tips and shows about 1,500.
-  [`deer:${GRAZES_IN_THE_OPEN}`]: 1580,
-  [`deer:${GRAZES_BEHIND_THE_WALL}`]: 800,
-  [`bunny:${SITS_FACING_V}`]: 600,
-  [`bunny:${SITS_FACING_U}`]: 700,
-  [`beaver:${NIBBLES_FACING_V}`]: 1150,
-  [`beaver:${NIBBLES_FACING_U}`]: 880,
+const LOW_END_OF_RIGHT_WALL = 143; // a species that comes here rests right of the camp, behind the low end of the right wall, facing +v
+
+// How a visitor sees each species rest, and the seeds to watch it by. One seed rests facing +v and the other +u, drawn
+// mirrored. `least` is how many of its pixels, its shadow included, must show there.
+type Watched = Readonly<{
+  // The clip between its walk and its rest, and what it shows. Absent for an animal that lands from its walk in the pose
+  // its idle begins on.
+  settles?: Readonly<{ clip: string; shows: string }>;
+  rests: string;
+  seeds: readonly Readonly<{ seed: number; least: number }>[];
+}>;
+const WATCHED: Readonly<Record<string, Watched>> = {
+  // It draws 722 pixels in all.
+  fox: {
+    settles: { clip: 'sit', shows: 'sits down' },
+    rests: 'is seated',
+    seeds: [
+      { seed: 33, least: 500 }, // in a gap in the back wood behind the right wall, with next to nothing nearer: nearly all of it shows
+      { seed: 125, least: 300 }, // deep in the front wood, over a tree behind it and under nearer ones: more than half of it shows
+    ],
+  },
+  // It draws about 2,200 pixels in all.
+  deer: {
+    settles: { clip: 'lower', shows: 'lowers its head to the grass' },
+    rests: 'grazes',
+    seeds: [
+      // Right of the camp, among the trunks past the links door, facing +u, drawn mirrored: about 1,670 show. Its mirror
+      // image reaches past its frame on the side of its antlers: cut at the frame's edge, it loses their tips and shows
+      // about 1,500.
+      { seed: 21, least: 1580 },
+      { seed: 19, least: 800 }, // left of the camp, behind the left wall: its back and antlers show over the roof
+    ],
+  },
+  // It draws about 750 pixels in all.
+  bunny: {
+    rests: 'lands seated',
+    seeds: [
+      { seed: 41, least: 600 }, // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
+      { seed: 21, least: 700 }, // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
+    ],
+  },
+  // It draws about 1,190 pixels in all.
+  beaver: {
+    settles: { clip: 'sit', shows: 'sits up with a twig' },
+    rests: 'nibbles',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 1150 }, // all of it shows
+      { seed: 21, least: 880 }, // right of the camp, past the links door, facing +u, its tail behind a small spruce: about 950 show
+    ],
+  },
+  // It draws about 2,000 pixels in all.
+  boar: {
+    settles: { clip: 'stand', shows: 'comes to a stand' },
+    rests: 'roots in the grass',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 1630 }, // all but its snout and a forefoot shows
+      { seed: 64, least: 1370 }, // behind the right wall, beside the links door, facing +u: its near legs are behind the wall
+    ],
+  },
+  // It draws about 1,260 pixels in all.
+  raccoon: {
+    rests: 'sniffs about',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 1165 }, // nearly all of it shows
+      { seed: 21, least: 1040 }, // right of the camp, past the links door, facing +u, its tail behind a small spruce
+    ],
+  },
+  // It draws about 2,580 pixels in all.
+  wolf: {
+    settles: { clip: 'stand', shows: 'comes to a stand' },
+    rests: 'looks round',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 2310 }, // nearly all of it shows
+      { seed: 21, least: 1970 }, // behind the right wall, facing +u, with a trunk across its flank
+    ],
+  },
+  // It draws about 4,180 pixels in all.
+  bear: {
+    settles: { clip: 'stand', shows: 'comes to a stand' },
+    rests: 'sniffs the grass and the air',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 3520 }, // all but a forefoot shows
+      { seed: 64, least: 2540 }, // behind the right wall, beside the links door, facing +u, its muzzle behind a small spruce
+    ],
+  },
+  // It draws about 800 pixels in all.
+  squirrel: {
+    settles: { clip: 'sit', shows: 'sits up with a cone' },
+    rests: 'nibbles it',
+    seeds: [
+      { seed: LOW_END_OF_RIGHT_WALL, least: 760 }, // all of it shows
+      { seed: 21, least: 750 }, // right of the camp, past the links door, facing +u: all but the tip of its tail shows
+    ],
+  },
 };
+const UNDER_THE_CANOPY = 36; // the fox deep in the front wood, where the nearer trees hide all of it
 const HIDDEN_BELOW = 20;
 const LOOKS = 5;
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
 const fox = speciesOf('fox');
-const deer = speciesOf('deer');
-const bunny = speciesOf('bunny');
-const beaver = speciesOf('beaver');
 
 // A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
 function known(seed: number, species = fox) {
@@ -150,23 +218,12 @@ async function expectOnSpot(page: Page, spot: { x: number; y: number }, what = '
   expect(apart(foot, spot), `the animal's foot (${foot.x}, ${foot.y}) is on ${what} (${spot.x}, ${spot.y}), to a pixel`).toBeLessThanOrEqual(1);
 }
 
-const SETTLES = { fox: 'sits down', deer: 'lowers its head to the grass', bunny: 'lands seated', beaver: 'sits up with a twig' } as const;
-const RESTS = { fox: 'is seated', deer: 'grazes', bunny: 'sits', beaver: 'nibbles' } as const;
-
-for (const [species, seed] of [
-  [fox, IN_THE_OPEN],
-  [fox, IN_THE_FRONT_WOOD],
-  [deer, GRAZES_IN_THE_OPEN],
-  [deer, GRAZES_BEHIND_THE_WALL],
-  [bunny, SITS_FACING_V],
-  [bunny, SITS_FACING_U],
-  [beaver, NIBBLES_FACING_V],
-  [beaver, NIBBLES_FACING_U],
-] as const) {
+for (const { species, settles, rests, seed, least } of wildlife.flatMap((species) => {
+  const { seeds, ...does } = WATCHED[species.id]!;
+  return seeds.map((s) => ({ species, ...does, ...s }));
+})) {
   const { id, label } = species;
-  const settles = SETTLES[id as keyof typeof SETTLES];
-  const rests = RESTS[id as keyof typeof RESTS];
-  test(`with ?visit=${id}:${seed} the ${label} walks in, ${settles}, ${rests} at the rest spot and is then gone`, async ({ page }) => {
+  test(`with ?visit=${id}:${seed} the ${label} walks in, ${settles ? `${settles.shows}, ` : ''}${rests} at the rest spot and is then gone`, async ({ page }) => {
     const { spot, midWalk, walking, mirror, midSettle, midRest, durationMs } = known(seed, species);
     await stopClock(page);
     await page.goto(gardenUrl({ ...day, visit: `${id}:${seed}` }));
@@ -177,18 +234,16 @@ for (const [species, seed] of [
     await expectOnSpot(page, walking, 'its path');
     expect(apart(await footOf(page), spot), 'it starts well away from where it will rest').toBeGreaterThan(sprites[species.sprite]!.frame.w / 2);
 
-    // An animal with no settle clip, such as the bunny, lands from its walk in the pose its idle begins on.
     const settledAt = midSettle ?? midWalk;
-    if (species.settle) {
+    if (settles || species.settle) {
       await page.clock.runFor(settledAt - midWalk);
-      expect(await clipsShown(page, mirror), `the ${label} ${settles}`).toEqual([species.settle]);
+      expect(await clipsShown(page, mirror), `the ${label} ${settles?.shows ?? 'has nothing between its walk and its rest'}`).toEqual([settles?.clip]);
     }
 
     await page.clock.runFor(midRest - settledAt);
     await expectOnSpot(page, spot);
     expect(await clipsShown(page, mirror), `the ${label} ${rests}`).toContain('idle');
-    const least = SEEN_AT_LEAST[`${id}:${seed}`];
-    if (least) expect(await pixelsSeen(page), `pixels of the resting ${label} a visitor can see`).toBeGreaterThan(least);
+    expect(await pixelsSeen(page), `pixels of the resting ${label} a visitor can see`).toBeGreaterThan(least);
 
     await page.clock.runFor(durationMs - midRest + 100);
     await expect(piece(page), `the ${label} has gone`).toHaveCount(0);
@@ -255,12 +310,8 @@ test('pressing v brings an animal, and pressing it again brings one on a path of
 test.describe('under reduced motion', () => {
   test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
-  for (const [species, seed] of [
-    [fox, IN_THE_OPEN],
-    [deer, GRAZES_IN_THE_OPEN],
-    [bunny, SITS_FACING_V],
-    [beaver, NIBBLES_FACING_V],
-  ] as const)
+  for (const species of wildlife) {
+    const { seed } = WATCHED[species.id]!.seeds[0]!;
     test(`the ${species.label} is at its rest spot from the first frame it shows, and never moves`, async ({ page }) => {
       const { spot, mirror } = known(seed, species);
       await stopClock(page);
@@ -284,4 +335,5 @@ test.describe('under reduced motion', () => {
       await page.clock.runFor(species.stayMs[0] + 100 - t);
       await expect(piece(page), `the ${species.label} has gone`).toHaveCount(0);
     });
+  }
 });
