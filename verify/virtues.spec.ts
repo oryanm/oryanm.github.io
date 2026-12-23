@@ -65,10 +65,28 @@ test.describe('on a phone', () => {
     await visit(page);
     await expect(index(page)).toBeVisible();
     await expect(wheel(page)).toBeHidden();
-    for (const name of ['Index', 'Wheel']) {
+    for (const [name, shown, hidden] of [['Index', index, wheel], ['Wheel', wheel, index]] as const) {
       await tab(page, name).click();
+      await expect(shown(page)).toBeVisible();
+      await expect(hidden(page)).toBeHidden();
       const { content, window } = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, window: document.documentElement.clientWidth }));
       expect(content, `with the ${name} tab open the page is as wide as the window (${window}px)`).toBeLessThanOrEqual(window);
     }
+  });
+
+  test('a virtue opened from the index moves focus to its dossier, which comes into view', async ({ page }) => {
+    await visit(page);
+    await index(page).getByRole('button', { name: 'Mercy' }).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Mercy');
+    await expect(dossierTitle(page)).toBeFocused();
+    await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('the button for contested placements is offered only with the wheel, which shows them', async ({ page }) => {
+    await visit(page);
+    const contested = page.getByRole('button', { name: 'Show contested placements' });
+    await expect(contested).toBeHidden();
+    await tab(page, 'Wheel').click();
+    await expect(contested).toBeVisible();
   });
 });

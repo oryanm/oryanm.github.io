@@ -144,7 +144,6 @@ details.auth summary .thesis{font-size:.92rem;font-style:italic;color:var(--ink-
 details.auth .body{padding:.2rem 1.1rem 1.1rem;font-size:.95rem;border-top:1px solid var(--line)}
 details.auth .body p{margin:.7rem 0}
 details.auth .keys{font-family:var(--ui);font-size:.74rem;color:var(--ink-soft);letter-spacing:.03em;margin-top:.6rem}
-details.auth[open] summary .thesis{opacity:.75}
 .tlwrap{overflow-x:auto;padding:.4rem 0 1rem}
 .pairgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:.7rem;margin-top:1rem}
 .pair{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:.5rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.7rem .9rem;font-family:var(--ui);font-size:.86rem}
@@ -1244,7 +1243,10 @@ const dossierIsBesideWheel = () => getComputedStyle(dossier).position==="sticky"
 function openDossier(id){
   select(id);
   if(dossierIsBesideWheel()) dossier.querySelector("h3").scrollIntoView({block:"nearest"});
-  else dossier.scrollIntoView();
+  else {
+    dossier.scrollIntoView();
+    dossier.querySelector("h3").focus({preventScroll:true});
+  }
 }
 
 const NAME_START = 0, ANY_NAME = 1, SORTING_NOTE = 2, HUB_NOTE = 3, NO_MATCH = -1;
@@ -1283,6 +1285,7 @@ function setTab(w){
   tabIndex.tabIndex = w?-1:0;
   wheelview.style.display = w?"":"none";
   indexview.classList.toggle("on",!w);
+  xt.hidden = !w;
   if(w) wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
 }
 tabWheel.addEventListener("click",()=>setTab(true));
@@ -1311,6 +1314,15 @@ search.addEventListener("keydown",e=>{
   const q = query(); if(!q) return;
   const [hit] = find(q);
   if(hit) openDossier(hit.id);
+});
+const sideScrollers = new ResizeObserver(entries=>entries.forEach(({target:box})=>{
+  if(box.scrollWidth>box.clientWidth) box.tabIndex = 0;
+  else box.removeAttribute("tabindex");
+}));
+document.querySelectorAll(".figscroll, .scrollx").forEach(box=>{
+  box.setAttribute("role","group");
+  box.setAttribute("aria-label",(box.querySelector("caption") || box.closest("section").querySelector("h2")).textContent);
+  sideScrollers.observe(box);
 });
 applySearch();
 select("caritas");
