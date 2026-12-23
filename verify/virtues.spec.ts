@@ -50,11 +50,41 @@ test.describe('in a 1440 px window', () => {
 
   test('"See also" moves focus to the new dossier\'s heading and shows its top', async ({ page }) => {
     await visit(page);
-    const link = page.locator('#dossier').getByRole('button', { name: 'Forgiveness' });
+    const link = page.locator('#dossier').getByRole('button', { name: 'Mercy' });
     await link.click();
-    await expect(dossierTitle(page)).toHaveText('Forgiveness');
+    await expect(dossierTitle(page)).toHaveText('Mercy');
     await expect(dossierTitle(page)).toBeFocused();
     await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+  });
+
+  test('a virtue on the wheel opens with a click or with Enter', async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: 'Patience' }).click();
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await wheel(page).getByRole('button', { name: 'Humility' }).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Humility');
+  });
+
+  test('the arrow keys move between the tabs and change the view', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Wheel').press('ArrowRight');
+    await expect(tab(page, 'Index')).toBeFocused();
+    await expect(index(page)).toBeVisible();
+    await tab(page, 'Index').press('ArrowLeft');
+    await expect(tab(page, 'Wheel')).toBeFocused();
+    await expect(wheel(page)).toBeVisible();
+  });
+
+  test('"Show contested placements" draws every contested link, and hides them again', async ({ page }) => {
+    await visit(page);
+    const contested = page.getByRole('button', { name: 'Show contested placements' });
+    const drawn = () => wheel(page).locator('.xlink').evaluateAll((links) => links.filter((link) => Number(getComputedStyle(link).opacity) > 0.5).length);
+    const all = await wheel(page).locator('.xlink').count();
+    expect(all, 'the wheel has contested links').toBeGreaterThan(0);
+    await contested.click();
+    await expect.poll(drawn).toBe(all);
+    await contested.click();
+    await expect.poll(drawn).toBeLessThan(all);
   });
 });
 
@@ -82,7 +112,7 @@ test.describe('on a phone', () => {
     await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
   });
 
-  test('the button for contested placements is offered only with the wheel, which shows them', async ({ page }) => {
+  test('the button for contested placements is offered only with the wheel', async ({ page }) => {
     await visit(page);
     const contested = page.getByRole('button', { name: 'Show contested placements' });
     await expect(contested).toBeHidden();
