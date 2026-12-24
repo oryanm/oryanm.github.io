@@ -6,6 +6,7 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search virtues' });
 const index = (page: Page) => page.getByRole('tabpanel', { name: 'Index of virtues by family' });
 const wheel = (page: Page) => page.getByRole('tabpanel', { name: 'Interactive wheel of the virtues' });
+const crystal = (page: Page) => page.getByRole('tabpanel', { name: 'Interactive crystal of the virtues' });
 const dossierTitle = (page: Page) => page.locator('#dossier').getByRole('heading');
 
 test.describe('in a 1440 px window', () => {
@@ -67,12 +68,16 @@ test.describe('in a 1440 px window', () => {
 
   test('the arrow keys move between the tabs and change the view', async ({ page }) => {
     await visit(page);
-    await tab(page, 'Wheel').press('ArrowRight');
-    await expect(tab(page, 'Index')).toBeFocused();
-    await expect(index(page)).toBeVisible();
-    await tab(page, 'Index').press('ArrowLeft');
-    await expect(tab(page, 'Wheel')).toBeFocused();
-    await expect(wheel(page)).toBeVisible();
+    for (const [from, key, to, shown] of [
+      ['Wheel', 'ArrowRight', 'Crystal', crystal],
+      ['Crystal', 'ArrowRight', 'Index', index],
+      ['Index', 'ArrowRight', 'Wheel', wheel],
+      ['Wheel', 'ArrowLeft', 'Index', index],
+    ] as const) {
+      await tab(page, from).press(key);
+      await expect(tab(page, to)).toBeFocused();
+      await expect(shown(page)).toBeVisible();
+    }
   });
 
   test('"Show contested placements" draws every contested link, and hides them again', async ({ page }) => {
@@ -86,6 +91,184 @@ test.describe('in a 1440 px window', () => {
     await contested.click();
     await expect.poll(drawn).toBeLessThan(all);
   });
+
+  test('"See also" lists a link on both virtues, whichever of them names it', async ({ page }) => {
+    await visit(page);
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    const linked = await page.locator('#dossier [data-go]').allTextContents();
+    expect(linked.length, 'Patience has links').toBeGreaterThan(0);
+    for (const name of linked) {
+      await search(page).fill(name);
+      await search(page).press('Enter');
+      await expect(dossierTitle(page)).toHaveText(name);
+      await expect(page.locator('#dossier').getByRole('button', { name: 'Patience', exact: true })).toHaveCount(1);
+    }
+  });
+
+  test('the crystal opens on the six pairs, and a virtue picked on it opens its dossier and keeps only what it links to bright', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+    await crystal(page).getByRole('button', { name: 'Love', exact: true }).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Love');
+    const linked = await page.locator('#dossier [data-go]').allTextContents();
+    const bright = () => crystal(page).locator('.cnode:not(.dim)').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')!));
+    await expect.poll(bright, 'a virtue with no link to love is dim').not.toContain('Foresight');
+    expect(await bright(), 'every virtue the dossier lists is bright').toEqual(expect.arrayContaining(linked));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+
+  test('a virtue stays picked from the wheel to the crystal and back', async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: 'Patience' }).click();
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await page.locator('#dossier').getByRole('button', { name: 'Endurance' }).click();
+    await expect(dossierTitle(page)).toHaveText('Endurance');
+    await tab(page, 'Wheel').click();
+    await expect(dossierTitle(page)).toHaveText('Endurance');
+    await expect(wheel(page).locator('.sel')).toHaveAccessibleName(/^Endurance/);
+  });
+
+  test('the crystal opens on the last choice: a searched virtue, love itself, or a newer search', async ({ page }) => {
+    await visit(page);
+    await search(page).fill('compassion');
+    await search(page).press('Enter');
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page), 'the virtue found by the search').toHaveText('Mercy');
+    await tab(page, 'Wheel').click();
+    await search(page).fill('');
+    await wheel(page).getByRole('button', { name: /^Love —/ }).click();
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page), 'love, picked by hand').toHaveText('Love');
+    await tab(page, 'Wheel').click();
+    await search(page).fill('patience');
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button'), 'a search typed since shows its matches').toHaveCount(6);
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button'), 'a second click on the open tab changes nothing').toHaveCount(6);
+  });
+
+  test("Tab reaches the search's match on the crystal, not the virtue picked before it", async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await search(page).fill('compassion');
+    const stop = crystal(page).locator('.cnode[tabindex="0"]');
+    await expect(stop).toHaveAccessibleName('Mercy');
+    await stop.press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Mercy');
+  });
+
+  test('a click on a dot picks its virtue, and Reset clears the pick and the search', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const dot = (await crystal(page).getByRole('button', { name: 'Love', exact: true }).locator('i').boundingBox())!;
+    await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    await expect(dossierTitle(page)).toHaveText('Love');
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await crystal(page).getByRole('button', { name: 'Reset' }).click();
+    await expect(search(page)).toHaveValue('');
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+
+  test('"Show contested placements" changes the picture of the crystal, and changes it back', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const contested = page.getByRole('button', { name: 'Show contested placements' });
+    const picture = async () => (await crystal(page).locator('.lines').evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
+    let plain = '';
+    await expect.poll(async () => { const last = plain; plain = await picture(); return plain === last; }, 'the picture settles').toBe(true);
+    await contested.click();
+    await expect.poll(picture).not.toBe(plain);
+    await contested.click();
+    await expect.poll(picture).toBe(plain);
+  });
+
+  test('Page Down goes through every virtue on the crystal, and an arrow key moves to another', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const love = crystal(page).getByRole('button', { name: 'Love', exact: true });
+    const focused = () => page.evaluate(() => document.activeElement!.getAttribute('aria-label')!);
+    await love.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(love).not.toBeFocused();
+    await love.focus();
+    const all = await crystal(page).locator('.cnode').count();
+    const reached = new Set<string>();
+    for (let i = 0; i < all; i++) {
+      await page.keyboard.press('PageDown');
+      reached.add(await focused());
+    }
+    expect(reached.size).toBe(all);
+    await expect(love, 'and comes back to where it began').toBeFocused();
+  });
+
+  test('Turn starts the crystal even while the pointer rests on the button', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const wisdom = crystal(page).getByRole('button', { name: 'Wisdom', exact: true });
+    const place = () => wisdom.evaluate((node) => node.style.transform);
+    await crystal(page).getByRole('button', { name: 'Turn' }).click();
+    const start = await place();
+    await expect.poll(place).not.toBe(start);
+  });
+
+  test('the crystal lets go of a drag that ends outside it', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const box = (await crystal(page).locator('#crystal').boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 1, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 30, y);
+    await page.mouse.up();
+    await page.mouse.move(box.x + 60, y, { steps: 5 });
+    await expect(crystal(page).locator('#crystal')).not.toHaveClass(/held/);
+  });
+
+  test('a pair of families lists its links, and "All pairs" goes back', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const first = page.locator('#dossier').getByRole('button').first();
+    const links = Number((await first.textContent())!.match(/(\d+) links/)![1]);
+    await first.click();
+    await expect(page.locator('#dossier .crosslink')).toHaveCount(links);
+    await page.getByRole('button', { name: 'All pairs' }).click();
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+});
+
+test.describe('in a 1280 px window, where the dossier stands below the crystal', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a link in the dossier, a pair and "All pairs" each leave the new dossier\'s top in view with the focus', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); /* scrolls at once, so a look cannot come before the scroll */
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const dossier = page.locator('#dossier');
+    await dossier.getByRole('button', { name: 'Temperance and Justice' }).or(dossier.getByRole('button', { name: 'Justice and Temperance' })).click();
+    await expect(dossierTitle(page)).toBeFocused();
+    await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+    await dossier.locator('[data-go]').last().click();
+    await expect(dossierTitle(page)).toBeFocused();
+    await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+    await crystal(page).getByRole('button', { name: 'Love', exact: true }).press('Escape');
+    const first = dossier.getByRole('button').first();
+    await first.click();
+    await page.getByRole('button', { name: 'All pairs' }).click();
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport({ ratio: 1 });
+  });
 });
 
 test.describe('on a phone', () => {
@@ -95,7 +278,7 @@ test.describe('on a phone', () => {
     await visit(page);
     await expect(index(page)).toBeVisible();
     await expect(wheel(page)).toBeHidden();
-    for (const [name, shown, hidden] of [['Index', index, wheel], ['Wheel', wheel, index]] as const) {
+    for (const [name, shown, hidden] of [['Crystal', crystal, index], ['Index', index, crystal], ['Wheel', wheel, index]] as const) {
       await tab(page, name).click();
       await expect(shown(page)).toBeVisible();
       await expect(hidden(page)).toBeHidden();
@@ -112,11 +295,13 @@ test.describe('on a phone', () => {
     await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
   });
 
-  test('the button for contested placements is offered only with the wheel', async ({ page }) => {
+  test('the button for contested placements is offered with the wheel and the crystal, not the index', async ({ page }) => {
     await visit(page);
     const contested = page.getByRole('button', { name: 'Show contested placements' });
     await expect(contested).toBeHidden();
-    await tab(page, 'Wheel').click();
-    await expect(contested).toBeVisible();
+    for (const name of ['Wheel', 'Crystal']) {
+      await tab(page, name).click();
+      await expect(contested).toBeVisible();
+    }
   });
 });

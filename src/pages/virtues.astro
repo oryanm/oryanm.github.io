@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Crystal from '../virtues/Crystal.astro';
 ---
 <Base title="Atlas of the Virtues">
 <Fragment slot="head">
@@ -100,6 +101,13 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 #dossier .q .s{display:block;font-style:normal;font-family:var(--ui);font-size:.68rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-soft);margin-top:.25rem}
 .xref{display:inline-block;font-family:var(--ui);font-size:.76rem;padding:.14rem .55rem;margin:.15rem .25rem .15rem 0;border:1px solid var(--line-strong);border-radius:99px;background:none;color:var(--ink);cursor:pointer}
 .xref:hover{background:var(--surface2)}
+.crosspair{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .8rem;width:100%;text-align:left;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:.55rem .3rem;font:.94rem var(--ui);cursor:pointer}
+.crosspair:first-child{border-top:0}
+.crosspair u{grid-column:1/-1;height:5px;border-radius:3px;text-decoration:none}
+.crosspair:hover{background:var(--surface2)}
+.crosslink{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;border-top:1px solid var(--line);padding:.35rem 0}
+.crosslink button{background:none;border:0;padding:.4rem .2rem;font:.94rem var(--ui);cursor:pointer;text-align:left}
+.crosslink button:hover{background:var(--surface2)}
 #indexview{display:none}
 #indexview.on{display:block}
 .famgroup{margin:1.4rem 0}
@@ -259,6 +267,7 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
   <div class="wheeltools">
     <div class="tabs" role="tablist" aria-label="Wheel views">
       <button class="tab" id="tabWheel" role="tab" aria-selected="true" aria-controls="wheelview">Wheel</button>
+      <button class="tab" id="tabCrystal" role="tab" aria-selected="false" aria-controls="crystalview">Crystal</button>
       <button class="tab" id="tabIndex" role="tab" aria-selected="false" aria-controls="indexview">Index</button>
     </div>
     <button class="tglbtn" id="xToggle" aria-pressed="false">Show contested placements</button>
@@ -269,6 +278,9 @@ footer{margin-top:4rem;padding-top:1.4rem;border-top:1px double var(--line-stron
     <div>
       <div class="wheelcard" id="wheelview" role="tabpanel" aria-label="Interactive wheel of the virtues">
         <svg id="rota" viewBox="0 0 1180 1180" role="group" aria-label="Interactive wheel: love at center, faith and hope inner, four cardinal-virtue quadrants with their part-virtues. Select a node to read its dossier."></svg>
+      </div>
+      <div id="crystalview" role="tabpanel" aria-label="Interactive crystal of the virtues" hidden>
+        <Crystal />
       </div>
       <div id="indexview" role="tabpanel" aria-label="Index of virtues by family"></div>
     </div>
@@ -682,20 +694,20 @@ const NODES = [
  pl:[["Paul","the greatest of the three that abide (1 Cor 13:13); its anatomy: patient, kind, without envy or boast, bearing–believing–hoping–enduring all things (13:4–8)"],["Augustine","the four cardinal virtues are four forms of love (De Mor. I.15.25); virtue is the order of love (Civ. Dei 15.22)"],["Maximus","“a good disposition of the soul by which one prefers nothing that exists to the knowledge of God” (CC 1.1); the synthesis of every virtue"],["Aquinas","form of the virtues; friendship with God; greatest of all virtues (ST II-II 23; I-II 66.6)"]],
  q:[["Above all these put on love, which binds everything together in perfect harmony.","Colossians 3:14"]],
  v:"Opposed: hatred; acedia (sorrow at the divine good — sloth’s true definition); envy; discord; schism (ST II-II 34–43).",
- x:["fides","spes","mercy","forgiveness","joy","peace"],
+ x:["fides","spes","mercy","forgiveness","joy","peace","patience"],
  aka:"charity"},
 {id:"hub-wis", f:"wis", hub:true, n:"Wisdom", g:"sophia · phronēsis", l:"sapientia · prudentia",
  b:"The virtue of seeing truly and choosing well — two excellences under one name: contemplative wisdom (knowledge of things divine and human) and practical wisdom, “right reason about things to be done.” Prudence is the strict cardinal virtue: it sets the mean of all the others, the charioteer of the virtues.",
  pl:[["Plato","the rulers’ good counsel (Rep. 428b); the only true coin for which all else is exchanged (Phaedo 69a)"],["Aristotle","phronēsis: no full virtue without it, none of it without virtue (NE VI, 1144b30)"],["Stoics","knowledge of what is to be done and not; the root of the other three (Plutarch 441a)"],["Proverbs","begins in the fear of the LORD (1:7; 9:10)"],["Augustine","love discerning what helps it toward God (De Mor. I.15.25)"],["Aquinas","recta ratio agibilium; eight integral parts (ST II-II 47–51); wisdom ranks above prudence (I-II 66.5)"]],
- q:[["The beginning of wisdom is this: Get wisdom, and whatever you get, get insight.","Proverbs 4:7"]],
+ q:[["For she is a reflection of eternal light, a spotless mirror of the working of God, and an image of his goodness.","Wisdom 7:26"]],
  v:"Deficiency: folly, negligence. Counterfeits: cunning (astutia), craftiness, the “wisdom of this world” (1 Cor 1–3); wise in one’s own eyes (Prov 3:7).",
- x:["prudence","discern","counsel","fear"]},
+ x:["prudence","discern","counsel","fear","silence"]},
 {id:"hub-jus", f:"jus", hub:true, n:"Justice", g:"dikaiosynē · δικαιοσύνη", l:"iustitia",
  b:"The virtue of the other: the perpetual and constant will to render each his due. Unique among the four — its mean is objective (a debt is what it is), it lives in the will not the passions, and it makes no sense alone on an island. Biblically deepened into righteousness: covenant faithfulness that defends the widow, the orphan, the stranger.",
  pl:[["Plato","each part doing its own, in city and soul (Rep. 433a); a kind of health of the soul (444d)"],["Aristotle","general (complete virtue toward another — “neither evening nor morning star so wonderful”) and particular: distributive, corrective, with equity as law’s corrector (NE V)"],["Marcus","the source of the other virtues (Med. 11.10); injustice is impiety (9.1)"],["Micah","“to do justice, and to love kindness, and to walk humbly with your God” (6:8)"],["Aquinas","chief of the moral virtues, seated in the will (ST II-II 58; I-II 66.4)"]],
  q:[["Let him who boasts boast in this, that he understands and knows me, that I am the LORD who practices steadfast love, justice, and righteousness in the earth.","Jeremiah 9:24"]],
  v:"Injustice by violence, theft, fraud, false witness, partiality — and Cicero’s second injustice: failing to ward off wrong from others when able (De Off. I.23).",
- x:["religion","truth","equity","liberality"]},
+ x:["religion","truth","equity","liberality","mercy","goodfaith","peace"]},
 {id:"hub-cou", f:"cou", hub:true, n:"Courage", g:"andreia · ἀνδρεία", l:"fortitudo",
  b:"Firmness of soul in the face of the difficult and dangerous — paradigmatically death — so that fear does not drive one from the good nor rashness past it. The Christians re-centered it: since the martyr, not the soldier, is its paradigm, endurance is its chief act (ST II-II 123.6) and martyrdom its crown (124).",
  pl:[["Plato","preservation, through everything, of right opinion about what is to be feared (Rep. 430b)"],["Aristotle","the mean of fear and confidence, chosen because it is noble; five counterfeits stripped away (NE III.6–9)"],["Stoics","knowledge of what is to be endured (DL 7.126)"],["Proverbs","“the righteous are bold as a lion” (28:1)"],["Augustine","love bearing all things gladly for the sake of what is loved (De Mor. I.15.25)"]],
@@ -714,17 +726,17 @@ const NODES = [
  pl:[["2 Peter","the ladder’s first rung: “supplement your faith with virtue…” (1:5)"],["Paul","shield of the whole armor (Eph 6:16); “your faith might not rest in the wisdom of men but in the power of God” (1 Cor 2:5)"],["Aquinas","theological virtue of the intellect; perfected by the gifts of understanding and knowledge (ST II-II 1–16)"]],
  q:[["Without faith it is impossible to please him.","Hebrews 11:6"]],
  v:"Infidelity, heresy, apostasy, blasphemy — and credulity: “test everything; hold fast what is good” (1 Thess 5:21).",
- x:["spes","caritas","religion"]},
+ x:["spes","caritas","religion","goodfaith"]},
 {id:"spes", f:"theo", ring:true, ang:-54, n:"Hope", g:"elpis · ἐλπίς", l:"spes",
  b:"Reaching for a future good arduous but possible — beatitude — leaning on God’s help rather than one’s own strength. Where the Stoic refuses the future and Pandora’s jar keeps elpis ambiguous, Israel waits: “a sure and steadfast anchor of the soul” (Heb 6:19).",
  pl:[["Paul","suffering → endurance → character → hope, “and hope does not put us to shame” (Rom 5:3–5)"],["Aquinas","theological virtue seated in the will, unlike the passion of hope, which belongs to the irascible power; its gift is fear of the Lord, which refuses presumption (ST II-II 17–22)"]],
  q:[["Rejoice in hope, be patient in tribulation, be constant in prayer.","Romans 12:12"]],
  v:"Despair (the good abandoned as impossible) and presumption (seized as already secured) — pusillanimity and presumption writ eternal (ST II-II 20–21).",
- x:["fides","caritas","magnanimity","fear"]},
+ x:["fides","caritas","magnanimity","fear","endurance"]},
 {id:"peace", f:"lov", ring:true, ang:-90, n:"Peace", g:"eirēnē · εἰρήνη", l:"pax",
  b:"Not truce but “the tranquility of order” (Augustine, Civ. Dei 19.13) — charity’s internal act, the concord love establishes in and between souls.",
  pl:[["Paul","third fruit of the Spirit (Gal 5:22); “the peace of God … will guard your hearts” (Phil 4:7)"],["Jesus","“Blessed are the peacemakers, for they shall be called sons of God” (Mt 5:9)"],["Aquinas","effect of charity (ST II-II 29)"]],
- x:["joy","equanimity"]},
+ x:["joy","equanimity","hub-jus"]},
 {id:"joy", f:"lov", ring:true, ang:-18, n:"Joy", g:"chara · χαρά", l:"gaudium",
  b:"Charity’s delight in the good possessed — the Stoic sage’s clean affect (eupatheia) and the Spirit’s second fruit. “The joy of the LORD is your strength” (Neh 8:10): joy feeding courage.",
  pl:[["Stoics","chara, the good affect replacing pleasure (DL 7.116)"],["Paul","“Rejoice always” (1 Thess 5:16); fruit of the Spirit (Gal 5:22)"],["Aquinas","internal act of charity (ST II-II 28)"]],
@@ -733,12 +745,12 @@ const NODES = [
  b:"Heartfelt sorrow at another’s distress moving to help — ḥesed and raḥamim, womb-mercy. Seneca called pity a vice of small minds and allowed only clemency; the gospel makes mercy the family likeness of God and the criterion of the last judgment.",
  pl:[["Seneca","misericordia a vice, clementia a virtue (De Clem. II.4–5) — the judgment Christianity reversed"],["Jesus","“Be merciful, even as your Father is merciful” (Lk 6:36); the Samaritan “had compassion” (10:33); Mt 25:31–46"],["Aquinas","effect of charity; “of all the virtues which relate to our neighbor, mercy is the greatest” (ST II-II 30.4)"]],
  q:[["Blessed are the merciful, for they shall receive mercy.","Matthew 5:7"]],
- x:["forgiveness","clemency","alms"],
+ x:["forgiveness","clemency","alms","hub-jus"],
  aka:"compassion, pity, consideration for others"},
 {id:"alms", f:"lov", ring:true, ang:54, n:"Almsgiving", g:"eleēmosynē", l:"eleemosyna",
  b:"Mercy in coin: giving to the poor as an act of charity (and, the prophets insist, of bare justice). “Almsgiving delivers from death” (Tobit 12:9); done in secret, before the Father (Mt 6:1–4).",
  pl:[["Tobit & Sirach","almsgiving atones and delivers (Tob 4:7–11; Sir 3:30)"],["Aquinas","external act of charity through mercy (ST II-II 32)"],["Paul","“God loves a cheerful giver” (2 Cor 9:7)"]],
- x:["liberality","mercy"]},
+ x:["liberality","mercy","abstinence"]},
 {id:"forgiveness", f:"lov", ring:true, ang:90, n:"Forgiveness", g:"aphesis · ἄφεσις", l:"remissio",
  b:"Release of a debt of wrong — which Seneca could name (venia) but forbade his wise man to grant (De Clem. II.7). Aristotle’s great-souled man merely declines to remember injuries (NE 1125a3); Christ remits them from the cross, and makes our forgiving the condition of being forgiven (Mt 6:14–15).",
  pl:[["Proverbs","anticipated: “it is his glory to overlook an offense” (19:11); Joseph over his brothers (Gen 45; 50:20)"],["Jesus","“Father, forgive them, for they know not what they do” (Lk 23:34); seventy-seven times (Mt 18)"],["Paul","“as the Lord has forgiven you, so you also must forgive” (Col 3:13)"]],
@@ -764,11 +776,11 @@ const NODES = [
  b:"Practical wisdom proper: right reason about things to be done. It does not set the ends (right appetite does) but finds and commands the means — hence every moral virtue’s mean is prudence’s verdict.",
  pl:[["Aristotle","“a true and reasoned capacity to act with regard to human goods” (NE VI.5)"],["Jesus","commended even in the unjust steward’s shrewdness and the tower-builder’s costing (Lk 16:8; 14:28–32); “wise as serpents and innocent as doves” (Mt 10:16)"],["Aquinas","the cardinal virtue itself; auriga virtutum (ST II-II 47)"]],
  v:"Folly; negligence; and the counterfeit — cunning in the service of appetite (astutia, ST II-II 55).",
- x:["counsel","discern","foresight"]},
+ x:["counsel","discern","foresight","studiousness"]},
 {id:"discern", f:"wis", arc:1, n:"Discernment", g:"diakrisis · διάκρισις", l:"discretio",
  b:"The desert’s meta-virtue: telling spirits, motives and measures apart. “The mother and guardian of all the virtues” (Cassian, Conf. 2, on Antony’s authority) — without it fasting itself runs to delusion.",
  pl:[["Solomon","“an understanding mind … that I may discern between good and evil” (1 Kgs 3:9)"],["Paul","“that by testing you may discern what is the will of God” (Rom 12:2); love abounding “with knowledge and all discernment” (Phil 1:9)"],["Hebrews","faculties “trained by constant practice to distinguish good from evil” (5:14)"],["Climacus","step 26 of the Ladder"]],
- x:["prudence","judgment"]},
+ x:["prudence","judgment","abstinence"]},
 {id:"counsel", f:"wis", arc:1, n:"Good counsel", g:"euboulia · εὐβουλία", l:"consilium",
  b:"Deliberating well — the research phase of prudence. Plato’s whole city is wise by the euboulia of its rulers; Aristotle gives it its own chapter; Isaiah lists counsel among the Spirit’s seven gifts.",
  pl:[["Plato","the city’s wisdom is its rulers’ good counsel (Rep. 428b)"],["Aristotle","correctness of deliberation about the means (NE VI.9)"],["Aquinas","potential part of prudence; crowned by the gift of counsel (ST II-II 52)"]],
@@ -792,7 +804,7 @@ const NODES = [
 {id:"memory", f:"wis", arc:2, n:"Memory", g:"mnēmē · μνήμη", l:"memoria",
  b:"Experience truly kept — the past as prudence’s data. Cicero’s first part of prudence; Israel’s liturgy is built on the command to remember.",
  pl:[["Cicero","memoria, of the past (De Inv. II.160)"],["Deuteronomy","“remember the whole way that the LORD your God has led you” (8:2)"],["Aquinas","first integral part (ST II-II 49.1)"]],
- x:["foresight"]},
+ x:["foresight","gratitude"]},
 {id:"foresight", f:"wis", arc:2, n:"Foresight", g:"pronoia · πρόνοια", l:"providentia",
  b:"Ordering the present toward what is to come — the part that gives prudence its Latin name. “The prudent sees danger and hides himself” (Prov 22:3); the tower-builder counts the cost first (Lk 14:28).",
  pl:[["Cicero","providentia, of the future (De Inv. II.160)"],["Joseph","reading seven years ahead (Gen 41)"],["Aquinas","the chief integral part (ST II-II 49.6)"]],
@@ -835,7 +847,7 @@ const NODES = [
 {id:"gratitude", f:"jus", arc:1, n:"Gratitude", g:"charis · χάρις", l:"gratia",
  b:"Repaying benefit with thanks — a debt no ledger closes. Seneca gave it a whole treatise; Paul universalizes it: “give thanks in all circumstances,” where it passes over into worship.",
  pl:[["Cicero","gratia, part of justice (De Inv. II.161)"],["Seneca","De Beneficiis — ingratitude the commonest vice"],["Paul","1 Thess 5:18; “abounding in thanksgiving” (Col 2:7)"],["Aquinas","ST II-II 106–107"]],
- x:["religion","liberality"]},
+ x:["religion","liberality","memory"]},
 {id:"truth", f:"jus", arc:1, n:"Truthfulness", g:"alētheia · ἀλήθεια", l:"veritas",
  b:"The debt of honest self-presentation owed to a society of speakers — Aristotle’s mean between boasting and false modesty, made by Cicero and Aquinas a part of justice.",
  pl:[["Aristotle","truthfulness about oneself, between alazoneia and eirōneia (NE IV.7)"],["Cicero","veritas among justice’s parts (De Inv. II.161)"],["Paul","“having put away falsehood, let each one of you speak the truth with his neighbor, for we are members one of another” (Eph 4:25)"],["Aquinas","ST II-II 109; lying, dissimulation, boasting opposed (110–113)"]],
@@ -854,7 +866,7 @@ const NODES = [
 {id:"goodfaith", f:"jus", arc:1, n:"Good faith", g:"pistis (humana)", l:"fides",
  b:"Constancy to one’s word and covenants — “the foundation of justice” (Cicero). Rome deified it; Scripture makes the LORD its exemplar, “keeping steadfast love for thousands.”",
  pl:[["Cicero","fides, fundamentum iustitiae (De Off. I.23)"],["Psalms","15:4 — the oath kept though it hurts"],["Jesus","“let what you say be simply ‘Yes’ or ‘No’” (Mt 5:37)"],["Paul","faithfulness the seventh fruit (Gal 5:22)"]],
- x:["truth","integrity"]},
+ x:["truth","integrity","fides","hub-jus"]},
 {id:"equity", f:"jus", arc:2, n:"Equity", g:"epieikeia · ἐπιείκεια", l:"aequitas · epikeia",
  b:"Justice’s self-correction: setting the law’s letter aside where its universality would wrong the particular case — “a rectification of law where law is defective.” Paul commends the same temper: “let your reasonableness be known to everyone.”",
  pl:[["Aristotle","NE V.10 — the equitable is just, and better than one kind of justice"],["Paul","to epieikes, Phil 4:5"],["Aquinas","epikeia, part of justice (ST II-II 120)"]],
@@ -883,12 +895,12 @@ const NODES = [
 {id:"kindness", f:"jus", arc:2, n:"Kindness", g:"chrēstotēs · χρηστότης", l:"benignitas",
  b:"Usefulness sweetened — the readiness to do good that costs. The Stoics filed it under justice; Paul lists it in love’s anatomy and among the Spirit’s fruit; God’s own philanthrōpia (Tit 3:4) is its warrant.",
  pl:[["Stoics","chrēstotēs under justice (Stobaeus 2.61)"],["Paul","“love is patient and kind” (1 Cor 13:4); fruit of the Spirit (Gal 5:22); “be kind to one another, tenderhearted” (Eph 4:32)"]],
- x:["mercy","goodness"],
+ x:["mercy","goodness","caritas"],
  aka:"benevolence"},
 {id:"freedom", f:"jus", arc:2, n:"Freedom", g:"eleutheria · ἐλευθερία", l:"libertas",
  b:"Less one virtue than the condition and fruit of them all: only the sage is free, said the Stoa, because he wants nothing not in his power; “the truth will set you free” (Jn 8:32); and freedom is given for love, not the flesh.",
  pl:[["Epictetus","Disc. 4.1 — the free man is he whom nothing outside his choice can compel"],["John","“everyone who practices sin is a slave to sin … if the Son sets you free” (8:34–36)"],["Paul","“you were called to freedom … through love serve one another” (Gal 5:13)"],["Augustine","true liberty is the happy inability to sin (Civ. Dei 22.30)"]],
- x:["continence","truth"]},
+ x:["continence"]},
 {id:"duty", f:"jus", arc:2, n:"Duty", g:"kathēkon · καθῆκον", l:"officium",
  b:"Not a virtue but the act-face of all of them: what each virtue owes within one’s roles — man, child, citizen, friend. Cicero’s De Officiis derives every duty from the four virtues; Ecclesiastes closes wisdom’s whole book with it.",
  pl:[["Stoics","kathēkon, “what reason persuades one to do” (DL 7.107–108); perfected, it becomes katorthōma"],["Epictetus","duties fall out of roles (Disc. 2.10)"],["Ecclesiastes","“Fear God and keep his commandments, for this is the whole duty of man” (12:13)"]],
@@ -901,7 +913,7 @@ const NODES = [
  b:"The stretch of spirit toward great things worthy of great honor — Aristotle’s “adornment of the virtues,” whose portrait walks slowly and does not remember wrongs. Aquinas reconciles it with humility: magnanimity judges God’s gifts in us truly, humility our own deficiency truly — both are right.",
  pl:[["Aristotle","NE IV.3 — claiming great honors because worthy of them; its flanks vanity and small-souledness"],["Stoics","megalopsychia a sub-virtue of courage (Stobaeus 2.61)"],["Aquinas","part of fortitude; compatible with humility (ST II-II 129, esp. 129.3 ad 4); pusillanimity condemned by the buried talent (133, on Mt 25)"]],
  v:"Vanity and presumption above; pusillanimity below; ambition and vainglory beside (ST II-II 130–133).",
- x:["humility","spes","magnificence"]},
+ x:["humility","spes","magnificence","confidence"]},
 {id:"magnificence", f:"cou", arc:1, n:"Magnificence", g:"megaloprepeia · μεγαλοπρέπεια", l:"magnificentia",
  b:"Greatness in making and spending — temples, fleets, feasts — “the result magnificent, befitting the expense.” Filed under fortitude because great works demand firmness against discouragement.",
  pl:[["Aristotle","a distinct virtue of great wealth rightly poured out (NE IV.2)"],["Cicero","magnificentia, first part of fortitude (De Inv. II.163)"],["Aquinas","part of fortitude (ST II-II 134)"],["Scripture","Solomon’s temple (1 Kgs 5–8); the alabaster flask defended against the utilitarian objection (Mk 14:3–9)"]],
@@ -911,7 +923,7 @@ const NODES = [
  b:"Enduring present evils without being broken by sorrow — “lest sadness crush the spirit.” Its long-haul form is longsuffering (makrothymia), God’s own attribute. Tertullian called patience the very nature of God; James makes it perfection’s workshop.",
  pl:[["Cicero & Aquinas","part of fortitude (De Inv. II.163; ST II-II 136)"],["Paul","“suffering produces endurance, and endurance produces character, and character produces hope” (Rom 5:3–4); fourth fruit (Gal 5:22)"],["Proverbs","tied to wisdom: “whoever is slow to anger has great understanding” (14:29); “good sense makes one slow to anger” (19:11)"],["James","“let steadfastness have its full effect, that you may be perfect” (1:4)"]],
  q:[["Whoever is slow to anger is better than the mighty, and he who rules his spirit than he who takes a city.","Proverbs 16:32"]],
- x:["hub-wis","endurance","meekness"],
+ x:["hub-wis","endurance","meekness","caritas"],
  aka:"forbearance"},
 {id:"perseverance", f:"cou", arc:1, n:"Perseverance", g:"karteria (telos)", l:"perseverantia",
  b:"Persisting in the good to the end against sheer length — the marathon virtue. “The one who endures to the end will be saved”; the righteous falls seven times and rises.",
@@ -924,7 +936,7 @@ const NODES = [
 {id:"endurance", f:"cou", arc:2, n:"Endurance", g:"karteria · hypomonē", l:"tolerantia",
  b:"Bearing hardship without yielding — for Aquinas the chief act of courage itself, since standing firm under a stronger assailant is harder than striking a weaker one. The martyr outranks the soldier.",
  pl:[["Stoics","karteria, sub-virtue of courage (Stobaeus 2.61); Epictetus’ anechou, “bear”"],["Aquinas","sustinere over aggredi (ST II-II 123.6)"],["Scripture","Job’s steadfastness (Jas 5:11); “you have need of endurance” (Heb 10:36)"]],
- x:["patience","martyr"],
+ x:["patience","martyr","continence","spes"],
  aka:"hardiness"},
 {id:"strength", f:"cou", arc:2, n:"Strength", g:"ischys · חַיִל (ḥayil)", l:"robur · virtus",
  b:"Courage’s raw material — and the word virtue itself (virtus, from vir). Hebrew ḥayil names both an army’s force and the valorous woman: “strength and dignity are her clothing.” Scripture keeps relocating its source: “the joy of the LORD is your strength.”",
@@ -938,7 +950,7 @@ const NODES = [
 {id:"confidence", f:"cou", arc:2, n:"Confidence", g:"tharraleotēs · θαρραλεότης", l:"fidentia",
  b:"Sure hope of carrying the good work through — courage’s bright face, as endurance is its set jaw. Hope’s natural ally within the cardinal frame.",
  pl:[["Stoics","tharraleotēs and eupsychia, stout-heartedness (Stobaeus 2.61)"],["Cicero","fidentia, part of fortitude (De Inv. II.163)"],["Scripture","“the righteous are bold as a lion” (Prov 28:1); “we are afflicted … but not driven to despair” (2 Cor 4:8)"]],
- x:["spes","directness"]},
+ x:["spes","directness","magnanimity"]},
 {id:"directness", f:"cou", arc:2, n:"Directness", g:"parrhēsia · παρρησία", l:"libertas loquendi",
  b:"Frank speech at personal risk — the Cynic’s badge, the apostles’ hallmark: “they saw the boldness of Peter and John.” Courage of the tongue, with a second seat in justice’s truthfulness.",
  pl:[["Cynics & Stoics","parrhēsia as the philosopher’s office"],["Acts","4:13, 29–31 — boldness prayed for and given"],["Paul","“that words may be given to me in opening my mouth boldly to proclaim the mystery of the gospel” (Eph 6:19)"],["Marcus","“Be upright, or be set upright” (Med. 7.12)"]],
@@ -950,7 +962,7 @@ const NODES = [
 {id:"continence", f:"tem", arc:1, n:"Continence", g:"enkrateia · ἐγκράτεια", l:"continentia",
  b:"Ruling bad desire without yet being free of it — for Aristotle less than full virtue (the temperate no longer fight), but dignified by Scripture as a fruit of the Spirit: less sanguine about the flesh’s docility, it honors the fight.",
  pl:[["Aristotle","enkrateia below temperance: the continent has base appetites and rules them (NE VII.9)"],["Stoics","a sub-virtue of temperance (Stobaeus 2.60)"],["Paul","fruit of the Spirit (Gal 5:23); “every athlete exercises self-control in all things” (1 Cor 9:25); preached to Felix until he trembled (Acts 24:25)"],["2 Peter","the ladder’s fourth rung (1:6)"]],
- x:["discipline","chastity"],
+ x:["discipline","chastity","endurance"],
  aka:"self-restraint, self-control"},
 {id:"discipline", inst:true, f:"tem", arc:1, n:"Discipline", g:"askēsis · παιδεία", l:"disciplina",
  b:"Training toward mastery — Musonius’ whole method and Hebrews’ theology of hardship: “God is treating you as sons … it yields the peaceful fruit of righteousness to those who have been trained by it.”",
@@ -959,7 +971,7 @@ const NODES = [
 {id:"chastity", f:"tem", arc:1, n:"Chastity", g:"hagneia · ἁγνεία", l:"castitas",
  b:"Sexual desire ordered to its good — a species of temperance whose perfection, purity of heart, is promised the sight of God. Job’s covenant with his eyes; Joseph’s flight from Potiphar’s wife; virginity as its consecrated excess-by-superabundance.",
  pl:[["Aristotle","within temperance’s sphere of touch (NE III.10)"],["Job","“I have made a covenant with my eyes” (31:1)"],["Paul","“this is the will of God … that you abstain from sexual immorality” (1 Thess 4:3); flee youthful passions (2 Tim 2:22)"],["Aquinas","ST II-II 151–154; Cassian makes purity of heart the monastic aim itself (Conf. 1)"],["Vulgate","the twelfth fruit of the Spirit (Gal 5:23)"]],
- x:["continence","modesty"]},
+ x:["continence","modesty","abstinence"]},
 {id:"modesty", f:"tem", arc:1, n:"Modesty", g:"aidōs · αἰδώς", l:"verecundia · modestia",
  b:"Recoil from the disgraceful — a quasi-virtue Aristotle allows the young (virtue proper no longer needs the blush), which Cicero and Aquinas keep as temperance’s gatekeeper in dress, bearing and display.",
  pl:[["Aristotle","aidōs a praiseworthy feeling, not a virtue (NE IV.9)"],["Stoics","aidēmosynē under temperance (Stobaeus 2.60)"],["Paul","“respectable apparel, with modesty and self-control” (1 Tim 2:9)"],["Aquinas","verecundia, integral part of temperance (ST II-II 144)"]],
@@ -969,11 +981,11 @@ const NODES = [
  pl:[["Greek verdict","tapeinos meant base; Aristotle’s small-souled man is defective (NE IV.3)"],["Scripture","“humility comes before honor” (Prov 15:33); “God opposes the proud but gives grace to the humble” (Prov 3:34; 1 Pet 5:5); “in humility count others more significant” (Phil 2:3)"],["Benedict","Rule 7, the twelve steps"],["Aquinas","potential part of temperance — and compatible with magnanimity (ST II-II 161; 129.3 ad 4)"]],
  q:[["Learn from me, for I am gentle and lowly in heart, and you will find rest for your souls.","Matthew 11:29"]],
  v:"Pride, “the beginning of all sin” (Sir 10, in Gregory’s Latin) — the root-vice of Gregory’s whole tree.",
- x:["magnanimity","obedience","fear"]},
+ x:["magnanimity","obedience","fear","meekness"]},
 {id:"meekness", f:"tem", arc:1, n:"Meekness", g:"praotēs · πραότης", l:"mansuetudo",
  b:"Anger mastered, not erased — Aristotle’s mean regarding anger, Moses’ epithet, Christ’s self-description, the third beatitude. Aquinas adds the neglected flank: deficient anger is also a vice.",
  pl:[["Aristotle","praotēs between irascibility and spiritlessness (NE IV.5)"],["Scripture","Moses “very meek, more than all people” (Num 12:3); “Blessed are the meek” (Mt 5:5, from Ps 37:11); fruit of the Spirit (Gal 5:23)"],["Aquinas","mansuetudo under temperance (ST II-II 157); yet he quotes “He who is not angry, whereas he has cause to be, sins” (158.8)"]],
- x:["vindication","clemency","forgiveness"],
+ x:["vindication","clemency","forgiveness","humility"],
  aka:"gentleness"},
 {id:"clemency", f:"tem", arc:1, n:"Clemency", g:"epieikeia (in punishing)", l:"clementia",
  b:"Mildness in punishment — the virtue Seneca wrote for Nero: rational leniency from strength, not softness. It tempers vindication as meekness tempers anger.",
@@ -982,11 +994,11 @@ const NODES = [
 {id:"sobriety", f:"tem", arc:1, n:"Sobriety", g:"nēphalios · νηφάλιος", l:"sobrietas",
  b:"Clear-headedness about wine and everything that intoxicates — including, the epistles add, the mind’s own fumes: “be sober-minded; be watchful.”",
  pl:[["Proverbs","the drunkard and the glutton (23:20–21, 29–35)"],["Paul","“do not get drunk with wine … but be filled with the Spirit” (Eph 5:18); overseers, deacons’ wives and older men “sober-minded” (1 Tim 3:2, 11; Tit 2:2)"],["Aquinas","species of temperance (ST II-II 149–150)"]],
- x:["abstinence","equanimity"]},
+ x:["abstinence"]},
 {id:"abstinence", inst:true, f:"tem", arc:2, n:"Abstinence", g:"nēsteia (fasting)", l:"abstinentia",
  b:"Measured refusal of food — fasting as freedom, not performance. Daniel’s vegetables outperform the king’s table; Christ fasts and is tempted; Cassian warns that fasting without discretion runs to delusion.",
  pl:[["Daniel","1:8–16, the court-test"],["Jesus","Mt 4:1–11; 6:16–18 — fasting in secret"],["Aquinas","species of temperance (ST II-II 146–147)"],["Colossians","the check: severity to the body, “of no value” without more (2:20–23)"]],
- x:["sobriety","discipline"]},
+ x:["sobriety","discipline","discern","alms","chastity"]},
 {id:"plainliving", inst:true, f:"tem", arc:2, n:"Plain living", g:"euteleia · εὐτέλεια", l:"frugalitas",
  b:"Few needs, plainly met. Musonius legislated the philosopher’s food, dress and housing.",
  pl:[["Musonius","Lectures 18–20"],["Proverbs","“give me neither poverty nor riches” (30:8)"],["Paul","“aspire to live quietly” (1 Thess 4:11)"],["John of Damascus","poverty, a single garment and dry food are among the bodily tools (On the Virtues and the Vices)"],["Andronicus","a companion of temperance: not being “too nice in our requirements,” as Aquinas explains it (ST II-II 143)"]],
@@ -1000,7 +1012,7 @@ const NODES = [
 {id:"silence", inst:true, f:"tem", arc:2, n:"Reserve in speech", g:"siōpē · σιωπή", l:"taciturnitas",
  b:"The guarded tongue — wisdom’s favorite temperance. “When words are many, transgression is not lacking”; even a fool who keeps silent is counted wise; Benedict makes restraint of speech humility’s ninth step.",
  pl:[["Proverbs","10:19; 13:3; 17:27–28; 21:23"],["Sirach","“be quick to hear, and be deliberate in answering” (5:11); the tongue’s anatomy (28)"],["James","“quick to hear, slow to speak, slow to anger” (1:19)"],["Benedict","Rule 6–7"]],
- x:["modesty","meekness"]},
+ x:["modesty","meekness","hub-wis"]},
 {id:"dignity", f:"tem", arc:2, n:"Dignity", g:"to prepon · τὸ πρέπον", l:"decorum · honestas",
  b:"The comeliness of temperance — conduct that fits the person and the hour (Cicero’s decorum), and the worth that grounds it: strength and dignity clothe the valorous woman; the image of God clothes everyone.",
  pl:[["Cicero","decorum, the fourth source of the honorable (De Off. I.93–99)"],["Aquinas","honestas, spiritual beauty, integral to temperance (ST II-II 145)"],["Scripture","Prov 31:25; Gen 1:26–27 — dignity as the ground of justice too"]],
@@ -1008,7 +1020,7 @@ const NODES = [
 {id:"studiousness", f:"tem", arc:2, n:"Studiousness", g:"philomatheia", l:"studiositas",
  b:"The ordered appetite for knowledge — keenness disciplined to what is worth knowing. Its vice is not ignorance but curiositas, Augustine’s “lust of the eyes”: the itch to know everything except oneself.",
  pl:[["Augustine","Conf. 10.35 — the second temptation"],["Aquinas","studiositas under temperance; curiositas opposed (ST II-II 166–167)"],["Paul","“not to think of himself more highly than he ought … with sober judgment” (Rom 12:3)"]],
- x:["discern","silence"]},
+ x:["silence","prudence"]},
 {id:"eutrapelia", f:"tem", arc:2, n:"Wit", g:"eutrapelia · εὐτραπελία", l:"eutrapelia",
  b:"The virtue of play — “good turning,” grace in jest between the boor and the buffoon. Aquinas, citing the tale of the Apostle John and the bow that cannot stay bent, holds that the man with no play is himself at fault. Paul uses the same Greek word for smut: the word slid; the mean stands.",
  pl:[["Aristotle","NE IV.8 — the ready-witted mean of amusement"],["Cassian → Aquinas","Conf. 24.21 → ST II-II 168.2: play is virtuous in measure; its lack a vice (168.4)"],["Paul","the pejorative use — “crude joking, which [is] out of place” (Eph 5:4)"],["Proverbs","“a joyful heart is good medicine” (17:22)"]],
@@ -1086,7 +1098,7 @@ NODES.filter(n=>n.ring).forEach(n=>{
   el("line",{x1,y1,x2,y2,stroke:famC(n.f),"class":"spoke"},gSpk);
 });
 
-const XPAIRS = [["patience","hub-wis"],["humility","magnanimity"],["kindness","caritas"],["religion","fides"],["vindication","meekness"],["cheer","joy"],["equanimity","caritas"],["liberality","alms"],["friendliness","philadelphia"],["fear","spes"],["directness","truth"],["diligence","industry"],["penthos","joy"],["nepsis","sobriety"],["repentance","humility"]];
+const XPAIRS = [["humility","magnanimity"],["kindness","caritas"],["religion","fides"],["vindication","meekness"],["cheer","joy"],["liberality","alms"],["friendliness","philadelphia"],["fear","spes"],["directness","truth"],["diligence","industry"],["nepsis","sobriety"]];
 const xEls = [];
 XPAIRS.forEach(([a,b])=>{
   const [x1,y1]=pos[a],[x2,y2]=pos[b];
@@ -1145,13 +1157,11 @@ for(const q in QUAD){
 }
 
 const dossier = document.getElementById("dossier");
-let selected = null, showX = false;
+let selected = null, picked = null, pickedFor = "", showX = false, view = null, crystal = null;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
-function select(id){
-  selected = id;
-  const n = byId[id];
-  for(const k in nodeEls) nodeEls[k].classList.toggle("sel", k===id);
-  xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===id || o.b===id));
+/* A link counts for both virtues, whichever of the two names it. */
+const seeAlso = n => [...new Set([...(n.x||[]), ...NODES.filter(m=>(m.x||[]).includes(n.id)).map(m=>m.id)])];
+function virtuePanel(n){
   let h = `<div class="fam"><span class="dot" style="background:${famC(n.f)}"></span>${FAM[n.f].label}${n.hub?" · principal virtue":""}</div>`;
   h += `<h3 tabindex="-1">${esc(n.n)}</h3>`;
   h += `<div class="names">${esc(n.g||"")}${n.g&&n.l?" — ":""}${esc(n.l||"")}</div>`;
@@ -1160,18 +1170,51 @@ function select(id){
   if(n.pl){ h += `<div class="blk"><div class="lbl">Where the tradition files it</div><ul>` + n.pl.map(p=>`<li><b>${esc(p[0])}:</b> ${p[1]}</li>`).join("") + `</ul></div>`; }
   if(n.q){ h += `<div class="blk"><div class="lbl">Anchor text</div>` + n.q.map(q=>`<div class="q">“${q[0]}”<span class="s">${esc(q[1])}</span></div>`).join("") + `</div>`; }
   if(n.v){ h += `<div class="blk"><div class="lbl">Opposed vices</div><p class="brief">${n.v}</p></div>`; }
-  if(n.x && n.x.length){ h += `<div class="blk"><div class="lbl">See also</div>` + n.x.filter(x=>byId[x]).map(x=>`<button class="xref" data-go="${x}">${esc(byId[x].n)}</button>`).join("") + `</div>`; }
-  dossier.innerHTML = h;
-  dossier.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{
-    openDossier(b.dataset.go);
-    dossier.querySelector("h3").focus({preventScroll:true});
-  }));
-  dossier.scrollTop = 0;
+  const also = seeAlso(n);
+  if(also.length){ h += `<div class="blk"><div class="lbl">See also</div>` + also.map(x=>`<button class="xref" data-go="${x}">${esc(byId[x].n)}</button>`).join("") + `</div>`; }
+  return h;
 }
-const dossierIsBesideWheel = () => getComputedStyle(dossier).position==="sticky";
+const CARDINAL = {wis:"Wisdom",jus:"Justice",cou:"Courage",tem:"Temperance"};
+function pairsPanel(){
+  const pairs = Crystal.CORNERS.flatMap((f,i)=>Crystal.CORNERS.slice(i+1).map(g=>({f,g,links:crystal.crossing(f,g).length}))).sort((a,b)=>b.links-a.links);
+  return pairs.map(({f,g,links})=>`<button class="crosspair" data-pair="${f},${g}"><span>${CARDINAL[f]} and ${CARDINAL[g]}</span><b>${links} links</b><u style="width:${links/pairs[0].links*100}%;background:linear-gradient(90deg,${famC(f)},${famC(g)})"></u></button>`).join("");
+}
+function pairPanel([f,g]){
+  const name = n => `<button data-go="${n.id}" style="color:${famC(n.f)}">${esc(n.n)}</button>`;
+  const rows = crystal.crossing(f,g).map(e=>[byId[e.a],byId[e.b]]).map(([a,b])=>a.f===f?[a,b]:[b,a]).sort(([a],[b])=>a.n.localeCompare(b.n));
+  return `<h3 tabindex="-1">${CARDINAL[f]} and ${CARDINAL[g]}</h3><p class="brief">${rows.length} links</p>` + rows.map(([a,b])=>`<div class="crosslink">${name(a)}${name(b)}</div>`).join("") + `<div class="blk"><button class="xref" data-pairs>All pairs</button></div>`;
+}
+function show(html){ dossier.innerHTML = html; dossier.scrollTop = 0; }
+function mark(id){
+  selected = id;
+  for(const k in nodeEls) nodeEls[k].classList.toggle("sel", k===id);
+  xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===id || o.b===id));
+}
+/* What the reader chose, and the search it was chosen under. The virtue the page opens with is no choice. */
+function pick(id){ picked = id; pickedFor = query(); }
+function select(id){
+  if(view==="crystal") crystal.pick(id); /* which calls crystalPicked */
+  else { mark(id); show(virtuePanel(byId[id])); }
+}
+function crystalPicked({id,pair}){
+  mark(id); pick(id);
+  show(id ? virtuePanel(byId[id]) : pair ? pairPanel(pair) : pairsPanel());
+}
+dossier.addEventListener("click",e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.go){ pick(b.dataset.go); select(b.dataset.go); }
+  else if(b.dataset.pair) crystal.pickPair(b.dataset.pair.split(","));
+  else crystal.pick(null);
+  const top = dossier.querySelector("h3, button");
+  if(dossierIsBeside()) top.scrollIntoView({block:"nearest"}); else dossier.scrollIntoView();
+  top.focus({preventScroll:true});
+});
+const dossierIsBeside = () => getComputedStyle(dossier).position==="sticky";
+const crystalIntoView = () => document.getElementById("crystal").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 function openDossier(id){
-  select(id);
-  if(dossierIsBesideWheel()) dossier.querySelector("h3").scrollIntoView({block:"nearest"});
+  pick(id); select(id);
+  if(dossierIsBeside()) dossier.querySelector("h3").scrollIntoView({block:"nearest"});
+  else if(view==="crystal") crystalIntoView();
   else {
     dossier.scrollIntoView();
     dossier.querySelector("h3").focus({preventScroll:true});
@@ -1204,39 +1247,53 @@ function buildIndex(hits){
   indexview.innerHTML = h;
   indexview.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>openDossier(b.dataset.go)));
 }
-const tabWheel = document.getElementById("tabWheel"), tabIndex = document.getElementById("tabIndex");
-const wheelview = document.getElementById("wheelview");
-function setTab(w){
-  tabWheel.setAttribute("aria-selected",w?"true":"false");
-  tabIndex.setAttribute("aria-selected",w?"false":"true");
-  tabWheel.tabIndex = w?0:-1;
-  tabIndex.tabIndex = w?-1:0;
-  wheelview.style.display = w?"":"none";
-  indexview.classList.toggle("on",!w);
-  xt.hidden = !w;
-  if(w) wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
+const TABS = ["wheel","crystal","index"];
+const tabs = {wheel:document.getElementById("tabWheel"), crystal:document.getElementById("tabCrystal"), index:document.getElementById("tabIndex")};
+const wheelview = document.getElementById("wheelview"), crystalview = document.getElementById("crystalview");
+const OPENS_WITH = "caritas"; /* what the dossier shows until the reader picks a virtue */
+function setTab(to){
+  if(to===view) return;
+  view = to;
+  for(const t of TABS){ tabs[t].setAttribute("aria-selected",t===to?"true":"false"); tabs[t].tabIndex = t===to?0:-1; }
+  wheelview.style.display = to==="wheel"?"":"none";
+  crystalview.hidden = to!=="crystal";
+  indexview.classList.toggle("on",to==="index");
+  xt.hidden = to==="index";
+  if(to==="wheel") wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
+  if(to==="crystal"){
+    crystal ??= Crystal.create(document.getElementById("crystal"),NODES,XPAIRS,{onPick:crystalPicked});
+    crystal.showContested(showX);
+    filterCrystal();
+    crystal.pick(query()&&query()!==pickedFor?null:picked); /* a search typed since the choice shows its matches instead */
+  } else if(!selected) select(OPENS_WITH);
 }
-tabWheel.addEventListener("click",()=>setTab(true));
-tabIndex.addEventListener("click",()=>setTab(false));
-for(const [tab, other] of [[tabWheel,tabIndex],[tabIndex,tabWheel]]){
-  tab.addEventListener("keydown",e=>{ if(e.key==="ArrowLeft"||e.key==="ArrowRight"){ e.preventDefault(); other.click(); other.focus(); } });
-}
+TABS.forEach((t,i)=>{
+  tabs[t].addEventListener("click",()=>setTab(t));
+  tabs[t].addEventListener("keydown",e=>{
+    const step = {ArrowRight:1,ArrowLeft:-1}[e.key]; if(!step) return;
+    e.preventDefault(); const next = tabs[TABS[(i+step+TABS.length)%TABS.length]]; next.click(); next.focus();
+  });
+});
 const xt = document.getElementById("xToggle");
 xt.addEventListener("click",()=>{
   showX = !showX;
   xt.setAttribute("aria-pressed",showX?"true":"false");
-  xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===selected || o.b===selected));
+  mark(selected);
+  crystal?.showContested(showX);
 });
 const search = document.getElementById("vSearch");
 const searchNote = document.getElementById("vStatus");
 const query = () => search.value.toLowerCase().trim();
+function filterCrystal(){ const hits = query() ? find(query()) : []; crystal?.filter(hits.length ? new Set(hits.map(n=>n.id)) : null); }
 function applySearch(){
   const hits = find(query());
   buildIndex(hits);
   for(const id in nodeEls) nodeEls[id].classList.toggle("dim", !hits.includes(byId[id]));
+  filterCrystal();
   searchNote.textContent = hits.length ? "" : `No virtue matches “${search.value.trim()}”.`;
 }
-search.addEventListener("input",applySearch);
+search.addEventListener("input",()=>{ applySearch(); if(view==="crystal"&&query()) crystal.pick(null); });
+document.querySelector("#crystal .home").addEventListener("click",()=>{ search.value = ""; applySearch(); });
 search.addEventListener("keydown",e=>{
   if(e.key!=="Enter") return;
   const q = query(); if(!q) return;
@@ -1254,6 +1311,6 @@ document.querySelectorAll(".figscroll, .scrollx").forEach(box=>{
 });
 applySearch();
 select("caritas");
-setTab(!window.matchMedia("(max-width:820px)").matches);
+setTab(window.matchMedia("(max-width:820px)").matches ? "index" : "wheel");
 </script>
 </Base>
