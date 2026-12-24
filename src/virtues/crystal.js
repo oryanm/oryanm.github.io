@@ -173,7 +173,7 @@ function outline(points){
 }
 
 function glass(canvas){
-  const gl = canvas.getContext("webgl2",{premultipliedAlpha:true,antialias:false});
+  const gl = canvas.getContext("webgl2",{premultipliedAlpha:true,antialias:false,failIfMajorPerformanceCaveat:true}); /* no context without a graphics card, where the glass would crawl */
   if(!gl) return null;
   const prog = gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,VERT],[gl.FRAGMENT_SHADER,FRAG]]){
