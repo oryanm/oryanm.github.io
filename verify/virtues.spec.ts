@@ -6,6 +6,7 @@ const tab = (page: Page, name: string) => page.getByRole('tab', { name });
 const search = (page: Page) => page.getByRole('searchbox', { name: 'Search virtues' });
 const index = (page: Page) => page.getByRole('tabpanel', { name: 'Index of virtues by family' });
 const wheel = (page: Page) => page.getByRole('tabpanel', { name: 'Interactive wheel of the virtues' });
+const crystal = (page: Page) => page.getByRole('tabpanel', { name: 'Interactive crystal of the virtues' });
 const dossierTitle = (page: Page) => page.locator('#dossier').getByRole('heading');
 
 test.describe('in a 1440 px window', () => {
@@ -67,12 +68,16 @@ test.describe('in a 1440 px window', () => {
 
   test('the arrow keys move between the tabs and change the view', async ({ page }) => {
     await visit(page);
-    await tab(page, 'Wheel').press('ArrowRight');
-    await expect(tab(page, 'Index')).toBeFocused();
-    await expect(index(page)).toBeVisible();
-    await tab(page, 'Index').press('ArrowLeft');
-    await expect(tab(page, 'Wheel')).toBeFocused();
-    await expect(wheel(page)).toBeVisible();
+    for (const [from, key, to, shown] of [
+      ['Wheel', 'ArrowRight', 'Crystal', crystal],
+      ['Crystal', 'ArrowRight', 'Index', index],
+      ['Index', 'ArrowRight', 'Wheel', wheel],
+      ['Wheel', 'ArrowLeft', 'Index', index],
+    ] as const) {
+      await tab(page, from).press(key);
+      await expect(tab(page, to)).toBeFocused();
+      await expect(shown(page)).toBeVisible();
+    }
   });
 
   test('"Show contested placements" draws every contested link, and hides them again', async ({ page }) => {
@@ -86,6 +91,57 @@ test.describe('in a 1440 px window', () => {
     await contested.click();
     await expect.poll(drawn).toBeLessThan(all);
   });
+
+  test('"See also" lists a link on both virtues, whichever of them names it', async ({ page }) => {
+    await visit(page);
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    const linked = await page.locator('#dossier [data-go]').allTextContents();
+    expect(linked.length, 'Patience has links').toBeGreaterThan(0);
+    for (const name of linked) {
+      await search(page).fill(name);
+      await search(page).press('Enter');
+      await expect(dossierTitle(page)).toHaveText(name);
+      await expect(page.locator('#dossier').getByRole('button', { name: 'Patience', exact: true })).toHaveCount(1);
+    }
+  });
+
+  test('the crystal opens on the six pairs, and a virtue picked on it opens its dossier and keeps only what it links to bright', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+    await crystal(page).getByRole('button', { name: 'Love', exact: true }).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Love');
+    const linked = await page.locator('#dossier [data-go]').allTextContents();
+    const bright = await crystal(page).locator('.cnode:not(.dim)').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')!));
+    expect(bright, 'every virtue the dossier lists is bright').toEqual(expect.arrayContaining(linked));
+    expect(bright, 'a virtue with no link to love is dim').not.toContain('Foresight');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+
+  test('a virtue stays picked from the wheel to the crystal and back', async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: 'Patience' }).click();
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await page.locator('#dossier').getByRole('button', { name: 'Endurance' }).click();
+    await expect(dossierTitle(page)).toHaveText('Endurance');
+    await tab(page, 'Wheel').click();
+    await expect(dossierTitle(page)).toHaveText('Endurance');
+    await expect(wheel(page).locator('.sel')).toHaveAccessibleName(/^Endurance/);
+  });
+
+  test('a pair of families lists its links, and "All pairs" goes back', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const first = page.locator('#dossier').getByRole('button').first();
+    const links = Number((await first.textContent())!.match(/(\d+) links/)![1]);
+    await first.click();
+    await expect(page.locator('#dossier .crosslink')).toHaveCount(links);
+    await page.getByRole('button', { name: 'All pairs' }).click();
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
 });
 
 test.describe('on a phone', () => {
@@ -95,7 +151,7 @@ test.describe('on a phone', () => {
     await visit(page);
     await expect(index(page)).toBeVisible();
     await expect(wheel(page)).toBeHidden();
-    for (const [name, shown, hidden] of [['Index', index, wheel], ['Wheel', wheel, index]] as const) {
+    for (const [name, shown, hidden] of [['Crystal', crystal, index], ['Index', index, crystal], ['Wheel', wheel, index]] as const) {
       await tab(page, name).click();
       await expect(shown(page)).toBeVisible();
       await expect(hidden(page)).toBeHidden();
@@ -112,11 +168,13 @@ test.describe('on a phone', () => {
     await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
   });
 
-  test('the button for contested placements is offered only with the wheel', async ({ page }) => {
+  test('the button for contested placements is offered with the wheel and the crystal, not the index', async ({ page }) => {
     await visit(page);
     const contested = page.getByRole('button', { name: 'Show contested placements' });
     await expect(contested).toBeHidden();
-    await tab(page, 'Wheel').click();
-    await expect(contested).toBeVisible();
+    for (const name of ['Wheel', 'Crystal']) {
+      await tab(page, name).click();
+      await expect(contested).toBeVisible();
+    }
   });
 });
