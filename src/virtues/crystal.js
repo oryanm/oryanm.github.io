@@ -265,7 +265,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   function readInk(){
     const cs = getComputedStyle(stage), probe = document.createElement("canvas").getContext("2d",{willReadFrequently:true});
     const read = v => { probe.fillStyle = cs.getPropertyValue(v).trim(); probe.fillRect(0,0,1,1); return [...probe.getImageData(0,0,1,1).data].slice(0,3); };
-    ink = { ink:read("--ink"), surface:read("--surface"), gold:read("--gold"), strong:read("--line-strong"), soft:read("--ink-soft") };
+    ink = { ink:read("--ink"), surface:read("--surface"), strong:read("--line-strong"), soft:read("--ink-soft") };
     ["wis","jus","cou","tem","theo","lov"].forEach(f=>ink[f]=read("--q-"+f));
     ink.dark = ink.surface[0]<128; dirty = true;
   }
