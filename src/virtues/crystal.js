@@ -359,7 +359,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   /* [most pixels per CSS pixel, samples per pixel]. A machine that drops frames steps down while the crystal moves, and stops the slow turn if that is not enough. */
   const turnButton = controls.querySelector(".turn");
   function setTurning(on){ turning = on; turnButton.textContent = on ? "Pause" : "Turn"; }
-  turnButton.addEventListener("click",()=>setTurning(!turning));
+  turnButton.addEventListener("click",()=>{ setTurning(!turning); held = false; }); /* the pointer rests on the button, and must not hold the crystal still */
   calm.addEventListener("change",()=>{ if(calm.matches){ setTurning(false); fling = null; } });
   controls.querySelector(".home").addEventListener("click",()=>{ state = {}; goal = {...HOME}; fling = null; dirty = true; onPick(state); });
   const QUALITY = [[2,4],[1.5,4],[1,2],[.6,1]]; let level = 1, slow = 0, frames = 0;
@@ -399,7 +399,8 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
       for(const k of ["zoom","px","py"]){ const d = goal[k]-pose[k]; pose[k] += d*t; left = Math.max(left,Math.abs(d)); }
       if(left<.0012){ Object.assign(pose,goal); goal = null; } moving = true;
     } else if(fling&&!down){ roll(fling[0]*dt,fling[1]*dt); fling = fling.map(v=>v*Math.exp(-dt/320)); if(Math.hypot(...fling)<.00004) fling = null; moving = true; }
-    else if(turning&&!held&&!state.id&&!state.pair&&!hits&&!hover&&!down){ roll(dt*.00008,0); moving = true; }
+    else if(down) moving = dirty; /* a drag */
+    else if(turning&&!held&&!state.id&&!state.pair&&!hits&&!hover){ roll(dt*.00008,0); moving = true; }
     const want = state.id||state.pair||hits?.5:0;
     if(Math.abs(want-dim)>.004){ dim = calm.matches?want:dim+(want-dim)*(1-Math.exp(-dt/160)); moving = true; }
     if(moving) pace(dt);

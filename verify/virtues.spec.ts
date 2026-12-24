@@ -113,9 +113,9 @@ test.describe('in a 1440 px window', () => {
     await crystal(page).getByRole('button', { name: 'Love', exact: true }).press('Enter');
     await expect(dossierTitle(page)).toHaveText('Love');
     const linked = await page.locator('#dossier [data-go]').allTextContents();
-    const bright = await crystal(page).locator('.cnode:not(.dim)').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')!));
-    expect(bright, 'every virtue the dossier lists is bright').toEqual(expect.arrayContaining(linked));
-    expect(bright, 'a virtue with no link to love is dim').not.toContain('Foresight');
+    const bright = () => crystal(page).locator('.cnode:not(.dim)').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label')!));
+    await expect.poll(bright, 'a virtue with no link to love is dim').not.toContain('Foresight');
+    expect(await bright(), 'every virtue the dossier lists is bright').toEqual(expect.arrayContaining(linked));
     await page.keyboard.press('Escape');
     await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
   });
@@ -162,6 +162,65 @@ test.describe('in a 1440 px window', () => {
     await expect(stop).toHaveAccessibleName('Mercy');
     await stop.press('Enter');
     await expect(dossierTitle(page)).toHaveText('Mercy');
+  });
+
+  test('a click on a dot picks its virtue, and Reset clears the pick and the search', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const dot = (await crystal(page).getByRole('button', { name: 'Love', exact: true }).locator('i').boundingBox())!;
+    await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2);
+    await expect(dossierTitle(page)).toHaveText('Love');
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await crystal(page).getByRole('button', { name: 'Reset' }).click();
+    await expect(search(page)).toHaveValue('');
+    await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+
+  test('"Show contested placements" changes the picture of the crystal, and changes it back', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const contested = page.getByRole('button', { name: 'Show contested placements' });
+    const picture = async () => (await crystal(page).locator('.lines').evaluate((canvas) => (canvas as HTMLCanvasElement).toDataURL()));
+    let plain = '';
+    await expect.poll(async () => { const last = plain; plain = await picture(); return plain === last; }, 'the picture settles').toBe(true);
+    await contested.click();
+    await expect.poll(picture).not.toBe(plain);
+    await contested.click();
+    await expect.poll(picture).toBe(plain);
+  });
+
+  test('Page Down goes through every virtue on the crystal, and an arrow key moves to another', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const love = crystal(page).getByRole('button', { name: 'Love', exact: true });
+    const focused = () => page.evaluate(() => document.activeElement!.getAttribute('aria-label')!);
+    await love.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(love).not.toBeFocused();
+    await love.focus();
+    const all = await crystal(page).locator('.cnode').count();
+    const reached = new Set<string>();
+    for (let i = 0; i < all; i++) {
+      await page.keyboard.press('PageDown');
+      reached.add(await focused());
+    }
+    expect(reached.size).toBe(all);
+    await expect(love, 'and comes back to where it began').toBeFocused();
+  });
+
+  test('Turn starts the crystal even while the pointer rests on the button', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const wisdom = crystal(page).getByRole('button', { name: 'Wisdom', exact: true });
+    const place = () => wisdom.evaluate((node) => node.style.transform);
+    await crystal(page).getByRole('button', { name: 'Turn' }).click();
+    const start = await place();
+    await expect.poll(place).not.toBe(start);
   });
 
   test('the crystal lets go of a drag that ends outside it', async ({ page }) => {
