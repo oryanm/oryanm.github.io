@@ -173,8 +173,9 @@ function outline(points){
 }
 
 function glass(canvas){
-  const gl = canvas.getContext("webgl2",{premultipliedAlpha:true,antialias:false,failIfMajorPerformanceCaveat:true}); /* no context without a graphics card, where the glass would crawl */
-  if(!gl) return null;
+  const gl = canvas.getContext("webgl2",{premultipliedAlpha:true,antialias:false,failIfMajorPerformanceCaveat:true});
+  /* Without a graphics card the glass would crawl. Some browsers then refuse the context, and others only name the software that stands in for the card. */
+  if(!gl||/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL??gl.RENDERER))) return null;
   const prog = gl.createProgram();
   for(const [type,src] of [[gl.VERTEX_SHADER,VERT],[gl.FRAGMENT_SHADER,FRAG]]){
     const s = gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
