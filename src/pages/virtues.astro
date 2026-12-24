@@ -1157,7 +1157,7 @@ for(const q in QUAD){
 }
 
 const dossier = document.getElementById("dossier");
-let selected = null, showX = false, view = null, crystal = null;
+let selected = null, picked = null, pickedFor = "", showX = false, view = null, crystal = null;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 /* A link counts for both virtues, whichever of the two names it. */
 const seeAlso = n => [...new Set([...(n.x||[]), ...NODES.filter(m=>(m.x||[]).includes(n.id)).map(m=>m.id)])];
@@ -1190,27 +1190,29 @@ function mark(id){
   for(const k in nodeEls) nodeEls[k].classList.toggle("sel", k===id);
   xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===id || o.b===id));
 }
+/* What the reader chose, and the search it was chosen under. The virtue the page opens with is no choice. */
+function pick(id){ picked = id; pickedFor = query(); }
 function select(id){
   if(view==="crystal") crystal.pick(id); /* which calls crystalPicked */
   else { mark(id); show(virtuePanel(byId[id])); }
 }
 function crystalPicked({id,pair}){
-  mark(id);
+  mark(id); pick(id);
   show(id ? virtuePanel(byId[id]) : pair ? pairPanel(pair) : pairsPanel());
 }
 dossier.addEventListener("click",e=>{
   const b = e.target.closest("button"); if(!b) return;
-  if(b.dataset.go) openDossier(b.dataset.go);
-  else {
-    if(b.dataset.pair) crystal.pickPair(b.dataset.pair.split(",")); else crystal.pick(null);
-    if(!dossierIsBeside()) crystalIntoView();
-  }
-  dossier.querySelector("h3, button").focus({preventScroll:true});
+  if(b.dataset.go){ pick(b.dataset.go); select(b.dataset.go); }
+  else if(b.dataset.pair) crystal.pickPair(b.dataset.pair.split(","));
+  else crystal.pick(null);
+  const top = dossier.querySelector("h3, button");
+  if(dossierIsBeside()) top.scrollIntoView({block:"nearest"}); else dossier.scrollIntoView();
+  top.focus({preventScroll:true});
 });
 const dossierIsBeside = () => getComputedStyle(dossier).position==="sticky";
 const crystalIntoView = () => document.getElementById("crystal").scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
 function openDossier(id){
-  select(id);
+  pick(id); select(id);
   if(dossierIsBeside()) dossier.querySelector("h3").scrollIntoView({block:"nearest"});
   else if(view==="crystal") crystalIntoView();
   else {
@@ -1250,18 +1252,19 @@ const tabs = {wheel:document.getElementById("tabWheel"), crystal:document.getEle
 const wheelview = document.getElementById("wheelview"), crystalview = document.getElementById("crystalview");
 const OPENS_WITH = "caritas"; /* what the dossier shows until the reader picks a virtue */
 function setTab(to){
-  const from = view; view = to;
+  if(to===view) return;
+  view = to;
   for(const t of TABS){ tabs[t].setAttribute("aria-selected",t===to?"true":"false"); tabs[t].tabIndex = t===to?0:-1; }
   wheelview.style.display = to==="wheel"?"":"none";
   crystalview.hidden = to!=="crystal";
   indexview.classList.toggle("on",to==="index");
   xt.hidden = to==="index";
   if(to==="wheel") wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
-  if(to==="crystal"&&from!=="crystal"){
+  if(to==="crystal"){
     crystal ??= Crystal.create(document.getElementById("crystal"),NODES,XPAIRS,{onPick:crystalPicked});
     crystal.showContested(showX);
     filterCrystal();
-    crystal.pick(selected===OPENS_WITH||query()?null:selected);
+    crystal.pick(query()&&query()!==pickedFor?null:picked); /* a search typed since the choice shows its matches instead */
   } else if(!selected) select(OPENS_WITH);
 }
 TABS.forEach((t,i)=>{

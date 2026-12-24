@@ -95,7 +95,7 @@ vec3 env(vec3 d){
   d = R*d;
   float up = smoothstep(-.9,.9,d.y);
   float box = smoothstep(.72,.9,dot(d,normalize(vec3(-.55,.62,.56)))), strip = smoothstep(.93,.985,dot(d,normalize(vec3(.82,.1,.42))));
-  float floorShade = smoothstep(.1,-.75,d.y);
+  float floorShade = 1.-smoothstep(-.75,.1,d.y);
   vec3 day = mix(vec3(.93,.90,.84),vec3(1.,.99,.965),up) - .10*floorShade + .14*box + .1*strip;
   vec3 night = mix(vec3(.055,.045,.04),vec3(.19,.165,.14),up) + vec3(1.,.92,.8)*(.5*box+.3*strip);
   return mix(day,night,DARK);
@@ -208,7 +208,10 @@ function glass(canvas){
 function crystal(stage, NODES, XPAIRS, {onPick}){
   const { byId, edges, near } = links(NODES,XPAIRS), { pos, kind } = layout(NODES,byId,near);
   const calm = matchMedia("(prefers-reduced-motion:reduce)");
-  const glassC = stage.querySelector(".glass"), lineC = stage.querySelector(".lines"), x = lineC.getContext("2d"), drawGlass = glass(glassC);
+  const glassC = stage.querySelector(".glass"), lineC = stage.querySelector(".lines"), x = lineC.getContext("2d");
+  let drawGlass = glass(glassC); /* null draws plain edges instead */
+  glassC.addEventListener("webglcontextlost",e=>{ e.preventDefault(); drawGlass = null; dirty = true; });
+  glassC.addEventListener("webglcontextrestored",()=>{ drawGlass = glass(glassC); dirty = true; });
   const TILT = .03, HOME = { R:upright(-.2,TILT), zoom:1, px:0, py:0 };
   const pose = {...HOME}; let goal = null;
   let state = {}, hover = null, hits = null, contested = false, turning = !calm.matches, held = false, seen = true, dirty = true, ink = {}, dim = 0, still = 0;
@@ -357,6 +360,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   const turnButton = controls.querySelector(".turn");
   function setTurning(on){ turning = on; turnButton.textContent = on ? "Pause" : "Turn"; }
   turnButton.addEventListener("click",()=>setTurning(!turning));
+  calm.addEventListener("change",()=>{ if(calm.matches){ setTurning(false); fling = null; } });
   controls.querySelector(".home").addEventListener("click",()=>{ state = {}; goal = {...HOME}; fling = null; dirty = true; onPick(state); });
   const QUALITY = [[2,4],[1.5,4],[1,2],[.6,1]]; let level = 1, slow = 0, frames = 0;
   function pace(dt){ frames++; if(dt>24) slow++; if(frames===30){ if(slow>12){ if(level<QUALITY.length-1) level++; else if(turning){ setTurning(false); } } frames = slow = 0; } }
@@ -381,11 +385,13 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
 
   /* Turns about the screen's own axes, so a drag always follows the hand, whichever way up the crystal is. */
   function roll(right,down){ pose.R = square(times(about([1,0,0],down),times(about([0,1,0],right),pose.R))); }
-  let last = 0, sharp = false;
+  let last = 0, sharp = false, running = false;
+  function run(){ if(!running){ running = true; requestAnimationFrame(tick); } }
   function tick(now){
+    if(!seen){ running = false; return; }
     requestAnimationFrame(tick);
     const dt = Math.min(50,now-last); last = now;
-    if(!seen||!view.W) return;
+    if(!view.W) return;
     let moving = false;
     if(goal){
       const t = calm.matches?1:1-Math.exp(-dt/210); let left = 0;
@@ -401,8 +407,10 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
     else if(!sharp&&++still>2){ draw(false); sharp = true; }
   }
 
-  function set(next){ state = next; hover = null; fling = null; goal = next.id||next.pair ? bestPose(shown()) : {...HOME,R:righted(pose.R,TILT)}; if(next.id) rove(next.id); dirty = true; onPick(state); }
+  function set(next){ state = next; hover = null; fling = null; goal = next.id||next.pair ? bestPose(shown()) : {...HOME,R:righted(pose.R,TILT)}; if(next.id) rove(next.id); else reachable(); dirty = true; onPick(state); }
   function rove(id){ el[roving].tabIndex = -1; roving = id; el[id].tabIndex = 0; }
+  /* Tab must land on a virtue that is lit. */
+  function reachable(){ const show = shown(); if(show&&!show.has(roving)) rove(ORDER.find(i=>show.has(i))); }
 
   let down = null, moved = 0, fling = null;
   stage.addEventListener("pointerdown",e=>{ if(e.target.closest(".controls")||e.button) return; down = {x:e.clientX,y:e.clientY,t:e.timeStamp,id:e.pointerId}; moved = 0; fling = null; });
@@ -416,7 +424,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
     fling = [dx,dy].map(v=>clamp(v*.0075/Math.max(8,e.timeStamp-down.t),-.004,.004)); down.x = e.clientX; down.y = e.clientY; down.t = e.timeStamp; dirty = true;
   });
   const release = e => { if(down&&e.timeStamp-down.t>60||calm.matches) fling = null; down = null; stage.classList.remove("held"); };
-  stage.addEventListener("pointerup",release); stage.addEventListener("pointercancel",release);
+  addEventListener("pointerup",release); addEventListener("pointercancel",release); /* on the window, since a quick drag can end outside the crystal */
   stage.addEventListener("pointerenter",e=>{ if(e.pointerType==="mouse") held = true; });
   stage.addEventListener("pointerleave",()=>{ held = stage.contains(document.activeElement)&&document.activeElement.matches(":focus-visible"); if(hover){ hover = null; dirty = true; } });
   /* A press beside a name picks the closest dot, since dots crowd together on a phone. */
@@ -449,16 +457,16 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   });
 
   new ResizeObserver(fit).observe(stage);
-  new IntersectionObserver(es=>{ seen = es.at(-1).isIntersecting; }).observe(stage);
+  new IntersectionObserver(es=>{ seen = es.at(-1).isIntersecting; if(seen) run(); }).observe(stage);
   matchMedia("(prefers-color-scheme:dark)").addEventListener("change",readInk);
   new MutationObserver(readInk).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
-  readInk(); fit(); document.fonts?.ready.then(fit); requestAnimationFrame(tick);
+  readInk(); fit(); document.fonts?.ready.then(fit); run();
 
   setTurning(turning);
   return {
     pick:id=>set(id?{id}:{}), pickPair:pair=>set({pair}),
     showContested(on){ contested = on; dirty = true; },
-    filter(ids){ hits = ids; dirty = true; },
+    filter(ids){ hits = ids; reachable(); dirty = true; },
     crossing:(f,g)=>edges.filter(e=>crosses(e,[f,g])),
   };
 }

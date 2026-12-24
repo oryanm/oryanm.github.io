@@ -132,6 +132,51 @@ test.describe('in a 1440 px window', () => {
     await expect(wheel(page).locator('.sel')).toHaveAccessibleName(/^Endurance/);
   });
 
+  test('the crystal opens on the last choice: a searched virtue, love itself, or a newer search', async ({ page }) => {
+    await visit(page);
+    await search(page).fill('compassion');
+    await search(page).press('Enter');
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page), 'the virtue found by the search').toHaveText('Mercy');
+    await tab(page, 'Wheel').click();
+    await search(page).fill('');
+    await wheel(page).getByRole('button', { name: /^Love —/ }).click();
+    await tab(page, 'Crystal').click();
+    await expect(dossierTitle(page), 'love, picked by hand').toHaveText('Love');
+    await tab(page, 'Wheel').click();
+    await search(page).fill('patience');
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button'), 'a search typed since shows its matches').toHaveCount(6);
+    await tab(page, 'Crystal').click();
+    await expect(page.locator('#dossier').getByRole('button'), 'a second click on the open tab changes nothing').toHaveCount(6);
+  });
+
+  test("Tab reaches the search's match on the crystal, not the virtue picked before it", async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    await search(page).fill('patience');
+    await search(page).press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Patience');
+    await search(page).fill('compassion');
+    const stop = crystal(page).locator('.cnode[tabindex="0"]');
+    await expect(stop).toHaveAccessibleName('Mercy');
+    await stop.press('Enter');
+    await expect(dossierTitle(page)).toHaveText('Mercy');
+  });
+
+  test('the crystal lets go of a drag that ends outside it', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const box = (await crystal(page).locator('#crystal').boundingBox())!;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 1, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x - 30, y);
+    await page.mouse.up();
+    await page.mouse.move(box.x + 60, y, { steps: 5 });
+    await expect(crystal(page).locator('#crystal')).not.toHaveClass(/held/);
+  });
+
   test('a pair of families lists its links, and "All pairs" goes back', async ({ page }) => {
     await visit(page);
     await tab(page, 'Crystal').click();
@@ -141,6 +186,29 @@ test.describe('in a 1440 px window', () => {
     await expect(page.locator('#dossier .crosslink')).toHaveCount(links);
     await page.getByRole('button', { name: 'All pairs' }).click();
     await expect(page.locator('#dossier').getByRole('button')).toHaveCount(6);
+  });
+});
+
+test.describe('in a 1280 px window, where the dossier stands below the crystal', () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('a link in the dossier, a pair and "All pairs" each leave the new dossier\'s top in view with the focus', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' }); /* scrolls at once, so a look cannot come before the scroll */
+    await visit(page);
+    await tab(page, 'Crystal').click();
+    const dossier = page.locator('#dossier');
+    await dossier.getByRole('button', { name: 'Temperance and Justice' }).or(dossier.getByRole('button', { name: 'Justice and Temperance' })).click();
+    await expect(dossierTitle(page)).toBeFocused();
+    await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+    await dossier.locator('[data-go]').last().click();
+    await expect(dossierTitle(page)).toBeFocused();
+    await expect(dossierTitle(page)).toBeInViewport({ ratio: 1 });
+    await crystal(page).getByRole('button', { name: 'Love', exact: true }).press('Escape');
+    const first = dossier.getByRole('button').first();
+    await first.click();
+    await page.getByRole('button', { name: 'All pairs' }).click();
+    await expect(first).toBeFocused();
+    await expect(first).toBeInViewport({ ratio: 1 });
   });
 });
 
