@@ -21,15 +21,13 @@ import code from './crystal.js?raw';
 #crystal canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #crystal .halo{position:absolute;inset:0 0 auto;width:100%;height:120px;pointer-events:none;font:14px var(--disp);letter-spacing:.09em;fill:var(--ink-soft);transition:opacity .3s}#crystal.near .halo{opacity:0}
 #crystal .cnode{position:absolute;left:0;top:0;width:0;height:0;padding:0;border:0;background:none;cursor:pointer;will-change:transform;outline:0}
-#crystal .cnode i{position:absolute;width:calc(var(--r)*2);height:calc(var(--r)*2);left:calc(var(--r)*-1);top:calc(var(--r)*-1);border-radius:50%;background:var(--c);box-shadow:0 0 0 1.5px var(--surface);opacity:max(var(--o),.3);transition:opacity .2s}
+#crystal .cnode i{position:absolute;width:calc(var(--r)*2);height:calc(var(--r)*2);left:calc(var(--r)*-1);top:calc(var(--r)*-1);border-radius:50%}
 #crystal .cnode i::after{content:"";position:absolute;inset:-9px;border-radius:50%}
-#crystal .cnode.inst i::before{content:"";position:absolute;inset:-4px;border:1px solid var(--ink-soft);transform:rotate(45deg)}
 #crystal .cnode span{position:absolute;left:0;top:0;white-space:nowrap;padding:1px 3px;font:500 14px/1.25 var(--ui);color:var(--ink);opacity:0;pointer-events:none;transition:opacity .4s,transform .35s;text-shadow:0 0 3px var(--surface),0 0 3px var(--surface),0 0 5px var(--surface),0 0 7px var(--surface)}
 #crystal .cnode.named span{opacity:var(--o);pointer-events:auto}
 #crystal .cnode.hub span{font:600 20px/1.2 var(--disp);letter-spacing:.07em;color:color-mix(in srgb,var(--c) 66%,var(--ink))}
-#crystal .cnode.dim i{opacity:.16}#crystal .cnode.dim.named span{opacity:.62}#crystal .cnode.dim:not(.hub){pointer-events:none}#crystal .cnode.dim:not(.hub) *{pointer-events:none}
+#crystal .cnode.dim.named span{opacity:.62}#crystal .cnode.dim:not(.hub){pointer-events:none}#crystal .cnode.dim:not(.hub) *{pointer-events:none}
 #crystal .cnode.sel span,#crystal .cnode:hover span{font-weight:600}
-#crystal .cnode.sel i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--c)}
 #crystal .cnode:focus-visible i{outline:2px solid var(--q-wis);outline-offset:4px}
 #crystal .controls{position:absolute;right:10px;bottom:10px;display:flex;gap:6px;z-index:600}
 #crystal .controls button{min-height:44px;padding:0 14px;border-radius:4px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:14px var(--ui);cursor:pointer}

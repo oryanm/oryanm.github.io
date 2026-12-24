@@ -265,7 +265,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   function readInk(){
     const cs = getComputedStyle(stage), probe = document.createElement("canvas").getContext("2d",{willReadFrequently:true});
     const read = v => { probe.fillStyle = cs.getPropertyValue(v).trim(); probe.fillRect(0,0,1,1); return [...probe.getImageData(0,0,1,1).data].slice(0,3); };
-    ink = { ink:read("--ink"), surface:read("--surface"), gold:read("--gold"), strong:read("--line-strong") };
+    ink = { ink:read("--ink"), surface:read("--surface"), gold:read("--gold"), strong:read("--line-strong"), soft:read("--ink-soft") };
     ["wis","jus","cou","tem","theo","lov"].forEach(f=>ink[f]=read("--q-"+f));
     ink.dark = ink.surface[0]<128; dirty = true;
   }
@@ -302,16 +302,33 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
     if(hover&&hover!==state.id) edges.filter(e=>e.a===hover||e.b===hover).forEach(e=>stroke(e,.95,2,e.contested?[7,6]:null));
   }
 
+  /* The dots are drawn, not page elements: a browser snaps an element to whole pixels, so a dot that moves slowly would wobble. */
+  const strength = {}; let drawnAt = 0;
+  function drawDots(P,radius,show){
+    const now = performance.now(), t = calm.matches?1:1-Math.exp(-Math.min(50,now-drawnAt)/70); drawnAt = now;
+    const ring = (s,r,w,c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(s.x,s.y,r+w/2,0,TAU); x.stroke(); };
+    [...NODES].sort((a,b)=>(show?show.has(a.id)-show.has(b.id):0)||P[a.id].z-P[b.id].z).forEach(n=>{
+      const i = n.id, s = P[i], r = radius[i], want = !show||show.has(i)||i===hover ? clamp(.8+s.z*.35,n.hub?.9:.74,1) : .16, was = strength[i]??want;
+      strength[i] = Math.abs(want-was)<.01 ? want : was+(want-was)*t; if(strength[i]!==want) dirty = true;
+      x.globalAlpha = strength[i];
+      x.fillStyle = rgba(ink[n.f],1); x.beginPath(); x.arc(s.x,s.y,r,0,TAU); x.fill();
+      ring(s,r,i===state.id?2:1.5,rgba(ink.surface,1)); if(i===state.id) ring(s,r+2,2,rgba(ink[n.f],1));
+      if(n.inst){ const d = (r+3.5)*Math.SQRT2; x.strokeStyle = rgba(ink.soft,1); x.lineWidth = 1; x.beginPath(); x.moveTo(s.x,s.y-d); x.lineTo(s.x+d,s.y); x.lineTo(s.x,s.y+d); x.lineTo(s.x-d,s.y); x.closePath(); x.stroke(); }
+    });
+    x.globalAlpha = 1;
+  }
+
   const SIDES = [[1,0],[-1,0],[0,1],[0,-1],[.8,.8],[-.8,.8],[.8,-.8],[-.8,-.8]];
   function place(show){
     const adrift = turning&&!held&&!show&&!hover&&!down;
-    const P = {}; NODES.forEach(n=>P[n.id]=project(view.R,pos[n.id],view));
+    const P = {}, radius = {}; NODES.forEach(n=>P[n.id]=project(view.R,pos[n.id],view));
     const small = view.W<560, peek = hover ? around(hover) : null, contestedIds = contested ? new Set(edges.filter(e=>e.contested).flatMap(e=>[e.a,e.b])) : null;
     const rank = n => { const i=n.id; if(i===state.id||i===hover) return 0; if(show&&show.has(i)) return n.hub?1:2; if(n.hub) return show?2.5:1; if(peek&&!byId[hover].hub&&peek.has(i)) return 3; if(show) return 9; if(contestedIds&&contestedIds.has(i)) return 4; if(small) return 9; return kind[i]==="between"?5:P[i].z>(el[i].classList.contains("named")?-.7:adrift?-.1:-.62)?6:8; };
     const order = NODES.map(n=>[rank(n),-P[n.id].z-(el[n.id].classList.contains("named")?.4:0),n]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
     const boxes = [[controls.offsetLeft-4,controls.offsetTop-4,controls.offsetWidth+8,controls.offsetHeight+8]], dots = NODES.filter(n=>!show||show.has(n.id)).map(n=>[P[n.id].x,P[n.id].y,n.id,(n.hub?small?9:12:small?4:5)]);
     order.forEach(([r,,n])=>{
       const i=n.id, s=P[i], b=el[i], [w,h]=size[i], must=r<3, on=!show||show.has(i)||i===hover, rad=(small?(n.hub?7:3.8):(n.hub?9:5))*s.k/view.k;
+      radius[i] = rad;
       const out=[s.x-view.cx,s.y-view.cy], ol=Math.hypot(...out)||1;
       let got = null;
       if(r<8){
@@ -326,12 +343,14 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
       }
       if(got){ boxes.push(got.B); side[i]=got.j; }
       const depth = on ? (show?1:clamp(.8+s.z*.35,n.hub?.9:.74,1)) : .16;
-      b.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px)`; b.style.zIndex = Math.round(100+s.z*50)+(must?200:0);
+      /* The turn is too small to see. It stops the browser from snapping the name to whole pixels, which would make it wobble. */
+      b.style.transform = `translate(${s.x.toFixed(3)}px,${s.y.toFixed(3)}px) rotate(.01deg)`; b.style.zIndex = Math.round(100+s.z*50)+(must?200:0);
       b.style.setProperty("--r",rad.toFixed(1)+"px"); b.style.setProperty("--o",depth.toFixed(2));
-      if(got) b.lastChild.style.transform = `translate(${(got.B[0]-s.x).toFixed(1)}px,${(got.B[1]-s.y).toFixed(1)}px)`;
+      if(got) b.lastChild.style.transform = `translate(${(got.B[0]-s.x).toFixed(3)}px,${(got.B[1]-s.y).toFixed(3)}px)`;
       b.classList.toggle("named",!!got); b.classList.toggle("dim",!on); b.classList.toggle("sel",i===state.id);
       if(got&&got.reach>1){ const B=got.B, tx=clamp(s.x,B[0],B[0]+w), ty=clamp(s.y,B[1]+3,B[1]+h-3); x.strokeStyle=rgba(ink[n.f],.6); x.lineWidth=1; x.beginPath(); x.moveTo(s.x,s.y); x.lineTo(tx,ty); x.stroke(); }
     });
+    drawDots(P,radius,show);
   }
 
   /* [most pixels per CSS pixel, samples per pixel]. A machine that drops frames steps down while the crystal moves, and stops the slow turn if that is not enough. */
@@ -378,7 +397,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
     const want = state.id||state.pair||hits?.5:0;
     if(Math.abs(want-dim)>.004){ dim = calm.matches?want:dim+(want-dim)*(1-Math.exp(-dt/160)); moving = true; }
     if(moving) pace(dt);
-    if(moving||dirty){ draw(moving); still = 0; sharp = !moving; dirty = false; }
+    if(moving||dirty){ dirty = false; draw(moving); still = 0; sharp = !moving; }
     else if(!sharp&&++still>2){ draw(false); sharp = true; }
   }
 
