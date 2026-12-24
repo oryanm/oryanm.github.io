@@ -89,7 +89,7 @@ in vec2 q; void main(){ gl_Position=vec4(q,0.,1.); }`;
 const FRAG = `#version 300 es
 precision highp float;
 uniform mat3 R; uniform vec2 C; uniform float K, CAM, DARK, DIM; uniform int AA;
-uniform vec4 P[14]; uniform vec3 V[4], T[4], LOVE, GROUND;
+uniform vec4 P[14]; uniform vec3 RIM[24], V[4], T[4], LOVE, GROUND;
 out vec4 o;
 vec3 env(vec3 d){
   d = R*d;
@@ -131,10 +131,18 @@ vec4 trace(vec2 px){
   col=mix(col,GROUND,DIM);
   return vec4(col,1.);
 }
+/* How far inside the outline a point is, in pixels, and which way is in. */
+float inOutline(vec2 p, out vec2 n){ float m=1e9; for(int i=0;i<24;i++){ float d=dot(RIM[i].xy,p)+RIM[i].z; if(d<m){ m=d; n=RIM[i].xy; } } return m; }
 void main(){
-  vec4 s=vec4(0.); 
-  for(int i=0;i<AA;i++){ vec2 j=AA==1?vec2(0.):vec2(float(i&1),float(i>>1))*.5-.25; s+=trace(gl_FragCoord.xy+j); }
-  s/=float(AA); o=vec4(clamp(s.rgb,0.,s.a),s.a);
+  /* The outline is smoothed exactly, from its distance. The samples smooth what is seen through the glass. */
+  vec2 n; float cover=clamp(inOutline(gl_FragCoord.xy,n)+.5,0.,1.);
+  if(cover==0.){ o=vec4(0.); return; }
+  vec4 s=vec4(0.);
+  for(int i=0;i<AA;i++){
+    vec2 j = AA==1 ? vec2(0.) : AA==2 ? vec2(.25)*float(2*i-1) : vec2(i<2?-.125:.125,i<2?-.375:.375)*(i%2==0?vec2(1.):vec2(-3.,1./3.));
+    vec2 p=gl_FragCoord.xy+j; float d=inOutline(p,n); s+=trace(p+n*max(0.,.6-d));
+  }
+  o = s.a>0. ? vec4(clamp(s.rgb/s.a,0.,1.)*cover,cover) : vec4(0.);
 }`;
 
 /* The solid: four faces, six cut edges, four cut corners. */
@@ -143,6 +151,25 @@ function planes(){
   CORNERS.forEach((f,i)=>CORNERS.slice(i+1).forEach(g=>out.push([...unit(add(CORNER[f],CORNER[g])),S3-.009])));
   CORNERS.forEach(f=>out.push([...CORNER[f],.975]));
   return out;
+}
+
+/* The solid's own corners: every point where three planes meet and no other plane cuts it off. */
+function vertices(){
+  const P = planes(), out = [];
+  P.forEach((a,i)=>P.forEach((b,j)=>P.forEach((c,k)=>{
+    if(!(i<j&&j<k)) return;
+    const bc = cross(b,c), det = dot(a,bc); if(Math.abs(det)<1e-6) return;
+    const p = mul(add(add(mul(bc,a[3]),mul(cross(c,a),b[3])),mul(cross(a,b),c[3])),1/det);
+    if(P.every(q=>dot(q,p)<q[3]+1e-6)) out.push(p);
+  })));
+  return out;
+}
+/* The outline of a set of points on the screen, as lines [inward x, inward y, offset]. */
+function outline(points){
+  const pts = [...points].sort((a,b)=>a[0]-b[0]||a[1]-b[1]), turn = (o,a,b) => (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);
+  const half = list => list.reduce((h,p)=>{ while(h.length>1&&turn(h.at(-2),h.at(-1),p)<=1e-3) h.pop(); h.push(p); return h; },[]).slice(0,-1);
+  const hull = [...half(pts),...half(pts.reverse())];
+  return hull.map((a,i)=>{ const b = hull[(i+1)%hull.length], l = Math.hypot(b[0]-a[0],b[1]-a[1]), n = [(a[1]-b[1])/l,(b[0]-a[0])/l]; return [...n,-(n[0]*a[0]+n[1]*a[1])]; });
 }
 
 function glass(canvas){
@@ -160,13 +187,17 @@ function glass(canvas){
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(gl.getAttribLocation(prog,"q")); gl.vertexAttribPointer(gl.getAttribLocation(prog,"q"),2,gl.FLOAT,false,0,0);
   const at = n => gl.getUniformLocation(prog,n);
-  const u = Object.fromEntries(["R","C","K","CAM","DARK","DIM","AA","P","V","T","LOVE","GROUND"].map(n=>[n,at(n)]));
+  const u = Object.fromEntries(["R","C","K","CAM","DARK","DIM","AA","P","RIM","V","T","LOVE","GROUND"].map(n=>[n,at(n)]));
   gl.uniform4fv(u.P,planes().flat()); gl.uniform3fv(u.V,CORNERS.flatMap(f=>CORNER[f]));
+  const solid = vertices(), rim = new Float32Array(24*3);
   return (view,ink,dim,[scale,samples]) => {
     const d = Math.min(devicePixelRatio||1,scale), w = Math.round(view.W*d), h = Math.round(view.H*d);
     if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
     gl.viewport(0,0,w,h);
     gl.uniformMatrix3fv(u.R,true,view.R.flat()); gl.uniform2f(u.C,view.cx*d,(view.H-view.cy)*d); gl.uniform1f(u.K,view.k*d); gl.uniform1f(u.CAM,view.cam);
+    rim.fill(0); for(let i=2;i<rim.length;i+=3) rim[i] = 1e9; /* unused lines lie far outside */
+    outline(solid.map(p=>{ const X=dot(view.R[0],p),Y=dot(view.R[1],p),k=view.k*view.cam/(view.cam-dot(view.R[2],p)); return [(view.cx+X*k)*d,(view.H-view.cy+Y*k)*d]; })).slice(0,24).forEach((l,i)=>rim.set(l,i*3));
+    gl.uniform3fv(u.RIM,rim);
     gl.uniform1f(u.DARK,ink.dark?1:0); gl.uniform1f(u.DIM,dim); gl.uniform1i(u.AA,samples);
     gl.uniform3fv(u.T,CORNERS.flatMap(f=>ink[f].map(v=>v/255))); gl.uniform3fv(u.LOVE,ink.lov.map(v=>v/255)); gl.uniform3fv(u.GROUND,ink.surface.map(v=>v/255));
     gl.drawArrays(gl.TRIANGLES,0,3);
@@ -308,7 +339,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   function setTurning(on){ turning = on; turnButton.textContent = on ? "Pause" : "Turn"; }
   turnButton.addEventListener("click",()=>setTurning(!turning));
   controls.querySelector(".home").addEventListener("click",()=>{ state = {}; goal = {...HOME}; fling = null; dirty = true; onPick(state); });
-  const QUALITY = [[2,4],[1.5,2],[1,1],[.6,1]]; let level = 1, slow = 0, frames = 0;
+  const QUALITY = [[2,4],[1.5,4],[1,2],[.6,1]]; let level = 1, slow = 0, frames = 0;
   function pace(dt){ frames++; if(dt>24) slow++; if(frames===30){ if(slow>12){ if(level<QUALITY.length-1) level++; else if(turning){ setTurning(false); } } frames = slow = 0; } }
   function draw(moving){
     aim(); const show = shown();
