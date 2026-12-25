@@ -7,9 +7,9 @@ const posts = await allPosts();
 const years = Map.groupBy(posts, (post: Post) => dateParts(post.data.date).year);
 const span = [...new Set([posts.at(-1), posts[0]].map((post) => dateParts(post!.data.date).year))].join(' — ');
 ---
-<Forest title="blog" section="blog" trail={[{ label: 'blog' }]}>
+<Forest title="Assorted Musings" section="blog" trail={[{ label: 'blog' }]}>
   <main class="wrap">
-    <Hero title="Blog" facts={[`${posts.length} posts`, span]} object="blogs" />
+    <Hero title="Assorted Musings" facts={[`${posts.length} posts`, span]} object="blogs" />
     <div class="years">
       {[...years].map(([year, inYear]) => (
         <section class="year">
@@ -51,7 +51,7 @@ const span = [...new Set([posts.at(-1), posts[0]].map((post) => dateParts(post!.
     margin: 0 0 4px;
   }
   .y {
-    font: 520 44px/1 var(--display);
+    font: 520 32px/1 var(--display);
     letter-spacing: -0.03em;
     color: var(--keyword);
   }
@@ -188,7 +188,7 @@ const span = [...new Set([posts.at(-1), posts[0]].map((post) => dateParts(post!.
     .y {
       display: block;
       margin-bottom: 10px;
-      font-size: 68px;
+      font-size: 44px;
     }
   }
 </style>
