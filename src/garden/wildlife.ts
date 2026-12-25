@@ -5,8 +5,8 @@ import { world } from './world';
 
 // Every wait and length of a visit, in ms. A range is [least, most].
 const TIMING = {
-  stretch: 300_000, // one visit comes in each stretch of this length
-  start: [0, 150_000], // how far into its stretch a visit begins; the rest of the stretch is longer than any visit
+  stretch: 180_000, // one visit comes in each stretch of this length
+  start: [0, 100_000], // how far into its stretch a visit begins; the rest of the stretch is longer than any visit
   stay: [20_000, 45_000], // how long an animal rests, rounded to whole loops of its idle clip
   moving: 30_000, // more than any animal's walks and settling take, on top of its stay
   fade: 900,

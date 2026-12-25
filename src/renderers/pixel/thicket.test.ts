@@ -45,7 +45,7 @@ it('each visit of a day is on by the clock until the animal has gone, which is b
     const { durationMs } = planVisit(v.species, hauntOf(v, footprints), sprites[v.species.sprite]!.clips, { stayMs: v.stayMs, still: false });
     return { ...v, durationMs };
   });
-  expect(spans.length).toBeGreaterThan(280);
+  expect(spans.length).toBeGreaterThan(470);
   expect(spans.filter(({ startsAt, durationMs }) => visitAt(startsAt + durationMs - 1)?.startsAt !== startsAt)).toEqual([]);
   expect(spans.filter(({ startsAt, durationMs }, i) => startsAt + durationMs > (spans[i + 1]?.startsAt ?? Infinity))).toEqual([]);
 });

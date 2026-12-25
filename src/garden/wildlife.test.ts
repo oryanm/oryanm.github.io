@@ -199,11 +199,11 @@ describe('visitAt', () => {
   }
   const all = [...visits.values()];
 
-  it('has one visit about every five minutes, and never two less than 2.5 minutes apart', () => {
-    expect(all.length).toBeGreaterThan(8630);
+  it('has one visit about every three minutes, and never two that begin less than 80 s apart', () => {
+    expect(all.length).toBeGreaterThan(14_390);
     const waits = all.slice(1).map(({ visit }, i) => visit.startsAt - all[i]!.visit.startsAt);
-    expect(Math.min(...waits)).toBeGreaterThanOrEqual(2.5 * MINUTE);
-    expect(Math.max(...waits)).toBeLessThanOrEqual(7.5 * MINUTE);
+    expect(Math.min(...waits)).toBeGreaterThanOrEqual(80_000);
+    expect(Math.max(...waits)).toBeLessThanOrEqual(280_000);
   });
 
   it('gives the same visit whenever it is asked during one, which stays 20 to 45 s', () => {
@@ -222,7 +222,7 @@ describe('visitAt', () => {
   });
 
   it('gives nearly every visit of a day a path of its own', () => {
-    expect(new Set(all.slice(0, 288).map(({ visit }) => visit.seed)).size).toBeGreaterThan(280);
+    expect(new Set(all.slice(0, 480).map(({ visit }) => visit.seed)).size).toBeGreaterThan(470);
   });
 });
 
