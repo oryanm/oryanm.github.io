@@ -22,7 +22,7 @@ const o = scene.objects.find((ob) => ob.id === object)!;
       {rings().map((r) => <ellipse cx="150" cy="150" rx={r.rx} ry={r.ry} transform={`rotate(${r.turn} 150 150)`} stroke={r.stroke} stroke-width={r.width} opacity={r.opacity} />)}
     </svg>
     {/* The garden draws this object under the same name, so the browser morphs one into the other. */}
-    <div class="object"><Sprite sprite={o.sprite} style={`view-transition-name:${transitionName(object)}`} /></div>
+    <div class="object"><Sprite sprite={o.sprite} height={96} style={`view-transition-name:${transitionName(object)}`} /></div>
     {fireflies(7, o.label.length).map((f) => <span class="firefly" style={fireflyStyle(f)}></span>)}
   </div>
 </section>
@@ -46,35 +46,25 @@ const o = scene.objects.find((ob) => ob.id === object)!;
     color: var(--todo);
     text-shadow: 0 0 30px #cbad0080;
   }
+  /* size containment keeps the picture out of the row's height, so the text alone spaces the page */
   .art {
-    --step: 1;
     position: relative;
+    contain: size;
+    align-self: stretch;
     display: grid;
-    /* a taller sprite spills over the box evenly, so every hero is the same height */
     grid-template-rows: 100%;
     place-items: center;
-    align-self: center;
-    width: calc(var(--step) * 75px);
-    height: calc(var(--step) * 75px);
+    width: 120px;
   }
   .art svg {
     position: absolute;
-    inset: 50% auto auto 50%;
-    width: calc(var(--step) * 75px);
+    inset: 50% auto auto 0;
+    width: 100%;
     aspect-ratio: 1;
-    translate: -50% -50%;
+    translate: 0 -50%;
   }
   .object {
     position: relative;
-    padding-block: 12px;
     filter: drop-shadow(0 8px 6px #0008);
-  }
-  .object :global(.sprite) {
-    --z: var(--step);
-  }
-  @media (min-width: 720px) {
-    .art {
-      --step: 2;
-    }
   }
 </style>

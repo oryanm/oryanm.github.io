@@ -93,14 +93,16 @@ test("the links page draws the garden's links object once, shows every link, and
 });
 
 for (const width of [1280, 768, 390])
-  test(`at ${width}px wide the blog and the links page start the same distance below the masthead`, async ({ page }) => {
+  test(`at ${width}px wide the blog and the links page leave the same space above and below their titles`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    const starts: number[] = [];
-    for (const path of ['/blog/', '/links/']) {
+    const spaces: { above: number; below: number }[] = [];
+    for (const [path, next] of [['/blog/', '.years'], ['/links/', '.filter']] as const) {
       await page.goto(at(path));
-      starts.push((await page.locator('.eyebrow').boundingBox())!.y);
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const [masthead, facts, title, after] = [await box('header.wrap'), await box('.eyebrow'), await box('h1'), await box(next)];
+      spaces.push({ above: Math.round(facts.y - masthead.y - masthead.height), below: Math.round(after.y - title.y - title.height) });
     }
-    expect(starts[1], 'the links page starts where the blog does').toBe(starts[0]);
+    expect(spaces[1], 'the links page is spaced like the blog').toEqual(spaces[0]);
   });
 
 test.describe('on a phone', () => {
