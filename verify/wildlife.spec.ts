@@ -305,10 +305,7 @@ test('with visit=none in the address, no animal comes while the clock has one', 
   await page.goto(gardenUrl({ ...day, visit: 'none' }));
   await page.clock.runFor(1000);
   await settled(page);
-  await page.clock.runFor(1000);
-  await page.waitForLoadState('networkidle'); // an animal's pictures load in real time
-  await page.clock.runFor(1000);
-  await expect(piece(page)).toHaveCount(0);
+  await expect(visitorArrives(page, 2000)).rejects.toThrow('no animal came');
 });
 
 test('pressing v brings an animal, and pressing it again brings one on a path of its own in its place', async ({ page }) => {
