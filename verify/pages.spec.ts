@@ -32,6 +32,23 @@ test("the blog draws the garden's blogs object once, lists every post, newest fi
   await expect(page.getByRole('heading', { level: 1 }), 'the row opened its post').toHaveText(title);
 });
 
+test('scrolling a post takes the masthead out of the window and fills the progress line across its top edge', async ({ page }) => {
+  await page.goto(at('/blog/kotlin/'));
+  const masthead = page.getByRole('banner');
+  await expect(masthead, 'the masthead shows at the top of the page').toBeInViewport();
+  for (const read of [0, 0.5, 1]) {
+    const line = await page.evaluate(async (read) => {
+      const { scrollHeight, clientHeight, clientWidth } = document.documentElement;
+      scrollTo({ top: (scrollHeight - clientHeight) * read, behavior: 'instant' });
+      await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+      const { top, left, width } = document.querySelector('.progress')!.getBoundingClientRect();
+      return { top, left, filled: Number((width / clientWidth).toFixed(2)) };
+    }, read);
+    expect(line, `the line ${read * 100}% of the way down`).toEqual({ top: 0, left: 0, filled: read });
+  }
+  await expect(masthead, 'the masthead scrolled away').not.toBeInViewport();
+});
+
 test('the timeline post shows one title and draws its chart', async ({ page }) => {
   await page.goto(at('/blog/timeline/'));
   await expectOneTitle(page);
@@ -77,6 +94,19 @@ test("the links page draws the garden's links object once, shows every link, and
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
+
+  test('a shelf tab brings its heading into the window, below the strip of tabs', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(at('/links/'));
+    const strip = page.getByRole('navigation', { name: 'Shelves' });
+    await strip.getByRole('link', { name: 'Research' }).click();
+    const heading = page.getByRole('heading', { name: 'Research' });
+    await expect(strip, 'the strip stays in the window').toBeInViewport({ ratio: 1 });
+    await expect(heading, 'the heading shows whole').toBeInViewport({ ratio: 1 });
+    const bottom = await strip.evaluate((el) => el.getBoundingClientRect().bottom);
+    expect((await heading.boundingBox())!.y, 'the heading is below the strip').toBeGreaterThanOrEqual(bottom);
+  });
+
   for (const path of ['/blog/', '/links/', ...posts.map((post) => `/blog/${post}/`)]) {
     const titled = path !== '/blog/' && path !== '/links/';
     test(`${path} ${titled ? 'shows one title and ' : ''}does not scroll sideways`, async ({ page }) => {

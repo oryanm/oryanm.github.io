@@ -182,19 +182,17 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
     padding-top: 8px;
   }
 
-  /* shelf tabs: a strip that sticks under the top bar, or a column beside the shelves on a wide window */
   .shelfnav {
     position: sticky;
-    top: var(--under-bar);
+    top: 0;
     z-index: 10;
     display: flex;
-    gap: 6px;
+    gap: 14px;
     overflow-x: auto;
     margin-inline: calc(-1 * var(--pad));
-    padding: 10px var(--pad);
-    background: #151712e6;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    padding: 6px calc(var(--pad) - 4px) 0;
+    border-bottom: 1px solid var(--border-variant);
+    background: var(--page-bg);
     scrollbar-width: none;
   }
   .shelfnav::-webkit-scrollbar {
@@ -209,9 +207,8 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 8px 12px;
-    border: 1px solid var(--border-variant);
-    border-radius: 999px;
+    padding: 12px 4px 14px;
+    border-bottom: 2px solid transparent;
     font: 500 12.5px/1 var(--mono);
     color: var(--text-muted);
     transition:
@@ -225,12 +222,13 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
   }
   .shelfnav a:hover {
     color: var(--fg);
-    border-color: var(--border);
+  }
+  .shelfnav a:focus-visible {
+    outline-offset: -2px;
   }
   .shelfnav a:global(.on) {
     color: var(--fg);
-    background: var(--tab-on);
-    border-color: var(--keyword);
+    border-color: var(--function-decl);
   }
   .shelfnav a:global(.off) {
     opacity: 0.38;
@@ -239,7 +237,7 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
 
   .shelf {
     padding-top: 30px;
-    scroll-margin-top: calc(var(--under-bar) + 56px);
+    scroll-margin-top: 100px;
   }
   .shelf-head {
     display: flex;
@@ -454,15 +452,13 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
       grid-template-columns: 190px minmax(0, 1fr);
     }
     .shelfnav {
-      top: var(--under-bar);
       align-self: start;
       flex-direction: column;
       gap: 2px;
       margin: 0;
       padding: 30px 0 0;
+      border: 0;
       background: none;
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
       overflow: visible;
     }
     .group {
@@ -486,7 +482,11 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
     .shelfnav a.gap {
       margin-top: 12px;
     }
+    .shelfnav a:hover {
+      border-color: var(--border);
+    }
     .shelfnav a:global(.on) {
+      background: var(--tab-on);
       border-color: var(--fg-muted);
     }
   }
