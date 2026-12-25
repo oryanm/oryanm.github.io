@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hauntOf, planVisit, poseAt, restSpot, scene, toScreen, wildlife, WORLD, type SpriteArt, type UV } from '../../garden';
+import { hauntOf, planVisit, poseAt, restSpot, scene, toScreen, visitAt, wildlife, WORLD, type SpriteArt, type UV } from '../../garden';
 import { extras } from './art.generated';
 import { footprints } from './thicket';
 
@@ -34,4 +34,18 @@ describe.each(wildlife.map((s) => [s.id, s] as const))('the painted woods, for t
     }).filter(Boolean);
     expect(trespasses).toEqual([]);
   });
+});
+
+it('each visit of a day is on by the clock until the animal has gone, which is before the next one begins', () => {
+  const start = Date.UTC(2026, 11, 11);
+  const visits = new Map(
+    Array.from({ length: 24 * 60 * 6 }, (_, i) => visitAt(start + i * 10_000)).flatMap((v) => (v ? [[v.startsAt, v] as const] : [])),
+  );
+  const spans = [...visits.values()].map((v) => {
+    const { durationMs } = planVisit(v.species, hauntOf(v, footprints), sprites[v.species.sprite]!.clips, { stayMs: v.stayMs, still: false });
+    return { ...v, durationMs };
+  });
+  expect(spans.length).toBeGreaterThan(280);
+  expect(spans.filter(({ startsAt, durationMs }) => visitAt(startsAt + durationMs - 1)?.startsAt !== startsAt)).toEqual([]);
+  expect(spans.filter(({ startsAt, durationMs }, i) => startsAt + durationMs > (spans[i + 1]?.startsAt ?? Infinity))).toEqual([]);
 });

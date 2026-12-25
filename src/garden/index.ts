@@ -17,5 +17,5 @@ export type { Point, UV, Polygon } from './space';
 export { checkArtSet, requiredClips, WALL_SPRITE } from './art';
 export type { ArtSet, Clip, SpriteArt, SpriteName } from './art';
 
-export { anyVisitor, hauntOf, nextVisit, parseVisit, planVisit, poseAt, restSpot, wildlife } from './wildlife';
+export { anyVisitor, hauntOf, parseVisit, planVisit, poseAt, restSpot, visitAt, wildlife } from './wildlife';
 export type { Footprint, Haunt, Pose, Species, Step, Visit, Visitor } from './wildlife';

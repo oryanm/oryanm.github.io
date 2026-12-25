@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { hauntOf, planVisit, poseAt, restSpot, toScreen, wildlife, WORLD, type SpriteArt } from '../src/garden';
+import { hauntOf, planVisit, poseAt, restSpot, toScreen, visitAt, wildlife, WORLD, type SpriteArt } from '../src/garden';
 import { extras } from '../src/renderers/pixel/art.generated';
 import { footprints } from '../src/renderers/pixel/thicket';
 import { visitorBox } from '../src/renderers/pixel/visitor';
@@ -90,15 +90,17 @@ const WATCHED: Readonly<Record<string, Watched>> = {
 const UNDER_THE_CANOPY = 36; // the fox deep in the front wood, where the nearer trees hide all of it
 const HIDDEN_BELOW = 20;
 const LOOKS = 5;
+const SHOWS_WITHIN_PAGE_MS = 5000; // the opening, a look at the clock, and the page's frames while the pictures load
 
 const sprites: Readonly<Record<string, SpriteArt>> = extras;
 const speciesOf = (id: string) => wildlife.find((s) => s.id === id)!;
 const fox = speciesOf('fox');
 
-// A summoned visitor rests for the least time its species does, so its whole visit is known from its seed.
-function known(seed: number, species = fox) {
+// A summoned visitor rests for the least time its species does, so its whole visit is known from its seed. One that comes
+// by the clock rests for the `stayMs` that visitAt gives.
+function known(seed: number, species = fox, stayMs = species.stayMs[0]) {
   const haunt = hauntOf({ species, seed }, footprints);
-  const visit = planVisit(species, haunt, sprites[species.sprite]!.clips, { stayMs: species.stayMs[0], still: false });
+  const visit = planVisit(species, haunt, sprites[species.sprite]!.clips, { stayMs, still: false });
   const { beats, durationMs, fadeMs } = visit;
   const mid = (clip: string) => {
     const b = beats.find((b) => b.clip === clip)!;
@@ -107,6 +109,8 @@ function known(seed: number, species = fox) {
   // The middle of the first walk frame after the fade in, so a page frame early or late still draws that walk frame.
   const walkIn = beats.find((b) => b.clip === 'walk')!;
   const midWalk = walkIn.start + (Math.ceil((fadeMs - walkIn.start) / walkIn.frameMs) + 0.5) * walkIn.frameMs;
+  const walkOut = beats.at(-1)!;
+  const midWalkOut = walkOut.start + (Math.floor((walkOut.end - walkOut.start) / walkOut.frameMs / 2) + 0.5) * walkOut.frameMs;
   return {
     spot: toScreen(restSpot(species, haunt)),
     midWalk,
@@ -114,6 +118,8 @@ function known(seed: number, species = fox) {
     mirror: poseAt(visit, midWalk)!.mirror, // it rests facing the way it walked in
     midSettle: species.settle ? mid(species.settle) : undefined,
     midRest: mid('idle'),
+    midWalkOut,
+    walkingOut: toScreen(poseAt(visit, midWalkOut)!.at),
     durationMs,
     fadeMs,
   };
@@ -258,16 +264,51 @@ test('trees nearer than the fox hide it, without &mark no box shows, and with &m
   expect(await pixelsSeen(page, mark, MARK_REACH), 'pixels of the dashed box a visitor can see').toBeGreaterThan(MARK_SEEN_AT_LEAST);
 });
 
-test('with nothing asked for, an animal comes between one and three minutes after the page opens', async ({ page }) => {
-  await stopClock(page);
-  await page.goto(gardenUrl(day));
-  await page.clock.fastForward(59_000);
-  await expect(piece(page), 'no animal in the first minute').toHaveCount(0);
-  await page.clock.fastForward(121_000);
+// The first visit that the clock brings from a fixed moment on.
+const due = (() => {
+  for (let t = Date.UTC(2026, 11, 11, 12); ; t += 1000) {
+    const visit = visitAt(t);
+    if (visit) return visit;
+  }
+})();
+
+test('a page opened in the middle of a visit shows the animal at once, where it is by then, and it leaves on time', async ({ page }) => {
+  const { spot, midRest, midWalkOut, walkingOut, durationMs } = known(due.seed, due.species, due.stayMs);
+  const runTo = async (ms: number) => page.clock.runFor(due.startsAt + ms - (await page.evaluate(() => Date.now())));
+  await stopClock(page, due.startsAt + midRest);
+  await page.goto(gardenUrl({ ...day, visit: null }));
+  await visitorArrives(page);
+  await expect(piece(page)).toHaveAttribute('data-visitor', due.species.id);
+  await expect(piece(page)).toHaveAttribute('data-visitor-seed', String(due.seed));
+  expect(await page.evaluate(() => Date.now()), 'when it shows').toBeLessThan(due.startsAt + midRest + SHOWS_WITHIN_PAGE_MS);
+  await expectOnSpot(page, spot);
+  await runTo(midWalkOut);
+  await expectOnSpot(page, walkingOut, 'its way out');
+  await runTo(durationMs + 100);
+  await expect(piece(page), 'it has gone').toHaveCount(0);
+});
+
+test('an animal comes to a page that is already open when the clock brings one, and not before', async ({ page }) => {
+  await stopClock(page, due.startsAt - 10_000);
+  await page.goto(gardenUrl({ ...day, visit: null }));
+  await page.clock.runFor(9000);
+  await settled(page);
+  await expect(piece(page), 'no animal before its time').toHaveCount(0);
   await visitorArrives(page);
   const arrived = await footOf(page);
   await page.clock.runFor(1000);
   expect(apart(await footOf(page), arrived), 'px the animal walks in its first second').toBeGreaterThan(5);
+});
+
+test('with visit=none in the address, no animal comes while the clock has one', async ({ page }) => {
+  await stopClock(page, due.startsAt + 1000);
+  await page.goto(gardenUrl({ ...day, visit: 'none' }));
+  await page.clock.runFor(1000);
+  await settled(page);
+  await page.clock.runFor(1000);
+  await page.waitForLoadState('networkidle'); // an animal's pictures load in real time
+  await page.clock.runFor(1000);
+  await expect(piece(page)).toHaveCount(0);
 });
 
 test('pressing v brings an animal, and pressing it again brings one on a path of its own in its place', async ({ page }) => {

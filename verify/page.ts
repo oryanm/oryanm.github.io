@@ -1,27 +1,27 @@
 import type { Page } from '@playwright/test';
 import type { ObjectId, Placement, UV } from '../src/garden';
 
-export type Query = { time?: string; weather?: string; visit?: string; mark?: string };
+// No animal comes by itself unless `visit` is null, which leaves the visits to the clock.
+export type Query = { time?: string; weather?: string; visit?: string | null; mark?: string };
 
 export const KEY = 'garden:v2:';
 
-export function gardenUrl(query: Query, base = process.env.GARDEN_URL, path = '/') {
+export function gardenUrl({ visit = 'none', ...query }: Query, base = process.env.GARDEN_URL, path = '/') {
   const url = new URL(path, base);
-  for (const [k, v] of Object.entries(query)) if (v) url.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ ...query, visit })) if (v) url.searchParams.set(k, v);
   return url.href;
 }
 
 // From here on the page's timers and animation frames run only when the test moves its clock with runFor.
-export async function stopClock(page: Page) {
-  const start = new Date('2026-12-11T12:00:00').getTime();
-  await page.clock.install({ time: start });
+export async function stopClock(page: Page, at = new Date('2026-12-11T13:00:00').getTime()) {
   // install leaves the clock running, and pausing behind it throws, so pause an hour ahead before any page loads
-  await page.clock.pauseAt(start + 3_600_000);
+  await page.clock.install({ time: at - 3_600_000 });
+  await page.clock.pauseAt(at);
 }
 
 const VISITOR_WITHIN_MS = 10_000;
 
-// With the clock stopped, runs the page a frame at a time until an animal is on the stage, so its visit is then at 0.
+// With the clock stopped, runs the page a frame at a time until an animal is on the stage. A summoned one's visit is then at 0.
 // Its pictures load in real time, so the limit is real time too.
 export async function visitorArrives(page: Page) {
   const deadline = Date.now() + VISITOR_WITHIN_MS;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toScreen, WORLD, type UV } from './space';
-import { hauntOf, nextVisit, parseVisit, planVisit, poseAt, restSpot, ROAM, wildlife, type Footprint, type Haunt, type Pose, type Species } from './wildlife';
+import { hauntOf, parseVisit, planVisit, poseAt, restSpot, ROAM, visitAt, wildlife, type Footprint, type Haunt, type Pose, type Species } from './wildlife';
 import { world } from './world';
 
 // A made-up badger that walks in along u, sits down, gets up and leaves along v. One walk loop is 4 frames and 1 tile.
@@ -61,6 +61,14 @@ describe('a visit', () => {
     expect(pose(LEAVES / 2).opacity).toBe(1);
     expect(pose(LEAVES - visit.fadeMs / 2).opacity).toBeCloseTo(0.5);
     expect(pose(LEAVES - 1).opacity).toBeLessThan(0.01);
+  });
+
+  it('fades in where a page joins it part-way', () => {
+    const joined = WALK_IN + SIT;
+    const seen = (after: number) => poseAt(visit, joined + after, joined)!;
+    expect(seen(0)).toEqual({ ...pose(joined), opacity: 0 });
+    expect(seen(visit.fadeMs / 2).opacity).toBeCloseTo(0.5);
+    expect(seen(visit.fadeMs).opacity).toBe(1);
   });
 
   it('shows nothing before it begins or after it is over', () => {
@@ -179,29 +187,42 @@ describe.each(wildlife)('a path through the forest for the $id', (animal) => {
   });
 });
 
-describe('nextVisit', () => {
-  const rolls = [0, 0.25, 0.5, 0.75, 1 - Number.EPSILON];
+describe('visitAt', () => {
+  const MINUTE = 60_000;
+  const noon = Date.UTC(2026, 11, 11, 12);
+  const visits = new Map<number, { visit: NonNullable<ReturnType<typeof visitAt>>; seconds: number[] }>();
+  for (let t = noon; t < noon + 30 * 24 * 60 * MINUTE; t += 1000) {
+    const visit = visitAt(t);
+    if (!visit) continue;
+    if (!visits.has(visit.startsAt)) visits.set(visit.startsAt, { visit, seconds: [] });
+    visits.get(visit.startsAt)!.seconds.push(t);
+  }
+  const all = [...visits.values()];
 
-  it.each([
-    [true, 60_000, 180_000],
-    [false, 120_000, 360_000],
-  ])('first=%s waits from %i to %i ms and keeps the animal for 20 to 45 s', (first, least, most) => {
-    for (const roll of rolls) {
-      const next = nextVisit(() => roll, first);
-      expect(next.afterMs).toBeCloseTo(least + roll * (most - least));
-      expect(next.stayMs).toBeCloseTo(20_000 + roll * 25_000);
+  it('has one visit about every five minutes, and never two less than 2.5 minutes apart', () => {
+    expect(all.length).toBeGreaterThan(8630);
+    const waits = all.slice(1).map(({ visit }, i) => visit.startsAt - all[i]!.visit.startsAt);
+    expect(Math.min(...waits)).toBeGreaterThanOrEqual(2.5 * MINUTE);
+    expect(Math.max(...waits)).toBeLessThanOrEqual(7.5 * MINUTE);
+  });
+
+  it('gives the same visit whenever it is asked during one, which stays 20 to 45 s', () => {
+    for (const { visit, seconds } of all.slice(1, 200)) {
+      expect(visit.stayMs).toBeGreaterThanOrEqual(20_000);
+      expect(visit.stayMs).toBeLessThanOrEqual(45_000);
+      expect(visitAt(seconds[0]!)).toEqual(visitAt(seconds.at(-1)!));
     }
   });
 
-  it('brings each animal as often as any other', () => {
-    const visits = { fox: 0, deer: 0, bunny: 0, beaver: 0, boar: 0, raccoon: 0, wolf: 0, bear: 0, squirrel: 0 };
-    for (let i = 0; i < 900; i++) visits[nextVisit(() => (i + 0.5) / 900, true).species.id as keyof typeof visits]++;
-    expect(visits).toEqual({ fox: 100, deer: 100, bunny: 100, beaver: 100, boar: 100, raccoon: 100, wolf: 100, bear: 100, squirrel: 100 });
+  it('brings each animal about as often as any other', () => {
+    for (const { id } of wildlife) {
+      const share = all.filter(({ visit }) => visit.species.id === id).length / all.length;
+      expect(Math.abs(share * wildlife.length - 1), id).toBeLessThan(0.1);
+    }
   });
 
-  it('gives a visit a seed of its own', () => {
-    const seeds = new Set(Array.from({ length: 100 }, (_, i) => nextVisit(() => i / 100, true).seed));
-    expect(seeds.size).toBe(100);
+  it('gives nearly every visit of a day a path of its own', () => {
+    expect(new Set(all.slice(0, 288).map(({ visit }) => visit.seed)).size).toBeGreaterThan(280);
   });
 });
 

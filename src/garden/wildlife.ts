@@ -5,9 +5,10 @@ import { world } from './world';
 
 // Every wait and length of a visit, in ms. A range is [least, most].
 const TIMING = {
-  first: [60_000, 180_000], // from the page's start to the first visitor
-  gap: [120_000, 360_000], // from one visitor's leaving to the next one's arrival
+  stretch: 300_000, // one visit comes in each stretch of this length
+  start: [0, 150_000], // how far into its stretch a visit begins; the rest of the stretch is longer than any visit
   stay: [20_000, 45_000], // how long an animal rests, rounded to whole loops of its idle clip
+  moving: 30_000, // more than any animal's walks and settling take, on top of its stay
   fade: 900,
 } as const;
 
@@ -207,8 +208,9 @@ export function planVisit(species: Species, haunt: Haunt, clips: Readonly<Record
 }
 
 // What to draw `t` ms into a visit, or undefined when it has not begun or is over. The animal moves only when its frame
-// changes, so its feet do not slide.
-export function poseAt({ beats, durationMs, fadeMs }: Visit, t: number): Pose | undefined {
+// changes, so its feet do not slide. `joined` is how far into the visit the page joined it, and the animal fades in from
+// there.
+export function poseAt({ beats, durationMs, fadeMs }: Visit, t: number, joined = 0): Pose | undefined {
   const beat = t < 0 ? undefined : beats.find((b) => t < b.end);
   if (!beat) return undefined;
   const { clip, frames, frameMs, start, end, from, to, mirror, backwards } = beat;
@@ -220,7 +222,7 @@ export function poseAt({ beats, durationMs, fadeMs }: Visit, t: number): Pose | 
     clip,
     frame: backwards ? frames - 1 - frame : frame,
     mirror,
-    opacity: Math.min(1, t / fadeMs, (durationMs - t) / fadeMs),
+    opacity: Math.min(1, (t - joined) / fadeMs, (durationMs - t) / fadeMs),
   };
 }
 
@@ -230,11 +232,16 @@ const anySeed = (rng: Rng) => Math.floor(rng() * SEEDS);
 // Any animal, on a path of its own.
 export const anyVisitor = (rng: Rng): Visitor => ({ species: wildlife[Math.floor(rng() * wildlife.length)]!, seed: anySeed(rng) });
 
-// Who comes next, how long until then and how long it rests.
-export function nextVisit(rng: Rng, first: boolean): Visitor & Readonly<{ afterMs: number; stayMs: number }> {
+// The visit that is on at `now`, in ms since 1970, worked out from `now` alone, so every page shows the same animal at the
+// same moment. The art's clips set a visit's exact length, which is not known here, so it may be over a little sooner.
+export function visitAt(now: number): (Visitor & Readonly<{ startsAt: number; stayMs: number }>) | undefined {
+  const stretch = Math.floor(now / TIMING.stretch);
+  const rng = seeded(stretch);
   const between = ([least, most]: readonly [number, number]) => least + rng() * (most - least);
   const visitor = anyVisitor(rng);
-  return { ...visitor, afterMs: between(first ? TIMING.first : TIMING.gap), stayMs: between(visitor.species.stayMs) };
+  const startsAt = stretch * TIMING.stretch + between(TIMING.start);
+  const stayMs = between(visitor.species.stayMs);
+  return now >= startsAt && now < startsAt + stayMs + TIMING.moving ? { ...visitor, startsAt, stayMs } : undefined;
 }
 
 // ?visit=fox brings a fox on a fresh path, and ?visit=fox:7 on the path of seed 7.
