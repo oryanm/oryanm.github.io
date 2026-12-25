@@ -69,7 +69,6 @@ export const shelves: readonly Shelf[] = [
       { emoji: '☦️', name: 'Orthodox Prayer', href: 'https://orthodoxprayer.org/' },
       { emoji: '☦️', name: 'English Septuagint', href: 'https://ccat.sas.upenn.edu/nets/edition/' },
       { emoji: '☦️', name: 'Hebrew Bible', href: 'https://mgketer.org' },
-      { emoji: '🍆', name: 'EasyPeasy', href: 'https://easypeasymethod.org/' },
       { emoji: '👓', name: 'End Myopia', href: 'https://endmyopia.org/' },
       { emoji: '⌨️', name: 'Typing', href: 'https://www.keybr.com//' },
     ],
