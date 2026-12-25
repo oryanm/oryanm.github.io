@@ -1,0 +1,117 @@
+---
+import './backlog.css';
+import { days, releases, shortDay } from './data';
+
+const top = 90;
+const x = (i: number) => (i / (days.length - 1)) * 100;
+const y = (open: number) => 100 - (open / top) * 100;
+const line = days.map((day, i) => `${x(i)},${y(day.open)}`).join(' ');
+const first = days[0]!;
+const last = days.at(-1)!;
+const triage = days.reduce((a, b) => (b.closed > a.closed ? b : a));
+const marks = [...Map.groupBy(releases, (r) => r.d)].map(([d, on]) => ({ d, at: x(days.findIndex((day) => day.d === d)), label: on.map((r) => r.v.replace(/\.0$/, '')).join('/') }));
+---
+<figure class="backlog">
+  <figcaption class="title">Open issues</figcaption>
+  <div class="plot">
+    {[30, 60, 90].map((t) => <div class="gridline" style={`top:${y(t)}%`}><span>{t}</span></div>)}
+    {marks.map((mark) => <div class="release" style={`left:${mark.at}%`}><span class="mark-label">{mark.label}</span></div>)}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`Line chart of open issues, ${first.open} on ${shortDay(first.d)} and ${last.open} on ${shortDay(last.d)}`}>
+      <polygon points={`0,100 ${line} 100,100`}></polygon>
+      <polyline points={line}></polyline>
+    </svg>
+    {[first, last].map((day) => <i class="dot" style={`left:${x(days.indexOf(day))}%;top:${y(day.open)}%`}></i>)}
+    <span class="mark-label start" style={`top:${y(first.open)}%`}>{first.open}</span>
+    <span class="mark-label end" style={`top:${y(last.open)}%`}>{last.open}</span>
+    <span class="mark-label triage" style={`left:${x(days.indexOf(triage))}%;top:${y(triage.open)}%`}>{triage.closed} closed in one day</span>
+    {days.map((day, i) => i % 7 === 1 && <span class="tick" style={`left:${x(i)}%`}>{shortDay(day.d)}</span>)}
+    {days.map((day, i) => (
+      <>
+        <div class="hit" tabindex="-1" style={`left:${x(i - 0.5)}%;width:${x(1)}%`}></div>
+        <div class="tip" style={`--at:${x(i)}%`}>
+          <b>{day.open} open</b>
+          {shortDay(day.d)}, {day.closed} closed and {day.opened} opened
+        </div>
+      </>
+    ))}
+  </div>
+  <details>
+    <summary>Show the table</summary>
+    <table>
+      <thead><tr><th>Day</th><th class="number">Open</th><th class="number">Closed</th><th class="number">Opened</th></tr></thead>
+      <tbody>{days.filter((day) => day === first || day.closed || day.opened).map((day) => <tr><td>{shortDay(day.d)}</td><td class="number">{day.open}</td><td class="number">{day.closed}</td><td class="number">{day.opened}</td></tr>)}</tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  polygon {
+    fill: var(--c1);
+    opacity: 0.12;
+  }
+  polyline {
+    fill: none;
+    stroke: var(--c1);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .plot {
+    margin-right: 22px;
+  }
+  .dot {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    margin: -6px;
+    border: 2px solid var(--editor-bg);
+    border-radius: 50%;
+    background: var(--c1);
+  }
+  .release {
+    position: absolute;
+    top: -8px;
+    bottom: 0;
+    border-inline-start: 1px solid var(--border);
+  }
+  .release span {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    /* centres the first version, so a day with two doesn't run into the release before it on a phone */
+    transform: translateX(-2ch);
+  }
+  .mark-label {
+    position: absolute;
+    white-space: nowrap;
+  }
+  .start,
+  .end {
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .start {
+    left: 9px;
+    margin-top: -14px;
+  }
+  .end {
+    left: calc(100% + 10px);
+    margin-top: -5px;
+  }
+  .triage {
+    margin: -16px 0 0 10px;
+  }
+  .hit:is(:hover, :focus)::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    border-inline-start: 1px solid var(--text-muted);
+  }
+</style>

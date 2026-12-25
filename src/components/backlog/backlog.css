@@ -1,0 +1,167 @@
+/* The charts and tables of the post about graphql-java-tools' issue backlog. They sit inside .prose. */
+
+.backlog {
+  /* any two can touch in a chart, so every pair stays apart for a colour-blind reader on --editor-bg */
+  --c1: #749f2b;
+  --c2: #55a4d8;
+  --c3: #a36328;
+  --c4: #d37d98;
+  --c5: #7f64ab;
+  margin: 1.8em 0;
+  padding: 18px 18px 14px;
+  border: 1px solid var(--border-variant);
+  border-radius: 12px;
+  background: var(--editor-bg);
+}
+.backlog .title {
+  margin: 0 0 14px;
+  font: 600 15px/1.4 var(--sans);
+  color: var(--fg);
+}
+.backlog .title small {
+  display: block;
+  font-weight: 400;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+.backlog .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  font: 500 12px/1.3 var(--mono);
+  color: var(--text-muted);
+}
+.backlog .legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.backlog .legend b {
+  font-weight: 600;
+  color: var(--fg);
+}
+.backlog .swatch {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c);
+}
+
+/* A plot is a box with a scale from 0 at its bottom edge to its top. Its marks and labels are placed in percent, so it
+   fits any width with text that stays one size. */
+.backlog .plot {
+  position: relative;
+  height: 200px;
+  margin: 26px 0 28px 26px;
+  border-bottom: 1px solid var(--line-number);
+}
+.backlog .gridline {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--border-variant);
+}
+.backlog .gridline span {
+  position: absolute;
+  right: calc(100% + 8px);
+  top: -0.5em;
+}
+.backlog .tick {
+  position: absolute;
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.backlog :is(.gridline, .tick, .cap, .mark-label) {
+  font: 500 11px/1 var(--mono);
+  color: var(--text-muted);
+}
+.backlog .hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  outline: none;
+}
+.backlog .tip {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 6px);
+  left: var(--at);
+  /* as far left of its place as its place is along the plot, so it never leaves the plot */
+  transform: translateX(calc(-1 * var(--at)));
+  width: max-content;
+  max-width: min(100%, 300px);
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page-bg);
+  font: 13px/1.5 var(--sans);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.backlog .tip b {
+  display: block;
+  color: var(--fg);
+}
+.backlog .tip span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.backlog .hit:is(:hover, :focus) + .tip {
+  display: block;
+}
+
+.backlog details {
+  margin-top: 12px;
+}
+.backlog summary {
+  cursor: pointer;
+  width: max-content;
+  max-width: 100%;
+  font: 500 12.5px/1.5 var(--mono);
+  color: var(--function-decl);
+}
+.backlog summary:hover {
+  color: var(--implicit-param);
+}
+.backlog table {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.backlog :is(th, td) {
+  padding: 6px 10px;
+}
+.backlog .long {
+  min-width: 15rem;
+}
+.backlog .fixed {
+  white-space: nowrap;
+}
+.prose :is(td, th).number {
+  text-align: end;
+}
+/* Markdown writes a column's alignment as a style */
+.prose :is(.number, td[style='text-align:right']) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.backlog td .swatch {
+  margin-inline-end: 7px;
+}
+
+@media (max-width: 559px) {
+  .prose > table td:last-child:not([style]) {
+    min-width: 15rem;
+  }
+  .backlog {
+    padding-inline: 14px;
+  }
+  .backlog .plot {
+    height: 170px;
+  }
+}

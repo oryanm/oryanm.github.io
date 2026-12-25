@@ -1,0 +1,33 @@
+---
+import './backlog.css';
+import { endings, issues } from './data';
+
+const parts = endings.map((ending) => ({ ...ending, count: issues.filter((issue) => issue.cat === ending.id).length }));
+const share = (count: number) => `${Math.round((count / issues.length) * 100)}%`;
+---
+<figure class="backlog">
+  <figcaption class="title">Issue resolution</figcaption>
+  <div class="bar" role="img" aria-label={parts.map((part) => `${part.label}: ${part.count}`).join(', ')}>
+    {parts.map((part) => <i style={`flex-grow:${part.count};--c:${part.colour}`} title={`${part.label}: ${part.count}, ${share(part.count)}`}></i>)}
+  </div>
+  <div class="legend">
+    {parts.map((part) => <span><i class="swatch" style={`--c:${part.colour}`}></i>{part.label} <b>{part.count}</b> {share(part.count)}</span>)}
+  </div>
+</figure>
+
+<style>
+  .bar {
+    display: flex;
+    gap: 2px;
+    margin-bottom: 14px;
+  }
+  .bar i {
+    flex-basis: 0;
+    height: 28px;
+    border-radius: 4px;
+    background: var(--c);
+  }
+  .legend {
+    margin-bottom: 2px;
+  }
+</style>

@@ -1,0 +1,147 @@
+---
+title: Unclogging the Backlog with AI Agents, for Fun and Profit
+date: 2026-12-23
+---
+
+import IssueEndings from '../../components/backlog/IssueEndings.astro';
+import IssueTable from '../../components/backlog/IssueTable.astro';
+import IssueYears from '../../components/backlog/IssueYears.astro';
+import OpenIssues from '../../components/backlog/OpenIssues.astro';
+import PullsPerDay from '../../components/backlog/PullsPerDay.astro';
+import PullTable from '../../components/backlog/PullTable.astro';
+import Stats from '../../components/backlog/Stats.astro';
+
+Nov 2025 will go down in history as the time AI-written code first became on par with human code. But it was only with the release of Opus 5.5 this September that you could say that humans became truly obsolete. These LLMs are so good now that they can reason about codebases and make far-reaching changes to them while producing fewer bugs than any human would, and then they can also fix those bugs almost automatically. I'd say that this is undeniable at this point, but many people are still not over that stage of grieving.
+
+It was around the same time that I came across [a video by poteto][poteto]. In it she claims she was merging thousands of PRs per month, a number that still sounds comically high. I was also encouraged by [a certain YouTuber][theo] to be a lot more ambitious, by prompting wider and letting the agents handle more of the work from start to finish. Agents could now run for hours, make plans for themselves and execute them while orchestrating dozens of subagents under them, and they don't sleep or complain. The promise is an order-of-magnitude jump in productivity, maybe even two. My only job would be to direct it all and build guardrails around it to defend against slop.
+
+I happened to have the perfect test subject at hand, so I decided to run an experiment. [graphql-java-tools][repo] is a small library that used to be somewhat popular but was left to rot once the Spring people took over the graphql-java project, leaving me as the sole maintainer over the last few years. That means that even if I FUBAR the whole thing, not many people would mind. GJT is also very fast and easy to test and verify: if your GraphQL schema can be parsed and you can execute queries against it, then you know it works. Simple.
+
+On October 1st, GJT had 84 open issues, half of them more than six years old. A month later, all 84, together with a bunch more that were uncovered along the way, were closed.
+
+<Stats of={[
+  ['117', 'issues closed'],
+  ['97', 'pull requests merged'],
+  ['6', 'releases'],
+  ['423', 'tests, up from 166'],
+]} />
+
+<OpenIssues />
+
+## Triage
+
+One reason big backlogs never get cleared is that going over five-year-old bugs that may or may not still be relevant is a huge pain in the ass. But agents are happy to oblige. There is no excuse anymore:
+
+> go over all of the open issues in this github repo. rank them by value (e.g. will implementing/fixing it have a big impact?). also look for outdated stuff that can be closed too without losing much.
+
+Once that was done (and it took less than 20 minutes), a short sanity check for each issue and a bit of back-and-forth regarding the more questionable ones were all it took to close about half of the backlog, at 44 issues. The plan for the other half was in place.
+
+<IssueEndings />
+
+<IssueYears />
+
+<IssueTable />
+
+## Swarm it hard
+
+The same night we started picking the low-hanging fruit, each in its own worktree with its own pull request. 37 minutes later there were 10 pull requests, each one reviewed by two other agents.
+
+<PullsPerDay />
+
+And here I became the only bottleneck. At this point I'm definitely not confident enough to blindly merge agent-written code, so all of these PRs were reviewed to some extent. However, the nature of this codebase allowed me, in cases where the shape of the code looked reasonable and tests proved that it worked, to be more lenient in my skimming through it.
+
+It is also evident from the gaps in activity that I was only working on this on the side. While the whole thing took about one calendar month, I'm pretty sure that had I been working on it full time, it could've been done in about a week.
+
+That's not to say that removing me from the picture entirely would've made things better. Mostly because these models still have no sense of taste, no real idea what must be prioritized or where to cut corners, and tend to overengineer themselves into overengineered holes, in a loop, forever.
+
+<PullTable />
+
+## Wrap it up
+
+By October 23rd, what was left was mostly breaking changes for the next major release. Another swarm should get it done. One agent planned the batch, and nine others worked on 10 pull requests at the same time. All 10 were ready in under two and a half hours, and were merged that evening.
+
+Along the way I got curious about formal verification methods, so I asked:
+
+> can formal verification be applied to this library?
+
+Not in the strict sense. No verifier runs on Kotlin code that's full of reflection and futures. What you can do is bounded exhaustive testing, where you try every input up to some limit. In our case, we take eight containers (lists, futures, optionals and so on) and generate every return type you can build from them, up to three levels deep, for example `CompletableFuture<List<Try<Payload>>>`. The test runs each one with nulls, failures and empty lists mixed in, and compares the result to what graphql-java returns for the plain value. That's about 2,650 return types and 172,000 queries, and it takes about 11 seconds to run. Within 35 minutes of me asking, the agent had found two bugs in code that had already been reviewed and refactored several times. Both were fixed the same evening.
+
+## Benchmark
+
+Another area where LLMs excel is benchmarking. Especially because it's a very finicky type of grunt work that's hard to set up correctly but also happens to have a super clear and measurable goal. The type of thing that in the past you'd be tempted to skip altogether because the friction is too high and it's just too painful. Turns out that now it's practically free.
+
+So before every release, a benchmark round was done to verify that no regression snuck in.
+
+<Stats of={[
+  ['−25%', 'query time, the median of ten queries'],
+  ['−17%', 'schema build time for a production schema'],
+  ['+16%', 'the same build with a directive wiring'],
+  ['+17%', 'first schema build in a new JVM'],
+]} />
+
+Percentages are misleading since we're dealing with milli- and microseconds, but it is good to know that the baseline is maintained or improved. All ten queries got faster.
+
+| Schema build | 14.0.3 | master | Time | Memory |
+|---|---:|---:|---:|---:|
+| Production schema, about 600 types | 48.3 ms | 40.0 ms | −17% | −38% |
+| The same with a directive wiring | 49.3 ms | 57.3 ms | +16% | −6% |
+| The same with a wiring that changes a type | 50.3 ms | 59.2 ms | +18% | −3% |
+| Generated schema, 300 types | 40.8 ms | 29.0 ms | −29% | −49% |
+| The same with a directive wiring | 42.1 ms | 44.8 ms | +7% | −19% |
+| Books example, 12 types | 0.70 ms | 0.60 ms | −13% | −32% |
+| First build in a new JVM, 300 types | 832 ms | 970 ms | +17% | −9% |
+
+| Query | 14.0.3 | master | Time | Memory |
+|---|---:|---:|---:|---:|
+| One book | 1.40 µs | 1.11 µs | −21% | −8% |
+| 500 books, 9 fields each | 2,657 µs | 1,846 µs | −31% | −20% |
+| 200 books filtered by an input object | 105 µs | 77.7 µs | −26% | −20% |
+| 500 books from futures | 777 µs | 587 µs | −25% | −21% |
+| 500 books from suspend functions | 670 µs | 562 µs | −16% | −26% |
+| Generic pages, a union and an interface | 399 µs | 285 µs | −29% | −23% |
+| Authors with 20 books each | 1,467 µs | 978 µs | −33% | −30% |
+| A mutation with an input object | 2.98 µs | 2.56 µs | −14% | −5% |
+| A list of 500 items | 242 µs | 183 µs | −24% | −18% |
+| The same list in a future | 279 µs | 183 µs | −34% | −29% |
+
+
+Each number is the median of 30 measurements. The benchmark's resolvers return data from memory. In practice, a real query that waits on a database isn't going to see a 25% improvement.
+
+## Release
+
+More than just fixing bugs, these releases fill real functionality gaps the library had for years. In particular, support for directives, which is probably the most complex aspect of the GraphQL language. And proper type matching for generic container and boxed types, including various kinds of futures and promises. The jump from 14.0.0 to 15.0.0 is pretty dramatic.
+
+| Version | Date | PRs | Issues fixed | What's in it |
+|---|---|---:|---:|---|
+| [14.1.0][] | Oct&nbsp;3 | 12 | 7 | graphql-java 26, directives on the schema itself, resolvers for supertypes, generic input types |
+| [14.2.0][] | Oct&nbsp;10 | 16 | 15 | Type variables through generic superclasses, suspend resolvers with a DataLoader, directive argument defaults, faster resolver lookup |
+| [14.3.0][] | Oct&nbsp;18 | 18 | 15 | Type extensions that add instead of replace, a warning for input fields that Jackson can't map, sealed classes |
+| [14.4.0][] | Oct&nbsp;23 | 23 | 15 | Directive wirings that see the real types, futures and wrappers nested in lists, resolver methods without the source object |
+| [14.5.0][] | Oct&nbsp;23 | 3 | 0 | Deprecations and warnings for what 15.0.0 removes |
+| [15.0.0][] | Nov&nbsp;3 | 25 | 18 | Java 17, graphql-java 26 and Jackson 3 only. The 14.x warnings are errors, and the deprecated options are gone |
+
+## Conclusion
+
+As far as I can tell, this has been a big success. No regressions or issues reported so far. Code quality has been maintained and probably improved in many cases. The backlog is clean, and I am free to focus on other, more pressing things.
+
+The key point is that changes still require a human review to get in. The next obvious step would be to automate that as well, although I can't claim to be near that point yet.
+
+Looking back, I'd say this was one of the better experiences I've had programming recently, just for the sheer dopamine rush of getting such a high volume of work done. Some of these issues had been open since 2018, and I don't think I would have ever gotten to them otherwise. But now it almost feels like anything we might want to get done is just a short prompt away.
+
+[poteto]: https://x.com/poteto/status/2102050467505430555
+[theo]: https://www.youtube.com/watch?v=q1D90-uGvBg
+[repo]: https://github.com/graphql-java-kickstart/graphql-java-tools
+[issues]: https://github.com/graphql-java-kickstart/graphql-java-tools/issues
+[claude]: https://claude.com/product/claude-code
+[t3]: https://t3.codes
+[pstack]: https://github.com/cursor/plugins/tree/main/pstack
+[#737]: https://github.com/graphql-java-kickstart/graphql-java-tools/pull/737
+[#818]: https://github.com/graphql-java-kickstart/graphql-java-tools/pull/818
+[#853]: https://github.com/graphql-java-kickstart/graphql-java-tools/pull/853
+[#857]: https://github.com/graphql-java-kickstart/graphql-java-tools/pull/857
+[14.1.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v14.1.0
+[14.2.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v14.2.0
+[14.3.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v14.3.0
+[14.4.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v14.4.0
+[14.5.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v14.5.0
+[15.0.0]: https://github.com/graphql-java-kickstart/graphql-java-tools/releases/tag/v15.0.0

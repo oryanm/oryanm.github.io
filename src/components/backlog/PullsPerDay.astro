@@ -1,0 +1,72 @@
+---
+import './backlog.css';
+import { days, pulls, pullTypes, shortDay } from './data';
+
+const perDay = days.slice(1).map(({ d }) => {
+  const merged = pulls.filter((pull) => pull.merged === d);
+  return { d, total: merged.length, types: pullTypes.map((type) => ({ ...type, count: merged.filter((pull) => pull.type === type.id).length })).filter((type) => type.count) };
+});
+const top = 20;
+const band = 100 / perDay.length;
+---
+<figure class="backlog">
+  <figcaption class="title">Pull requests merged per day</figcaption>
+  <div class="legend">
+    {pullTypes.map((type) => <span><i class="swatch" style={`--c:${type.colour}`}></i>{type.label} <b>{pulls.filter((pull) => pull.type === type.id).length}</b></span>)}
+  </div>
+  <div class="plot" role="img" aria-label={`Stacked columns of merged pull requests per day. ${perDay.filter((day) => day.total).map((day) => `${shortDay(day.d)}: ${day.total}`).join(', ')}`}>
+    {[5, 10, 15, 20].map((t) => <div class="gridline" style={`top:${100 - (t / top) * 100}%`}><span>{t}</span></div>)}
+    {perDay.map((day, i) => (
+      <>
+        {day.total > 0 && (
+          <div class="column" style={`left:${i * band}%;width:${band}%;height:${(day.total / top) * 100}%`}>
+            <span class="cap">{day.total}</span>
+            {day.types.toReversed().map((type) => <i style={`flex-grow:${type.count};--c:${type.colour}`}></i>)}
+          </div>
+        )}
+        {i % 7 === 0 && <span class="tick" style={`left:${(i + 0.5) * band}%`}>{shortDay(day.d)}</span>}
+        <div class="hit" tabindex="-1" style={`left:${i * band}%;width:${band}%`}></div>
+        <div class="tip" style={`--at:${(i + 0.5) * band}%`}>
+          <b>{day.total} merged</b>
+          {shortDay(day.d)}
+          {day.types.map((type) => <span><i class="swatch" style={`--c:${type.colour}`}></i>{type.count} {type.label.toLowerCase()}</span>)}
+        </div>
+      </>
+    ))}
+  </div>
+  <details>
+    <summary>Show the table</summary>
+    <table>
+      <thead><tr><th>Day</th>{pullTypes.map((type) => <th class="number">{type.label}</th>)}<th class="number">Total</th></tr></thead>
+      <tbody>
+        {perDay.filter((day) => day.total).map((day) => (
+          <tr><td class="fixed">{shortDay(day.d)}</td>{pullTypes.map((type) => <td class="number">{day.types.find((t) => t.id === type.id)?.count ?? 0}</td>)}<td class="number">{day.total}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .column {
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .column i {
+    width: min(68%, 24px);
+    flex-basis: 0;
+    background: var(--c);
+  }
+  .cap + i {
+    border-radius: 4px 4px 0 0;
+  }
+  .cap {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    color: var(--fg);
+  }
+</style>

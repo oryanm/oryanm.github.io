@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import mdx from '@astrojs/mdx';
 import { defineConfig } from 'astro/config';
 import garden from './integrations/garden';
 import { codeFrame } from './src/forest/code-frame';
@@ -8,6 +9,6 @@ const darculaForest = JSON.parse(readFileSync(new URL('./src/forest/darcula-fore
 
 export default defineConfig({
   output: 'static',
-  integrations: [garden()],
+  integrations: [garden(), mdx()],
   markdown: { shikiConfig: { theme: darculaForest, transformers: [codeFrame] } },
 });

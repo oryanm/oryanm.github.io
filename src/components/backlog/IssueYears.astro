@@ -1,0 +1,58 @@
+---
+import './backlog.css';
+import { issues, issueUrl } from './data';
+
+const yearOf = (iso: string) => Number(iso.slice(0, 4));
+const all = issues.map((issue) => yearOf(issue.created));
+const first = Math.min(...all);
+const years = Array.from({ length: Math.max(...all) - first + 1 }, (_, i) => ({ year: first + i, from: issues.filter((issue) => yearOf(issue.created) === first + i) }));
+const top = Math.max(...years.map((y) => y.from.length));
+const band = 100 / years.length;
+---
+<figure class="backlog">
+  <figcaption class="title">Time of creation</figcaption>
+  <div class="plot" role="img" aria-label={`Columns of closed issues by the year they were opened. ${years.map((y) => `${y.year}: ${y.from.length}`).join(', ')}`}>
+    {years.map((y, i) => (
+      <>
+        <div class="column" style={`left:${i * band}%;width:${band}%;height:${(y.from.length / top) * 100}%`}><span class="cap">{y.from.length}</span></div>
+        <span class="tick" style={`left:${(i + 0.5) * band}%`}><span class="century">20</span>{y.year % 100}</span>
+      </>
+    ))}
+  </div>
+  <details>
+    <summary>Show the table</summary>
+    <table>
+      <thead><tr><th>Opened</th><th class="number">Closed issues</th><th>Issues</th></tr></thead>
+      <tbody>{years.map((y) => <tr><td>{y.year}</td><td class="number">{y.from.length}</td><td class="long">{y.from.map((issue, i) => <>{i > 0 && ', '}<a href={issueUrl(issue.n)}>#{issue.n}</a></>)}</td></tr>)}</tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .plot {
+    height: 150px;
+    margin-inline: 0;
+  }
+  .column {
+    position: absolute;
+    bottom: 0;
+    display: grid;
+    justify-items: center;
+  }
+  .column::before {
+    content: '';
+    width: min(62%, 24px);
+    border-radius: 4px 4px 0 0;
+    background: var(--c1);
+  }
+  .cap {
+    position: absolute;
+    bottom: calc(100% + 5px);
+    color: var(--fg);
+  }
+  @media (max-width: 559px) {
+    .century {
+      display: none;
+    }
+  }
+</style>
