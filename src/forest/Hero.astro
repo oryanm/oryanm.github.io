@@ -31,7 +31,7 @@ const o = scene.objects.find((ob) => ob.id === object)!;
   .hero {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: start;
     gap: 16px;
     padding-block: clamp(28px, 5vw, 60px) clamp(24px, 4.5vw, 48px);
   }
@@ -50,10 +50,12 @@ const o = scene.objects.find((ob) => ob.id === object)!;
     --step: 1;
     position: relative;
     display: grid;
+    /* a taller sprite spills over the box evenly, so every hero is the same height */
+    grid-template-rows: 100%;
     place-items: center;
+    align-self: center;
     width: calc(var(--step) * 75px);
-    min-height: calc(var(--step) * 75px);
-    margin-block-end: -8px;
+    height: calc(var(--step) * 75px);
   }
   .art svg {
     position: absolute;

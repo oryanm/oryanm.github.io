@@ -92,6 +92,17 @@ test("the links page draws the garden's links object once, shows every link, and
   await expect(shown, 'Escape gives every link back').toHaveCount(links.length);
 });
 
+for (const width of [1280, 768, 390])
+  test(`at ${width}px wide the blog and the links page start the same distance below the masthead`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const starts: number[] = [];
+    for (const path of ['/blog/', '/links/']) {
+      await page.goto(at(path));
+      starts.push((await page.locator('.eyebrow').boundingBox())!.y);
+    }
+    expect(starts[1], 'the links page starts where the blog does').toBe(starts[0]);
+  });
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
