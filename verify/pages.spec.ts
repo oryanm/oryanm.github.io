@@ -32,6 +32,23 @@ test("the blog draws the garden's blogs object once, lists every post, newest fi
   await expect(page.getByRole('heading', { level: 1 }), 'the row opened its post').toHaveText(title);
 });
 
+test('scrolling a post takes the masthead out of the window and fills the progress line across its top edge', async ({ page }) => {
+  await page.goto(at('/blog/kotlin/'));
+  const masthead = page.getByRole('banner');
+  await expect(masthead, 'the masthead shows at the top of the page').toBeInViewport();
+  for (const read of [0, 0.5, 1]) {
+    const line = await page.evaluate(async (read) => {
+      const { scrollHeight, clientHeight, clientWidth } = document.documentElement;
+      scrollTo({ top: (scrollHeight - clientHeight) * read, behavior: 'instant' });
+      await new Promise((painted) => requestAnimationFrame(() => requestAnimationFrame(painted)));
+      const { top, left, width } = document.querySelector('.progress')!.getBoundingClientRect();
+      return { top, left, filled: Number((width / clientWidth).toFixed(2)) };
+    }, read);
+    expect(line, `the line ${read * 100}% of the way down`).toEqual({ top: 0, left: 0, filled: read });
+  }
+  await expect(masthead, 'the masthead scrolled away').not.toBeInViewport();
+});
+
 test('the timeline post shows one title and draws its chart', async ({ page }) => {
   await page.goto(at('/blog/timeline/'));
   await expectOneTitle(page);
@@ -74,6 +91,19 @@ test("the links page draws the garden's links object once, shows every link, and
   await filter.press('Escape');
   await expect(shown, 'Escape gives every link back').toHaveCount(links.length);
 });
+
+for (const width of [1280, 768, 390])
+  test(`at ${width}px wide the blog and the links page leave the same space above and below their titles`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const spaces: { above: number; below: number }[] = [];
+    for (const [path, next] of [['/blog/', '.years'], ['/links/', '.filter']] as const) {
+      await page.goto(at(path));
+      const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+      const [masthead, facts, title, after] = [await box('header.wrap'), await box('.eyebrow'), await box('h1'), await box(next)];
+      spaces.push({ above: Math.round(facts.y - masthead.y - masthead.height), below: Math.round(after.y - title.y - title.height) });
+    }
+    expect(spaces[1], 'the links page is spaced like the blog').toEqual(spaces[0]);
+  });
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });

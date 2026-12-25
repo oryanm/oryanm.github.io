@@ -1,5 +1,5 @@
 ---
-title: Psychoanalyzing the sexual revolutionary
+title: Psychoanalyzing the Sexual Revolutionary
 date: 2020-09-08
 dir: rtl
 lang: he
