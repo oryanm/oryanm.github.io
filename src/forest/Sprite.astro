@@ -2,15 +2,13 @@
 import type { SpriteName } from '../garden';
 import { art } from '../renderers/pixel/art.generated';
 
-// One of the garden's sprites playing its idle strip, cropped to the pixels it draws. `--z` sets the whole-pixel scale,
-// and `--zmax` is the largest scale that keeps the sprite within `fit` px of height.
+// One of the garden's sprites playing its idle strip, cropped to the pixels it draws. `--z` sets the whole-pixel scale.
 interface Props {
   sprite: SpriteName;
-  fit?: number;
   style?: string;
   label?: string;
 }
-const { sprite, fit = 300, style = '', label } = Astro.props;
+const { sprite, style = '', label } = Astro.props;
 const a = art[sprite];
 const clip = a.clips.idle!;
 
@@ -19,7 +17,7 @@ const points = [...a.hull.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => [Nu
 const xs = points.map((p) => p[0]);
 const ys = points.map((p) => p[1]);
 const box = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-const vars = `--img:url("${clip.url}");--n:${clip.frames};--ms:${clip.frameMs};--fw:${a.frame.w};--bx:${box.x};--by:${box.y};--bw:${box.w};--bh:${box.h};--zmax:${Math.max(1, Math.floor(fit / box.h))}`;
+const vars = `--img:url("${clip.url}");--n:${clip.frames};--ms:${clip.frameMs};--fw:${a.frame.w};--bx:${box.x};--by:${box.y};--bw:${box.w};--bh:${box.h}`;
 ---
 <span class="sprite" style={`${vars};${style}`} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : 'true'}></span>
 
