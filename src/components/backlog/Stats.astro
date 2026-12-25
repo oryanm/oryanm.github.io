@@ -1,0 +1,36 @@
+---
+interface Props {
+  of: [figure: string, what: string][];
+}
+---
+<div class="stats">{Astro.props.of.map(([figure, what]) => <div><b>{figure}</b><span>{what}</span></div>)}</div>
+
+<style>
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 1px;
+    margin: 1.8em 0;
+    border: 1px solid var(--border-variant);
+    border-radius: 12px;
+    background: var(--border-variant);
+    overflow: hidden;
+  }
+  .stats div {
+    padding: 16px 18px;
+    background: var(--editor-bg);
+  }
+  b {
+    display: block;
+    margin-bottom: 7px;
+    font: 600 30px/1 var(--display);
+    letter-spacing: -0.03em;
+    color: var(--bright);
+  }
+  span {
+    display: block;
+    font-size: 13.5px;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+</style>

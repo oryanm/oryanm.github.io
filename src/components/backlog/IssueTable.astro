@@ -1,0 +1,31 @@
+---
+import './backlog.css';
+import { endings, issues, issueUrl, pullUrl, shortDay, shortMonth } from './data';
+
+const ending = Object.fromEntries(endings.map((e) => [e.id, e]));
+---
+<div class="backlog">
+  <details>
+    <summary>All {issues.length} closed issues</summary>
+    <table>
+      <thead><tr><th>Issue</th><th>Title</th><th>Opened</th><th>Closed</th><th>How</th></tr></thead>
+      <tbody>
+        {issues.map((issue) => (
+          <tr>
+            <td class="fixed"><a href={issueUrl(issue.n)}>#{issue.n}</a></td>
+            <td class="long">{issue.title}</td>
+            <td class="fixed">{shortMonth(issue.created)}</td>
+            <td class="fixed">{shortDay(issue.closed)}</td>
+            <td class="fixed"><i class="swatch" style={`--c:${ending[issue.cat]!.colour}`}></i>{issue.pr ? <a href={pullUrl(issue.pr)}>#{issue.pr}</a> : ending[issue.cat]!.label}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</div>
+
+<style>
+  details {
+    margin-top: 0;
+  }
+</style>

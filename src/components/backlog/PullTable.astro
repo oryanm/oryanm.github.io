@@ -1,0 +1,80 @@
+---
+import './backlog.css';
+import { issueUrl, pulls, pullTypes, pullUrl, shortDay, waited } from './data';
+
+const typeOf = Object.fromEntries(pullTypes.map((type) => [type.id, type]));
+const filters = [{ id: 'all', label: 'All', count: pulls.length }, ...pullTypes.map((type) => ({ ...type, count: pulls.filter((pull) => pull.type === type.id).length }))];
+// The table shows every row until a filter other than "all" is picked, which works with JS off.
+const hideOthers = pullTypes.map((type) => `.pulls:has(#pulls-${type.id}:checked) tbody tr:not([data-type='${type.id}'])`).join(',') + '{display:none}';
+const usual = new Set(['oryan-block', 'renovate', 'github-actions']);
+---
+<div class="backlog pulls">
+  <details>
+    <summary>All {pulls.length} merged pull requests</summary>
+    <fieldset>
+      <legend>Show</legend>
+      {filters.map((filter) => <label><input type="radio" name="pulls" id={`pulls-${filter.id}`} checked={filter.id === 'all'} />{filter.label} {filter.count}</label>)}
+    </fieldset>
+    <table>
+      <thead><tr><th>PR</th><th>Title</th><th>Type</th><th>Fixes</th><th class="number">Lines</th><th>Merged</th><th class="number">Waited</th><th>Release</th></tr></thead>
+      <tbody>
+        {pulls.map((pull) => (
+          <tr data-type={pull.type}>
+            <td class="fixed"><a href={pullUrl(pull.n)}>#{pull.n}</a></td>
+            <td class="long">{pull.title}{!usual.has(pull.author) && ` by @${pull.author}`}</td>
+            <td class="fixed"><i class="swatch" style={`--c:${typeOf[pull.type]!.colour}`}></i>{typeOf[pull.type]!.label}</td>
+            <td>{pull.issues.map((n, i) => <>{i > 0 && ', '}<a href={issueUrl(n)}>#{n}</a></>)}</td>
+            <td class="number">+{pull.add} −{pull.del}</td>
+            <td class="fixed">{shortDay(pull.merged)}</td>
+            <td class="number">{waited(pull.waitDays)}</td>
+            <td class="fixed">{pull.release}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </details>
+</div>
+<style is:inline set:html={hideOthers}></style>
+
+<style>
+  details {
+    margin-top: 0;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+  }
+  legend {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  label {
+    padding: 5px 11px;
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    font: 500 12px/1.4 var(--mono);
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+  label:hover {
+    color: var(--fg);
+  }
+  label:has(:checked) {
+    border-color: var(--keyword);
+    background: var(--tab-on);
+    color: var(--fg);
+  }
+  label:has(:focus-visible) {
+    outline: 2px solid var(--keyword);
+    outline-offset: 2px;
+  }
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+</style>

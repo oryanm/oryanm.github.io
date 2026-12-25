@@ -5,8 +5,8 @@ import { gardenUrl } from './page.ts';
 
 const at = (path: string) => gardenUrl({}, undefined, path);
 const posts = readdirSync(new URL('../src/content/blog/', import.meta.url))
-  .filter((file) => file.endsWith('.md'))
-  .map((file) => file.slice(0, -'.md'.length));
+  .filter((file) => /\.mdx?$/.test(file))
+  .map((file) => file.replace(/\.mdx?$/, ''));
 const links = shelves.flatMap((shelf) => shelf.links);
 
 // So the browser can morph the garden's object into the page.
@@ -36,6 +36,21 @@ test('the timeline post shows one title and draws its chart', async ({ page }) =
   await page.goto(at('/blog/timeline/'));
   await expectOneTitle(page);
   await expect(page.locator('#timeline .tl-bar').filter({ hasText: 'Java' }).first()).toBeVisible();
+});
+
+test("the backlog post's chart names the day under the pointer, and its pull requests filter by type", async ({ page }) => {
+  await page.goto(at('/blog/backlog-with-agents/'));
+  await expectOneTitle(page);
+  const perDay = page.locator('figure').filter({ hasText: 'Pull requests merged per day' });
+  await expect(perDay.locator('.tip:visible')).toHaveCount(0);
+  await perDay.locator('.hit').first().hover();
+  await expect(perDay.locator('.tip:visible')).toContainText('Oct 2');
+
+  const shown = page.locator('.pulls tbody tr:visible');
+  await page.getByText('All 97 merged pull requests').click();
+  await expect(shown, 'every pull request shows').toHaveCount(97);
+  await page.locator('.pulls label', { hasText: 'Breaking change' }).click();
+  await expect(shown, 'only the breaking changes show').toHaveCount(14);
 });
 
 test("the links page draws the garden's links object once, shows every link, and the filter narrows them and gives them back", async ({ page }) => {
