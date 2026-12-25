@@ -23,10 +23,10 @@ const VISITOR_WITHIN_MS = 10_000;
 
 // With the clock stopped, runs the page a frame at a time until an animal is on the stage. A summoned one's visit is then at 0.
 // Its pictures load in real time, so the limit is real time too.
-export async function visitorArrives(page: Page) {
-  const deadline = Date.now() + VISITOR_WITHIN_MS;
+export async function visitorArrives(page: Page, withinMs = VISITOR_WITHIN_MS) {
+  const deadline = Date.now() + withinMs;
   while (!(await page.locator('[data-visitor]').count())) {
-    if (Date.now() > deadline) throw new Error(`no animal came onto the stage within ${VISITOR_WITHIN_MS / 1000} s`);
+    if (Date.now() > deadline) throw new Error(`no animal came onto the stage within ${withinMs / 1000} s`);
     await page.clock.runFor(16);
   }
 }
