@@ -105,19 +105,6 @@ for (const width of [1280, 768, 390])
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-
-  test('a shelf tab brings its heading into the window, below the strip of tabs', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto(at('/links/'));
-    const strip = page.getByRole('navigation', { name: 'Shelves' });
-    await strip.getByRole('link', { name: 'Research' }).click();
-    const heading = page.getByRole('heading', { name: 'Research' });
-    await expect(strip, 'the strip stays in the window').toBeInViewport({ ratio: 1 });
-    await expect(heading, 'the heading shows whole').toBeInViewport({ ratio: 1 });
-    const bottom = await strip.evaluate((el) => el.getBoundingClientRect().bottom);
-    expect((await heading.boundingBox())!.y, 'the heading is below the strip').toBeGreaterThanOrEqual(bottom);
-  });
-
   for (const path of ['/blog/', '/links/', ...posts.map((post) => `/blog/${post}/`)]) {
     const titled = path !== '/blog/' && path !== '/links/';
     test(`${path} ${titled ? 'shows one title and ' : ''}does not scroll sideways`, async ({ page }) => {

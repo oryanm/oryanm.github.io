@@ -8,7 +8,6 @@ const host = (href: string) => new URL(href).hostname.replace(/^www\./, '');
 const short = (href: string) => (host(href).endsWith('.onion') ? 'onion' : host(href).split('.').at(-2) ?? host(href));
 // What the filter matches against.
 const words = (link: Link) => [link.name, host(link.href), ...(link.alts ?? []).map(host)].join(' ').toLowerCase();
-const idOf = (title: string) => `shelf-${title.toLowerCase().replace(/\W+/g, '-')}`;
 const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
 ---
 <Forest title="Links" section="links" trail={[{ label: 'links' }]}>
@@ -23,40 +22,30 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
       <kbd>/</kbd>
     </label>
 
-    <div class="grid">
-      <nav class="shelfnav" aria-label="Shelves">
-        {shelves.map((shelf, i) => (
-          <>
-            {shelf.group && shelf.group !== shelves[i - 1]?.group && <span class="group">{shelf.group}</span>}
-            <a href={`#${idOf(shelf.title)}`} class:list={{ sub: shelf.group, gap: !shelf.group && shelves[i - 1]?.group }}>{shelf.title} <b>{shelf.links.length}</b></a>
-          </>
-        ))}
-      </nav>
-      <div class="shelves">
-        {shelves.map((shelf) => (
-          <section class="shelf" id={idOf(shelf.title)}>
-            <div class="shelf-head">
-              {shelf.group && <span class="over">{shelf.group}</span>}
-              <h2>{shelf.title}</h2>
-              <span class="rule"></span>
-              <span class="n">{shelf.links.length}</span>
-            </div>
-            <ul class:list={[shelf.links[0]?.emoji ? 'cards' : 'rows']}>
-              {shelf.links.map((link, i) => (
-                <li class="link" data-words={words(link)}>
-                  <a class="main" href={link.href}>
-                    {link.emoji ? <span class="emoji" aria-hidden="true">{link.emoji}</span> : <span class="index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>}
-                    <span><span class="name">{link.name}</span><span class="host">{host(link.href)}</span></span>
-                    <span class="go" aria-hidden="true">↗</span>
-                  </a>
-                  {link.alts && <div class="alts">{link.alts.map((alt) => <a href={alt} title={host(alt)}>{short(alt)}</a>)}</div>}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-        <p class="none" hidden>Nothing on the shelves matches that.</p>
-      </div>
+    <div class="shelves">
+      {shelves.map((shelf) => (
+        <section class="shelf">
+          <div class="shelf-head">
+            {shelf.group && <span class="over">{shelf.group}</span>}
+            <h2>{shelf.title}</h2>
+            <span class="rule"></span>
+            <span class="n">{shelf.links.length}</span>
+          </div>
+          <ul class:list={[shelf.links[0]?.emoji ? 'cards' : 'rows']}>
+            {shelf.links.map((link, i) => (
+              <li class="link" data-words={words(link)}>
+                <a class="main" href={link.href}>
+                  {link.emoji ? <span class="emoji" aria-hidden="true">{link.emoji}</span> : <span class="index" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>}
+                  <span><span class="name">{link.name}</span><span class="host">{host(link.href)}</span></span>
+                  <span class="go" aria-hidden="true">↗</span>
+                </a>
+                {link.alts && <div class="alts">{link.alts.map((alt) => <a href={alt} title={host(alt)}>{short(alt)}</a>)}</div>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      <p class="none" hidden>Nothing on the shelves matches that.</p>
     </div>
   </main>
 </Forest>
@@ -68,8 +57,6 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
   const none = document.querySelector<HTMLElement>('.none')!;
   const links = [...document.querySelectorAll<HTMLElement>('.link')];
   const shelves = [...document.querySelectorAll<HTMLElement>('.shelf')];
-  const nav = document.querySelector<HTMLElement>('.shelfnav')!;
-  const tabOf = (shelf: HTMLElement) => nav.querySelector<HTMLElement>(`a[href="#${shelf.id}"]`)!;
 
   function apply() {
     const term = input.value.trim().toLowerCase();
@@ -78,30 +65,12 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
       link.hidden = term !== '' && !link.dataset.words!.includes(term);
       if (!link.hidden) shown++;
     }
-    for (const shelf of shelves) {
-      shelf.hidden = !shelf.querySelector('.link:not([hidden])');
-      tabOf(shelf).classList.toggle('off', shelf.hidden);
-    }
+    for (const shelf of shelves) shelf.hidden = !shelf.querySelector('.link:not([hidden])');
     count.textContent = term ? `${shown} of ${links.length}` : String(links.length);
     none.hidden = shown > 0;
-    mark();
-  }
-
-  // Light the tab of the shelf the reader is in.
-  function mark() {
-    const open = shelves.filter((s) => !s.hidden);
-    const line = Math.min(innerHeight * 0.3, 260);
-    const current = open.findLast((s) => s.getBoundingClientRect().top <= line) ?? open[0];
-    for (const shelf of shelves) {
-      const tab = tabOf(shelf);
-      const on = shelf === current;
-      if (on && !tab.classList.contains('on') && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: tab.offsetLeft - 40 });
-      tab.classList.toggle('on', on);
-    }
   }
 
   input.addEventListener('input', apply);
-  addEventListener('scroll', mark, { passive: true });
   addEventListener('keydown', (e) => {
     if (e.key === '/' && document.activeElement !== input && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
@@ -175,69 +144,8 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
     white-space: nowrap;
   }
 
-  .grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0 48px;
-    padding-top: 8px;
-  }
-
-  .shelfnav {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: flex;
-    gap: 14px;
-    overflow-x: auto;
-    margin-inline: calc(-1 * var(--pad));
-    padding: 6px calc(var(--pad) - 4px) 0;
-    border-bottom: 1px solid var(--border-variant);
-    background: var(--page-bg);
-    scrollbar-width: none;
-  }
-  .shelfnav::-webkit-scrollbar {
-    display: none;
-  }
-  .group {
-    display: none;
-  }
-  .shelfnav a {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding: 12px 4px 14px;
-    border-bottom: 2px solid transparent;
-    font: 500 12.5px/1 var(--mono);
-    color: var(--text-muted);
-    transition:
-      color 0.15s,
-      background 0.15s,
-      border-color 0.15s;
-  }
-  .shelfnav b {
-    font-weight: 500;
-    color: var(--fg-muted);
-  }
-  .shelfnav a:hover {
-    color: var(--fg);
-  }
-  .shelfnav a:focus-visible {
-    outline-offset: -2px;
-  }
-  .shelfnav a:global(.on) {
-    color: var(--fg);
-    border-color: var(--function-decl);
-  }
-  .shelfnav a:global(.off) {
-    opacity: 0.38;
-    pointer-events: none;
-  }
-
   .shelf {
     padding-top: 30px;
-    scroll-margin-top: 100px;
   }
   .shelf-head {
     display: flex;
@@ -445,49 +353,6 @@ const count = shelves.reduce((n, shelf) => n + shelf.links.length, 0);
   @media (min-width: 720px) {
     .rows {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  @media (min-width: 1000px) {
-    .grid {
-      grid-template-columns: 190px minmax(0, 1fr);
-    }
-    .shelfnav {
-      align-self: start;
-      flex-direction: column;
-      gap: 2px;
-      margin: 0;
-      padding: 30px 0 0;
-      border: 0;
-      background: none;
-      overflow: visible;
-    }
-    .group {
-      display: block;
-      margin: 14px 0 6px;
-      padding-inline: 12px;
-      font: 500 11px/1 var(--mono);
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--fg-muted);
-    }
-    .shelfnav a {
-      border: 0;
-      border-inline-start: 2px solid transparent;
-      border-radius: 0 8px 8px 0;
-      padding: 10px 12px;
-    }
-    .shelfnav a.sub {
-      padding-inline-start: 24px;
-    }
-    .shelfnav a.gap {
-      margin-top: 12px;
-    }
-    .shelfnav a:hover {
-      border-color: var(--border);
-    }
-    .shelfnav a:global(.on) {
-      background: var(--tab-on);
-      border-color: var(--fg-muted);
     }
   }
 </style>
