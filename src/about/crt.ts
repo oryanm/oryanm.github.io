@@ -57,9 +57,9 @@ void main() {
 
   vec2 fringe = vec2(min(r2, 1.4) * .45 / size.x, 0.);
   vec3 text = vec3(texture(ink, at + fringe).r, texture(ink, at).g, texture(ink, at - fringe).b);
-  // On average as bright as the flat page, whose background is #0d0f0b.
-  vec3 light = vec3(.041, .047, .034);
-  light += vec3(.021, .025, .019) * exp(-.9 * r2);
+  // On average as bright as the flat page, whose background is #0d0f0b, but lit in the middle and nearly black in the corners.
+  vec3 light = vec3(.019, .022, .016);
+  light += vec3(.049, .066, .041) * exp(-1.1 * r2);
   light += text + glow(at) * .24;
 
   float grain = random(dot(floor(at * size / vec2(5., 2.)), vec2(12.9898, 78.233)) + mod(floor(time * 24.), 61.));
@@ -74,7 +74,7 @@ void main() {
   light *= 1. + .05 * smoothstep(.12, 0., abs(fract(at.y + time * .09) - .5));
   light *= 1. - .012 * sin(time * 73.) - .008 * sin(time * 31.);
   light *= 1.06 - .06 * r2;
-  light += .015 * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
+  light += vec3(.070, .080, .062) * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
   light *= power;
   // half a step of noise, or the few dark greens show as bands
   light += (random(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) - .5) / 255.;
