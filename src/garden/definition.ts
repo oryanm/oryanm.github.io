@@ -83,7 +83,7 @@ const objects = [
     id: 'pihole',
     label: 'Pi-hole',
     sprite: 'stump',
-    href: '/pihole/',
+    href: 'http://192.168.0.109/admin/',
     home: { u: 14.47, v: 11.78 },
     interactions: {
       bonfire: { clip: 'smoulder', settle: 'return', when: 'dry', say: 'The stump smoulders. Not firewood today.' },
