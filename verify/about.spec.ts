@@ -70,6 +70,7 @@ test('where the browser cannot animate from page to page, the garden fades to da
   await fade.evaluate((cover) => cover.getAnimations()[0]!.play());
   await expect.poll(() => asked, { message: 'the browser asks for the page' }).toBe(true);
   expect(await brightest(), 'the brightest pixel by then').toBeLessThan(20);
+  await expect.poll(brightest, { message: 'the page never came, so the garden comes back' }).toBeGreaterThan(200);
 });
 
 test('Space, the right arrow and a click each finish the part being typed, but not from the footer', async ({ page }) => {

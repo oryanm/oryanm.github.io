@@ -23,20 +23,20 @@ async function openAtTheSecondLine(page: Page) {
   await stopClock(page);
   await page.goto(gardenUrl({}, undefined, '/about/'));
   await page.evaluate(() => document.fonts.ready);
-  await page.clock.runFor(100);
+  await page.clock.fastForward(100);
   await page.clock.fastForward(PAST_THE_STATIC_MS);
   const log = page.locator('.screen');
-  await page.mouse.click(640, 300);
+  await page.mouse.click(640, 150);
   await expect(log).toHaveText('Oh. Hello.');
-  await page.mouse.click(640, 300);
-  await page.clock.runFor(100);
-  await page.mouse.click(640, 300);
-  await page.clock.runFor(100);
+  await page.mouse.click(640, 150);
+  await page.clock.fastForward(100);
+  await page.mouse.click(640, 150);
+  await page.clock.fastForward(100);
   await expect(log).toContainText('Well. This is awkward.');
 }
 
-async function picture(page: Page) {
-  const { w, d } = decodePNG(await page.screenshot());
+async function picture(page: Page, clip?: { x: number; y: number; width: number; height: number }) {
+  const { w, d } = decodePNG(await page.screenshot({ clip }));
   const green = (x: number, y: number) => d[(y * w + x) * 4 + 1]!;
   const average = (left: number, top: number, width: number, height: number) => {
     let sum = 0;
@@ -66,11 +66,17 @@ test('the tube bows the lines, and is lit from bright to dark but no brighter th
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   const { average } = await picture(page);
-  const reflection = average(640, 0, 100, 40);
+  const reflection = average(280, 0, 100, 40);
   const corner = average(1230, 670, 50, 50);
   expect(corner, 'the darkest corner, which has no black border').toBeGreaterThan(3);
   expect(reflection - corner, 'the reflection against that corner').toBeGreaterThan(10);
-  expect(Math.abs((average(0, 300, 1280, 340) + average(640, 0, 640, 300)) / 2 - FLAT_BACKGROUND_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
+  const roundTheLines: [left: number, top: number, width: number, height: number][] = [[0, 0, 1280, 80], [640, 80, 640, 140], [0, 220, 1280, 420]];
+  let [light, area] = [0, 0];
+  for (const [left, top, width, height] of roundTheLines) {
+    light += average(left, top, width, height) * width * height;
+    area += width * height;
+  }
+  expect(Math.abs(light / area - FLAT_BACKGROUND_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
 });
 
 test('without WebGL the page is flat', async ({ page }) => {
@@ -87,11 +93,11 @@ test('where the browser cannot tell a font\'s baseline, as in Firefox before 116
 });
 
 test('in a window too wide for the graphics card to take at twice its size, the tube still shows the words', async ({ page }) => {
-  await page.setViewportSize({ width: 8400, height: 400 });
+  await page.setViewportSize({ width: 8400, height: 300 });
   await withWebGL(page, 'any');
   await openAtTheSecondLine(page);
   await expect(page.locator('canvas')).toBeVisible();
-  (await picture(page)).lit(0, 0, 600, 200);
+  (await picture(page, { x: 0, y: 0, width: 600, height: 200 })).lit(0, 0, 600, 200);
 });
 
 test('when the browser takes the WebGL away, the flat page takes over', async ({ page }) => {

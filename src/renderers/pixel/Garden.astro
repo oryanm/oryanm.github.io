@@ -213,11 +213,14 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
       document.body.append(dark);
       await dark.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
       location.assign(man.href);
+      // The visitor can stop the page from loading.
+      setTimeout(lightUp, 5000);
     });
-    // Back can bring the garden back as it was left.
-    addEventListener('pageshow', () => {
+    const lightUp = () => {
       dark?.remove();
       dark = undefined;
-    });
+    };
+    // Back can bring the garden back as it was left.
+    addEventListener('pageshow', lightUp);
   }
 </script>
