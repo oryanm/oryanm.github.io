@@ -20,6 +20,8 @@ test('Back to a script cut short finds it where it stopped, and it types on', as
   );
   const reader = await context.newPage();
   await reader.goto(gardenUrl({}, undefined, '/links/'));
+  // Chrome all but stops the frames of a page behind another one, and the typing with them.
+  await page.bringToFront();
   const notes = () => reader.evaluate(() => JSON.parse(localStorage.getItem('notes') ?? '[]') as string[]);
 
   await page.getByText('back to the garden').click();
