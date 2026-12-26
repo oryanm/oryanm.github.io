@@ -3,7 +3,7 @@ import { browser } from '../playwright.config.ts';
 import { decodePNG } from '../scripts/pixel/lib.mjs';
 import { gardenUrl, stopClock } from './page.ts';
 
-// CI has no graphics card. There Chrome draws WebGL in software, only when told to, and the page turns a slow WebGL down.
+// CI has no graphics card. There Chrome draws WebGL in software, only when told to, and the page turns that down.
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ...browser, args: ['--enable-unsafe-swiftshader'] } });
 
 const FLAT_BACKGROUND_GREEN = 0x0f;
@@ -26,11 +26,11 @@ async function openAtTheSecondLine(page: Page) {
   await page.clock.runFor(100);
   await page.clock.fastForward(PAST_THE_STATIC_MS);
   const log = page.locator('.screen');
-  await page.mouse.click(640, 600);
+  await page.mouse.click(640, 300);
   await expect(log).toHaveText('Oh. Hello.');
-  await page.mouse.click(640, 600);
+  await page.mouse.click(640, 300);
   await page.clock.runFor(100);
-  await page.mouse.click(640, 600);
+  await page.mouse.click(640, 300);
   await page.clock.runFor(100);
   await expect(log).toContainText('Well. This is awkward.');
 }
@@ -43,17 +43,18 @@ async function picture(page: Page) {
     for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) sum += green(x, y);
     return sum / (width * height);
   };
-  return { green, average };
+  const lit = (left: number, top: number, width: number, height: number) => {
+    const pixels: { x: number; y: number }[] = [];
+    for (let y = top; y < top + height; y++) for (let x = left; x < left + width; x++) if (green(x, y) > 80) pixels.push({ x, y });
+    expect(pixels.length, 'lit pixels where the first line is').toBeGreaterThan(100);
+    return pixels;
+  };
+  return { average, lit };
 }
 
 async function riseOfTheFirstLine(page: Page) {
   const box = (await page.locator('.screen span').first().boundingBox())!;
-  const { green } = await picture(page);
-  const lit: { x: number; y: number }[] = [];
-  for (let y = Math.round(box.y) - 10; y < box.y + box.height + 10; y++) {
-    for (let x = Math.round(box.x) - 15; x < box.x + box.width + 15; x++) if (green(x, y) > 80) lit.push({ x, y });
-  }
-  expect(lit.length, 'lit pixels where the first line is').toBeGreaterThan(100);
+  const lit = (await picture(page)).lit(Math.round(box.x) - 15, Math.round(box.y) - 10, Math.round(box.width) + 30, Math.round(box.height) + 20);
   const start = Math.min(...lit.map((p) => p.x));
   const end = Math.max(...lit.map((p) => p.x));
   const foot = (from: number, to: number) => Math.max(...lit.filter((p) => p.x >= from && p.x <= to).map((p) => p.y));
@@ -76,6 +77,21 @@ test('without WebGL the page is flat', async ({ page }) => {
   await withWebGL(page, 'none');
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBe(0);
+});
+
+test('where the browser cannot tell a font\'s baseline, as in Firefox before 116, the page is flat', async ({ page }) => {
+  await withWebGL(page, 'any');
+  await page.addInitScript(() => Reflect.deleteProperty(TextMetrics.prototype, 'fontBoundingBoxAscent'));
+  await openAtTheSecondLine(page);
+  expect(await riseOfTheFirstLine(page)).toBe(0);
+});
+
+test('in a window too wide for the graphics card to take at twice its size, the tube still shows the words', async ({ page }) => {
+  await page.setViewportSize({ width: 8400, height: 400 });
+  await withWebGL(page, 'any');
+  await openAtTheSecondLine(page);
+  await expect(page.locator('canvas')).toBeVisible();
+  (await picture(page)).lit(0, 0, 600, 200);
 });
 
 test('when the browser takes the WebGL away, the flat page takes over', async ({ page }) => {

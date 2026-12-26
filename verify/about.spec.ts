@@ -44,7 +44,7 @@ test('from the garden the page types its lines, and after the last one the garde
   await expect(page.locator('html'), 'the garden opens with its blocks').toHaveAttribute('data-dissolved', '');
 });
 
-test('where the browser cannot animate from page to page, the garden goes dark before the page opens', async ({ page }) => {
+test('where the browser cannot animate from page to page, the garden fades to dark before the page opens', async ({ page }) => {
   await withoutPageTransitions(page);
   await page.goto(gardenUrl({ time: 'day' }));
   await settled(page);
@@ -58,6 +58,16 @@ test('where the browser cannot animate from page to page, the garden goes dark b
   expect(await brightest(), 'the garden by day').toBeGreaterThan(200);
   await page.locator('a[data-object="about"]').focus();
   await page.keyboard.press('Enter');
+  const fade = page.locator('.fade-to-about');
+  await fade.evaluate((cover) => {
+    const [darkening] = cover.getAnimations();
+    darkening!.pause();
+    darkening!.currentTime = 420;
+  });
+  const partway = await brightest();
+  expect(partway, 'the brightest pixel partway').toBeGreaterThan(60);
+  expect(partway, 'the brightest pixel partway').toBeLessThan(200);
+  await fade.evaluate((cover) => cover.getAnimations()[0]!.play());
   await expect.poll(() => asked, { message: 'the browser asks for the page' }).toBe(true);
   expect(await brightest(), 'the brightest pixel by then').toBeLessThan(20);
 });

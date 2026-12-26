@@ -68,10 +68,10 @@ void main() {
   float row = .5 - .5 * cos(6.2832 * ((1. - at.y) * size.y / dotSize - .25));
   float resolved = clamp(1.6 - fwidth(at.y) * size.y * 2. / dotSize, 0., 1.);
   light *= 1. - resolved * .24 * row;
-  light *= 1. + .05 * smoothstep(.12, 0., abs(fract(at.y + time * .09) - .5));
+  light *= 1. + .05 * (1. - smoothstep(0., .12, abs(fract(at.y + time * .09) - .5)));
   light *= 1. - .012 * sin(time * 73.) - .008 * sin(time * 31.);
   light *= 1.06 - .06 * r2;
-  light += vec3(.070, .080, .062) * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
+  light += vec3(.070, .080, .062) * (1. - smoothstep(0., .7, length((uv - vec2(.26, .95)) * vec2(1., 1.8))));
   light *= power;
   // half a step of noise, or the few dark greens show as bands
   light += (random(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) - .5) / 255.;
@@ -83,6 +83,8 @@ type Picture = { width: number; height: number; bottom: number; runs: Run[]; cur
 type Look = Record<'time' | 'power' | 'snow' | 'tear' | 'dotSize', number>;
 
 export function curve(screen: HTMLElement) {
+  // Firefox before 116 can't tell where a font's baseline is.
+  if (!('fontBoundingBoxAscent' in TextMetrics.prototype)) return;
   const canvas = document.createElement('canvas');
   canvas.className = 'tube';
   const tube = openTube(canvas);
@@ -109,7 +111,7 @@ export function curve(screen: HTMLElement) {
     paper.font = `${dotSize * 10}px ${fontFamily}`;
     const picture = read(screen, canvas, paper.measureText('0').width);
     const key = JSON.stringify([picture, dotSize]);
-    if (key !== drawn) tube.load(paint(paper, picture, dotSize, fontFamily));
+    if (key !== drawn) tube.load(paint(paper, picture, dotSize, fontFamily, tube.largestPicture));
     drawn = key;
 
     began ??= now;
@@ -146,12 +148,13 @@ function read(screen: HTMLElement, canvas: HTMLCanvasElement, advance: number): 
   };
 }
 
-function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, cursor }: Picture, dotSize: number, fontFamily: string) {
+function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, cursor }: Picture, dotSize: number, fontFamily: string, largest: number) {
   const onScanLine = (y: number) => Math.round(y / dotSize) * dotSize;
   const { canvas } = paper;
-  canvas.width = width * SHARPEST;
-  canvas.height = height * SHARPEST;
-  paper.scale(SHARPEST, SHARPEST);
+  const scale = Math.min(SHARPEST, largest / Math.max(width, height));
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  paper.scale(scale, scale);
   paper.fillRect(0, 0, width, height);
   paper.font = `${dotSize * 10}px ${fontFamily}`;
   const { fontBoundingBoxAscent } = paper.measureText('0');
@@ -205,6 +208,7 @@ function openTube(canvas: HTMLCanvasElement) {
   const size = at('size');
   const looks = { time: at('time'), power: at('power'), snow: at('snow'), tear: at('tear'), dotSize: at('dotSize') };
   return {
+    largestPicture: gl.getParameter(gl.MAX_TEXTURE_SIZE) as number,
     load(paper: HTMLCanvasElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper);
       gl.generateMipmap(gl.TEXTURE_2D);
