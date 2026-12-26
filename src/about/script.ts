@@ -20,7 +20,7 @@ const beat = (...lines: Line[]): Beat => ({ lines });
 const afterBlank = (blank: number, ...lines: Line[]): Beat => ({ lines, blank });
 
 export const script: readonly Beat[] = [
-  beat(glados('Oh. Hello.', 2000)),
+  afterBlank(2300, glados('Oh. Hello.', 2000)),
   beat(glados('Well. This is awkward.', 1100), glados('For you.')),
   beat(gman('You have come … all this way to _learn_ about me.')),
   beat(gman('Who am I to you?', 900), gman('Who, for that matter, are you to _me?_', 1300), glados('I know the answer to one of those. It is ▒')),

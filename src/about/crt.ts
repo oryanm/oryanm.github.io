@@ -1,4 +1,18 @@
 const TOP_FADE = 72;
+// How the tube finds its signal: from which ms on, how bright it is, how much static it shows and how far it tears.
+const TUNING: readonly (readonly [from: number, power: number, snow: number, tear: number])[] = [
+  [0, 0, 0, 0],
+  [430, 0.7, 1, 7],
+  [520, 0.2, 0.4, 3],
+  [590, 0.9, 0.8, 9],
+  [700, 0.8, 0.35, 0],
+  [780, 0.35, 0.5, 4],
+  [840, 1, 0.5, 6],
+  [920, 0.9, 0.2, 0],
+  [1040, 1, 0.35, 4],
+  [1100, 1, 0.08, 0],
+  [1180, 1, 0, 0],
+];
 const SHARPEST = 2;
 
 const VERTEX = `#version 300 es
@@ -16,7 +30,7 @@ in vec2 uv;
 out vec4 color;
 uniform sampler2D ink;
 uniform vec2 size;
-uniform float time, tear, dotSize;
+uniform float time, power, snow, tear, dotSize;
 
 const float BEND = .05;
 
@@ -47,6 +61,11 @@ void main() {
   light += vec3(.040, .056, .034) * exp(-.9 * r2);
   light += min(text * 1.08, .8) + glow(at) * (dotSize > 2.5 ? .475 : .81);
 
+  float grain = random(dot(floor(at * size / vec2(5., 2.)), vec2(12.9898, 78.233)) + mod(floor(time * 24.), 61.));
+  float band = at.y * size.y / 34. + jolt * 5.3;
+  float burst = mix(random(floor(band)), random(floor(band) + 1.), smoothstep(0., 1., fract(band)));
+  light += snow * grain * (.06 + .42 * smoothstep(.5, 1., burst)) * vec3(.72, 1., .66);
+
   // a smooth wave, because a hard-edged line shows as rings where it falls between two pixels
   float row = .5 - .5 * cos(6.2832 * ((1. - at.y) * size.y / dotSize - .25));
   float resolved = clamp(1.6 - fwidth(at.y) * size.y * 2. / dotSize, 0., 1.);
@@ -55,6 +74,7 @@ void main() {
   light *= 1. - .012 * sin(time * 73.) - .008 * sin(time * 31.);
   light *= 1.06 - .06 * r2;
   light += .06 * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
+  light *= power;
   // half a step of noise, or the few dark greens show as bands
   light += (random(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) - .5) / 255.;
   color = vec4(light, 1.);
@@ -62,7 +82,7 @@ void main() {
 
 type Run = { text: string; x: number; y: number; color: string; alpha: number };
 type Picture = { width: number; height: number; bottom: number; runs: Run[]; cursor: { x: number; y: number; width: number; height: number; color: string; alpha: number } };
-type Look = Record<'time' | 'tear' | 'dotSize', number>;
+type Look = Record<'time' | 'power' | 'snow' | 'tear' | 'dotSize', number>;
 
 // Draws the log on a curved tube over the whole window. The page goes on laying the log out, unseen, and each frame this
 // draws what it shows, so it wraps, scrolls, blinks and fades as the flat one does. The flat one stays where there is no
@@ -79,6 +99,7 @@ export function curve(screen: HTMLElement) {
   const { fontFamily } = getComputedStyle(screen);
   const paper = document.createElement('canvas').getContext('2d')!;
   let drawn = '';
+  let began: number | undefined;
   let lost = false;
   canvas.addEventListener('webglcontextlost', () => {
     lost = true;
@@ -96,7 +117,9 @@ export function curve(screen: HTMLElement) {
     if (key !== drawn) tube.load(paint(paper, picture, dotSize, fontFamily));
     drawn = key;
 
-    tube.draw({ time: now / 1000, tear: Number('noise' in screen.dataset), dotSize });
+    began ??= now;
+    const [, power, snow, tear] = TUNING.findLast(([from]) => now - began! >= from)!;
+    tube.draw({ time: now / 1000, power, snow, tear: tear || Number('noise' in screen.dataset), dotSize });
   };
   requestAnimationFrame(step);
 }
@@ -187,7 +210,7 @@ function openTube(canvas: HTMLCanvasElement) {
 
   const at = (name: string) => gl.getUniformLocation(program, name);
   const size = at('size');
-  const looks = { time: at('time'), tear: at('tear'), dotSize: at('dotSize') };
+  const looks = { time: at('time'), power: at('power'), snow: at('snow'), tear: at('tear'), dotSize: at('dotSize') };
   return {
     load(paper: HTMLCanvasElement) {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, paper);
