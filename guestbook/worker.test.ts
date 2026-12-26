@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { handle, type Db, type Entry, type Env, type Statement } from './worker';
 
 const API = 'https://guestbook.example';
-const SITE = 'https://oryanm.github.io';
+const SITE = 'https://oryan.biz';
 const SALT = 'pepper';
 const NOW = new Date('2026-12-19T12:00:00Z');
 
