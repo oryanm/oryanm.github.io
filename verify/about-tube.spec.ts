@@ -6,7 +6,9 @@ import { gardenUrl, stopClock } from './page.ts';
 // CI has no graphics card. There Chrome draws WebGL in software, only when told to, and the page turns a slow WebGL down.
 test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ...browser, args: ['--enable-unsafe-swiftshader'] } });
 
-const FLAT_GREEN = 0x0f; // of the flat page's background
+const FLAT_BACKGROUND_GREEN = 0x0f;
+
+const PAST_THE_STATIC_MS = 1500;
 
 const withWebGL = (page: Page, webgl: 'any' | 'none') =>
   page.addInitScript((webgl) => {
@@ -17,13 +19,12 @@ const withWebGL = (page: Page, webgl: 'any' | 'none') =>
     } as typeof getContext;
   }, webgl);
 
-// A click finishes a line, and the next one starts the line after it. Typing it all out is slow without a graphics card.
 async function openAtTheSecondLine(page: Page) {
   await stopClock(page);
   await page.goto(gardenUrl({}, undefined, '/about/'));
   await page.evaluate(() => document.fonts.ready);
   await page.clock.runFor(100);
-  await page.clock.fastForward(1500); // past the static
+  await page.clock.fastForward(PAST_THE_STATIC_MS);
   const log = page.locator('.screen');
   await page.mouse.click(640, 600);
   await expect(log).toHaveText('Oh. Hello.');
@@ -45,8 +46,7 @@ async function picture(page: Page) {
   return { green, average };
 }
 
-// How many pixels higher the end of the first line sits than its start.
-async function rise(page: Page) {
+async function riseOfTheFirstLine(page: Page) {
   const box = (await page.locator('.screen span').first().boundingBox())!;
   const { green } = await picture(page);
   const lit: { x: number; y: number }[] = [];
@@ -63,25 +63,25 @@ async function rise(page: Page) {
 test('the tube bows the lines, and is lit from bright to dark but no brighter than the flat page on average', async ({ page }) => {
   await withWebGL(page, 'any');
   await openAtTheSecondLine(page);
-  expect(await rise(page)).toBeGreaterThanOrEqual(2);
+  expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   const { average } = await picture(page);
   const reflection = average(640, 0, 100, 40);
   const corner = average(1230, 670, 50, 50);
   expect(corner, 'the darkest corner, which has no black border').toBeGreaterThan(3);
   expect(reflection - corner, 'the reflection against that corner').toBeGreaterThan(10);
-  expect(Math.abs((average(0, 300, 1280, 340) + average(640, 0, 640, 300)) / 2 - FLAT_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
+  expect(Math.abs((average(0, 300, 1280, 340) + average(640, 0, 640, 300)) / 2 - FLAT_BACKGROUND_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
 });
 
 test('without WebGL the page is flat', async ({ page }) => {
   await withWebGL(page, 'none');
   await openAtTheSecondLine(page);
-  expect(await rise(page)).toBe(0);
+  expect(await riseOfTheFirstLine(page)).toBe(0);
 });
 
 test('when the browser takes the WebGL away, the flat page takes over', async ({ page }) => {
   await withWebGL(page, 'any');
   await openAtTheSecondLine(page);
-  expect(await rise(page)).toBeGreaterThanOrEqual(2);
+  expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   await page.locator('canvas').evaluate((tube: HTMLCanvasElement) => tube.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
-  await expect.poll(() => rise(page)).toBe(0);
+  await expect.poll(() => riseOfTheFirstLine(page)).toBe(0);
 });

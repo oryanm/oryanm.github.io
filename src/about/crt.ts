@@ -1,6 +1,5 @@
 const TOP_FADE = 72;
-// How the tube finds its signal: from which ms on, how bright it is, how much static it shows and how far it tears.
-const TUNING: readonly (readonly [from: number, power: number, snow: number, tear: number])[] = [
+const TUNING: readonly (readonly [fromMs: number, power: number, snow: number, tear: number])[] = [
   [0, 0, 0, 0],
   [430, 0.7, 1, 7],
   [520, 0.2, 0.4, 3],
@@ -23,7 +22,6 @@ void main() {
   gl_Position = vec4(corner, 0., 1.);
 }`;
 
-// Sizes are in CSS pixels.
 const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 uv;
@@ -57,7 +55,6 @@ void main() {
 
   vec2 fringe = vec2(min(r2, 1.4) * .45 / size.x, 0.);
   vec3 text = vec3(texture(ink, at + fringe).r, texture(ink, at).g, texture(ink, at - fringe).b);
-  // On average as bright as the flat page, whose background is #0d0f0b, but lit in the middle and nearly black in the corners.
   vec3 light = vec3(.019, .022, .016);
   light += vec3(.049, .066, .041) * exp(-1.1 * r2);
   light += text + glow(at) * .24;
@@ -85,9 +82,6 @@ type Run = { text: string; x: number; y: number; color: string; alpha: number };
 type Picture = { width: number; height: number; bottom: number; runs: Run[]; cursor: { x: number; y: number; width: number; height: number; color: string; alpha: number } };
 type Look = Record<'time' | 'power' | 'snow' | 'tear' | 'dotSize', number>;
 
-// Draws the log on a curved tube over the whole window. The page goes on laying the log out, unseen, and each frame this
-// draws what it shows, so it wraps, scrolls, blinks and fades as the flat one does. The flat one stays where there is no
-// WebGL, or only a slow one.
 export function curve(screen: HTMLElement) {
   const canvas = document.createElement('canvas');
   canvas.className = 'tube';
@@ -119,7 +113,7 @@ export function curve(screen: HTMLElement) {
     drawn = key;
 
     began ??= now;
-    const [, power, snow, tear] = TUNING.findLast(([from]) => now - began! >= from)!;
+    const [, power, snow, tear] = TUNING.findLast(([fromMs]) => now - began! >= fromMs)!;
     tube.draw({ time: now / 1000, power, snow, tear: tear || Number('noise' in screen.dataset), dotSize });
   };
   requestAnimationFrame(step);
@@ -153,7 +147,6 @@ function read(screen: HTMLElement, canvas: HTMLCanvasElement, advance: number): 
 }
 
 function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, cursor }: Picture, dotSize: number, fontFamily: string) {
-  // The scan lines stand still, so a row of dots has to start on one wherever the log is scrolled to.
   const onScanLine = (y: number) => Math.round(y / dotSize) * dotSize;
   const { canvas } = paper;
   canvas.width = width * SHARPEST;
@@ -196,7 +189,6 @@ function openTube(canvas: HTMLCanvasElement) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
   gl.useProgram(program);
 
-  // one triangle that covers the window
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const corner = gl.getAttribLocation(program, 'corner');

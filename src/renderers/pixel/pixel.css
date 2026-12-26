@@ -77,8 +77,7 @@ body {
   pointer-events: none;
 }
 
-/* What the garden fades into on the way to the about page, in that page's colour (Garden.astro) */
-.dark {
+.fade-to-about {
   position: fixed;
   z-index: 11;
   inset: 0;

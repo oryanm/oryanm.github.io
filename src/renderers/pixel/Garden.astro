@@ -209,7 +209,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
       e.preventDefault();
       if (dark) return;
       dark = document.createElement('div');
-      dark.className = 'dark';
+      dark.className = 'fade-to-about';
       document.body.append(dark);
       await dark.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
       location.assign(man.href);
