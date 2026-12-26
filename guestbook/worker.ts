@@ -12,7 +12,7 @@ type Field = 'name' | 'message';
 type Signature = Readonly<Record<Field, string>>;
 type Outcome = { kind: 'signed' } | { kind: 'invalid'; errors: Partial<Record<Field, string>> } | { kind: 'busy' };
 
-const SITE = 'https://oryanm.github.io';
+const SITE = 'https://oryan.biz';
 const ORIGINS = [SITE, 'http://localhost:4321'];
 const MAX = { name: 40, message: 500 } as const;
 const SIGNS_PER_HOUR = 3;
