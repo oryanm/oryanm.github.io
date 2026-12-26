@@ -1,32 +1,249 @@
 ---
+import '../forest/forest.css';
+import { withoutMarks, script } from '../about/script';
+import { transitionName } from '../garden';
 import Base from '../layouts/Base.astro';
-import ObjectBadge from '../components/ObjectBadge.astro';
 ---
-<Base title="about">
+<Base title="About me">
+  <Fragment slot="head">
+    <meta name="theme-color" content="#0d0f0b" />
+    <link rel="preload" href="/fonts/glass-tty-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin />
+    {/* Before the first paint, so the transcript never flashes. It comes back if the player never arrives. */}
+    <script is:inline>
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const { classList } = document.documentElement;
+        classList.add('typing');
+        addEventListener('load', () => document.querySelector('.log') || classList.remove('typing'));
+      }
+    </script>
+  </Fragment>
   <main>
-    <header>
-      <ObjectBadge id="about" />
-      <h1>about</h1>
-    </header>
-    <p>Placeholder. The real about page goes here.</p>
-    <h2>credits</h2>
-    <ul>
-      <li>The garden's weather data is by <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
-      <li>Its tiles are adapted from the <a href="https://opengameart.org/content/isometric-64x64-outside-tileset">Isometric 64x64 Outside Tileset</a> by Yar and the <a href="https://opengameart.org/content/modified-isometric-64x64-outside-tileset">Modified Isometric 64x64 Outside Tileset</a> by darkrose, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</li>
-    </ul>
-    <a href="/">Back to the garden</a>
+    <div class="screen" aria-hidden="true" style={`--man:${transitionName('about')}`}></div>
+    <div class="transcript">
+      <h1>About me</h1>
+      {script.map(({ lines }) => <p>{lines.map((line) => <span>{withoutMarks(line.text)}</span>)}</p>)}
+    </div>
   </main>
+  <footer>
+    <details>
+      <summary>credits</summary>
+      <ul>
+        <li>The garden's weather data is by <a href="https://open-meteo.com/">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</li>
+        <li>Its tiles are adapted from the <a href="https://opengameart.org/content/isometric-64x64-outside-tileset">Isometric 64x64 Outside Tileset</a> by Yar and the <a href="https://opengameart.org/content/modified-isometric-64x64-outside-tileset">Modified Isometric 64x64 Outside Tileset</a> by darkrose, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.</li>
+      </ul>
+    </details>
+    <a class="leave" href="/">back to the garden</a>
+  </footer>
 </Base>
 
-<style>
-  main {
-    max-width: 40rem;
-    margin: 4rem auto;
-    padding: 0 1.5rem;
+<script>
+  import { play } from '../about/player';
+  import { script } from '../about/script';
+  import { timeline } from '../about/timeline';
+
+  const html = document.documentElement;
+  const credits = document.querySelector('details')!;
+
+  async function leaveForGarden() {
+    while (credits.open) await new Promise((closed) => credits.addEventListener('toggle', closed, { once: true }));
+    html.classList.add('leaving');
+    await Promise.all(html.getAnimations().map((a) => a.finished));
+    location.assign('/');
   }
-  header {
+
+  if (html.classList.contains('typing')) {
+    const show = play(document.querySelector<HTMLElement>('.screen')!, timeline(script));
+    void show.finished.then(leaveForGarden);
+
+    const skip = (e: Event) => {
+      const skips = !(e instanceof KeyboardEvent) || (!e.repeat && (e.key === ' ' || e.key === 'ArrowRight'));
+      if (skips && !(e.target as Element).closest('footer')) show.skip();
+    };
+    addEventListener('click', skip);
+    addEventListener('keydown', skip);
+
+    const letGardenDissolveIn = (e: PageSwapEvent) => e.viewTransition?.skipTransition();
+    addEventListener('pageswap', letGardenDissolveIn);
+    // Back can bring the page back as it was. A script cut short then carries on by itself, and a finished one starts over.
+    addEventListener('pageshow', (e) => {
+      if (e.persisted && html.classList.contains('leaving')) location.reload();
+    });
+  }
+</script>
+
+<style is:global>
+  @font-face {
+    font-family: 'Glass TTY VT220';
+    font-display: swap;
+    src: url('/fonts/glass-tty-latin.woff2') format('woff2');
+  }
+  html:root {
+    --screen-bg: #0d0f0b;
+    --garden-bg: #1a232b;
+    --footer-height: 3.3rem;
+    background: var(--screen-bg);
+    transition: background-color 900ms;
+  }
+  html.leaving {
+    background: var(--garden-bg);
+  }
+
+  .typing body {
     display: flex;
-    align-items: center;
-    gap: 1rem;
+    flex-direction: column;
+    height: 100dvh;
+  }
+  .typing main {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .screen {
+    display: none;
+  }
+  /* Once the log overflows, the reversed column holds its end in view, unless the visitor has scrolled up to read. */
+  .typing .screen {
+    display: flex;
+    flex-direction: column-reverse;
+    box-sizing: border-box;
+    height: 100%;
+    overflow: hidden auto;
+    scrollbar-width: none;
+    mask-image: linear-gradient(transparent, #000 4.5rem);
+    padding-bottom: calc(50dvh - var(--footer-height));
+  }
+  .log {
+    margin-bottom: auto;
+    transition: opacity 700ms;
+  }
+  .leaving .log {
+    opacity: 0;
+  }
+  .log div {
+    transition: opacity 600ms;
+  }
+  .log div:not(:last-child) {
+    margin-bottom: 1.2em;
+    opacity: 0.75;
+  }
+  .typing .transcript {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .screen,
+  .transcript {
+    padding: 5rem clamp(1.25rem, 8vw, 8rem) 2rem;
+    /* A row of the font's dots is a tenth of its size, so its scan lines are even only at a multiple of 10 px. */
+    font: 1.25rem / 1.7 'Glass TTY VT220', var(--mono);
+    font-synthesis: none;
+    color: var(--bright);
+  }
+  @media (width >= 60rem) {
+    .screen {
+      font-size: 1.875rem;
+    }
+  }
+  .screen p {
+    margin: 0;
+    min-height: 1.7em;
+    text-shadow: 0 0 0.7em #83af3e66;
+  }
+  .screen .system {
+    color: var(--todo);
+    text-shadow: 0 0 0.7em #cbad0055;
+  }
+  .screen .noise {
+    color: var(--function-decl);
+  }
+  .cursor {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.9em;
+    vertical-align: -0.15em;
+    background: var(--bright);
+    box-shadow: 0 0 0.6em #83af3e66;
+    view-transition-name: var(--man);
+  }
+  [data-waiting] .cursor {
+    animation: blink 1s steps(1) 300ms infinite;
+  }
+  .system ~ .cursor,
+  .leaving .cursor {
+    visibility: hidden;
+  }
+  @keyframes blink {
+    50% {
+      opacity: 0;
+    }
+  }
+  .screen[data-noise] {
+    animation: tear 140ms steps(1) infinite;
+  }
+  main {
+    overflow: clip;
+  }
+  @keyframes tear {
+    0% {
+      translate: 6px 0;
+    }
+    50% {
+      translate: -9px 2px;
+      clip-path: inset(22% 0 0 0);
+    }
+  }
+
+  .transcript {
+    max-width: 40rem;
+  }
+  .transcript span {
+    display: block;
+  }
+
+  footer {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 1rem clamp(1.25rem, 8vw, 8rem);
+    font: 0.8rem/1.6 var(--mono);
+    color: var(--text-muted);
+    transition: opacity 300ms;
+  }
+  .leaving footer {
+    opacity: 0;
+  }
+  footer ul {
+    max-width: 44rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* The credits open over the empty half of the window, so they take no room from the log. */
+  .typing footer {
+    position: relative;
+  }
+  .typing footer ul {
+    position: absolute;
+    inset: auto 0 100%;
+    max-width: none;
+    box-sizing: border-box;
+    max-height: calc(50dvh - var(--footer-height));
+    padding: 1rem clamp(1.25rem, 8vw, 8rem) 0;
+    overflow: auto;
+    background: var(--screen-bg);
+  }
+  footer a,
+  summary {
+    color: var(--fg-muted);
+  }
+  summary {
+    cursor: pointer;
+  }
+  .leave {
+    flex: none;
   }
 </style>
