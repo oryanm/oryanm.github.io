@@ -57,9 +57,10 @@ void main() {
 
   vec2 fringe = vec2(min(r2, 1.4) * .45 / size.x, 0.);
   vec3 text = vec3(texture(ink, at + fringe).r, texture(ink, at).g, texture(ink, at - fringe).b);
-  vec3 light = vec3(.051, .059, .043);
-  light += vec3(.040, .056, .034) * exp(-.9 * r2);
-  light += min(text * 1.08, .8) + glow(at) * (dotSize > 2.5 ? .475 : .81);
+  // On average as bright as the flat page, whose background is #0d0f0b.
+  vec3 light = vec3(.041, .047, .034);
+  light += vec3(.021, .025, .019) * exp(-.9 * r2);
+  light += text + glow(at) * .24;
 
   float grain = random(dot(floor(at * size / vec2(5., 2.)), vec2(12.9898, 78.233)) + mod(floor(time * 24.), 61.));
   float band = at.y * size.y / 34. + jolt * 5.3;
@@ -73,7 +74,7 @@ void main() {
   light *= 1. + .05 * smoothstep(.12, 0., abs(fract(at.y + time * .09) - .5));
   light *= 1. - .012 * sin(time * 73.) - .008 * sin(time * 31.);
   light *= 1.06 - .06 * r2;
-  light += .06 * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
+  light += .015 * smoothstep(.7, 0., length((uv - vec2(.26, .95)) * vec2(1., 1.8)));
   light *= power;
   // half a step of noise, or the few dark greens show as bands
   light += (random(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) - .5) / 255.;
