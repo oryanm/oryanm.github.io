@@ -77,6 +77,14 @@ body {
   pointer-events: none;
 }
 
+/* What the garden fades into on the way to the about page, in that page's colour (Garden.astro) */
+.dark {
+  position: fixed;
+  z-index: 11;
+  inset: 0;
+  background: #0d0f0b;
+}
+
 /* The world is centred on the field. The wood's tiles run past every window edge; the ground overhangs the box by
    --bx/--by, and so do the weather layers. */
 .pixel-garden {

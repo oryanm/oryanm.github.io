@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { browser } from '../playwright.config.ts';
-import { gardenUrl } from './page.ts';
+import { gardenUrl, settled, withoutPageTransitions } from './page.ts';
 
 // Playwright turns off the cache that lets Back bring a page back as it was. It also loses hold of a page that comes back
 // that way, so the page notes what it shows in localStorage, and a second page reads the notes.
@@ -31,4 +31,27 @@ test('Back to a script cut short finds it where it stopped, and it types on', as
   const [kept, first] = await notes();
   expect(kept).toBe('kept: true');
   expect(first).toContain('Oh. Hello.');
+});
+
+test('Back to a garden that went dark finds it light again, and it takes input', async ({ page, context }) => {
+  await withoutPageTransitions(page);
+  await page.goto(gardenUrl({ time: 'day' }));
+  await settled(page);
+  await page.evaluate(() =>
+    addEventListener('pageshow', ({ persisted }) =>
+      setTimeout(() => {
+        const inTheMiddle = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+        localStorage.setItem('notes', JSON.stringify([`kept: ${persisted}`, `garden: ${!!inTheMiddle?.closest('[data-garden]')}`]));
+      }),
+    ),
+  );
+  const reader = await context.newPage();
+  await reader.goto(gardenUrl({}, undefined, '/links/'));
+  await page.bringToFront();
+
+  await page.locator('a[data-object="about"]').focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/about/');
+  await page.evaluate(() => history.back());
+  await expect.poll(() => reader.evaluate(() => JSON.parse(localStorage.getItem('notes') ?? '[]') as string[])).toEqual(['kept: true', 'garden: true']);
 });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { decodePNG } from '../scripts/pixel/lib.mjs';
 import { withoutMarks, script } from '../src/about/script.ts';
-import { gardenUrl, settled, stopClock } from './page.ts';
+import { gardenUrl, settled, stopClock, withoutPageTransitions } from './page.ts';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -41,6 +42,24 @@ test('from the garden the page types its lines, and after the last one the garde
   await page.getByText('credits').click();
   await page.waitForURL((url) => url.pathname === '/');
   await expect(page.locator('html'), 'the garden opens with its blocks').toHaveAttribute('data-dissolved', '');
+});
+
+test('where the browser cannot animate from page to page, the garden goes dark before the page opens', async ({ page }) => {
+  await withoutPageTransitions(page);
+  await page.goto(gardenUrl({ time: 'day' }));
+  await settled(page);
+  // An empty answer keeps the browser on the garden, so the last thing it shows before the page can be looked at.
+  let asked = false;
+  await page.route('**/about/', (route) => {
+    asked = true;
+    return route.fulfill({ status: 204 });
+  });
+  const brightest = async () => decodePNG(await page.screenshot()).d.reduce((most, value, i) => (i % 4 < 3 ? Math.max(most, value) : most), 0);
+  expect(await brightest(), 'the garden by day').toBeGreaterThan(200);
+  await page.locator('a[data-object="about"]').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(() => asked, { message: 'the browser asks for the page' }).toBe(true);
+  expect(await brightest(), 'the brightest pixel by then').toBeLessThan(20);
 });
 
 test('Space, the right arrow and a click each finish the part being typed, but not from the footer', async ({ page }) => {
