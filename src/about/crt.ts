@@ -115,7 +115,7 @@ export function curve(screen: HTMLElement) {
     drawn = key;
 
     began ??= now;
-    const [, power, snow, tear] = TUNING.findLast(([fromMs]) => now - began! >= fromMs)!;
+    const [, power, snow, tear] = TUNING.filter(([fromMs]) => now - began! >= fromMs).at(-1)!;
     tube.draw({ time: now / 1000, power, snow, tear: tear || Number('noise' in screen.dataset), dotSize });
   };
   requestAnimationFrame(step);

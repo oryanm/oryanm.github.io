@@ -202,6 +202,7 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
   // the garden fades out before it goes.
   if (!('CSSViewTransitionRule' in window)) {
     let dark: HTMLElement | undefined;
+    let givingUp: number | undefined;
     document.addEventListener('click', async (e) => {
       const man = (e.target as Element).closest<HTMLAnchorElement>('a[data-object="about"]');
       if (!man || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -214,9 +215,10 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
       await dark.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
       location.assign(man.href);
       // The visitor can stop the page from loading.
-      setTimeout(lightUp, 5000);
+      givingUp = window.setTimeout(lightUp, 5000);
     });
     const lightUp = () => {
+      clearTimeout(givingUp);
       dark?.remove();
       dark = undefined;
     };

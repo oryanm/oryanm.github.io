@@ -70,7 +70,7 @@ test('the tube bows the lines, and is lit from bright to dark but no brighter th
   const corner = average(1230, 670, 50, 50);
   expect(corner, 'the darkest corner, which has no black border').toBeGreaterThan(3);
   expect(reflection - corner, 'the reflection against that corner').toBeGreaterThan(10);
-  const roundTheLines: [left: number, top: number, width: number, height: number][] = [[0, 0, 1280, 80], [640, 80, 640, 140], [0, 220, 1280, 420]];
+  const roundTheLines: [left: number, top: number, width: number, height: number][] = [[0, 0, 1280, 80], [640, 80, 640, 190], [0, 270, 1280, 370]];
   let [light, area] = [0, 0];
   for (const [left, top, width, height] of roundTheLines) {
     light += average(left, top, width, height) * width * height;
