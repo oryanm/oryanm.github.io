@@ -33,7 +33,7 @@ export const families: Readonly<Record<Family, string>> = {
   cou: 'Courage · Fortitude',
   tem: 'Temperance',
   theo: 'Theological',
-  lov: 'Love · Caritas',
+  lov: 'Love',
 };
 
 // Shown in the dossier of each virtue that has `instrument`.
@@ -177,11 +177,11 @@ const written = [
     name: 'Peace',
     greek: 'eirēnē · εἰρήνη',
     latin: 'pax',
-    about: 'Not truce but “the tranquility of order” (Augustine, Civ. Dei 19.13) — charity’s internal act, the concord love establishes in and between souls.',
+    about: 'Not truce but “the tranquility of order” (Augustine, Civ. Dei 19.13) — love’s internal act, the concord it establishes in and between souls.',
     tradition: [
       ['Paul', 'third fruit of the Spirit (Gal 5:22); “the peace of God … will guard your hearts” (Phil 4:7)'],
       ['Jesus', '“Blessed are the peacemakers, for they shall be called sons of God” (Mt 5:9)'],
-      ['Aquinas', 'effect of charity (ST II-II 29)'],
+      ['Aquinas', 'effect of love (ST II-II 29)'],
     ],
     seeAlso: ['joy', 'equanimity', 'hub-jus'],
   },
@@ -190,11 +190,11 @@ const written = [
     name: 'Joy',
     greek: 'chara · χαρά',
     latin: 'gaudium',
-    about: 'Charity’s delight in the good possessed — the Stoic sage’s clean affect (eupatheia) and the Spirit’s second fruit. “The joy of the LORD is your strength” (Neh 8:10): joy feeding courage.',
+    about: 'Love’s delight in the good possessed — the Stoic sage’s clean affect (eupatheia) and the Spirit’s second fruit. “The joy of the LORD is your strength” (Neh 8:10): joy feeding courage.',
     tradition: [
       ['Stoics', 'chara, the good affect replacing pleasure (DL 7.116)'],
       ['Paul', '“Rejoice always” (1 Thess 5:16); fruit of the Spirit (Gal 5:22)'],
-      ['Aquinas', 'internal act of charity (ST II-II 28)'],
+      ['Aquinas', 'internal act of love (ST II-II 28)'],
     ],
     seeAlso: ['cheer', 'peace'],
   },
@@ -207,7 +207,7 @@ const written = [
     tradition: [
       ['Seneca', 'misericordia a vice, clementia a virtue (De Clem. II.4–5) — the judgment Christianity reversed'],
       ['Jesus', '“Be merciful, even as your Father is merciful” (Lk 6:36); the Samaritan “had compassion” (10:33); Mt 25:31–46'],
-      ['Aquinas', 'effect of charity; “of all the virtues which relate to our neighbor, mercy is the greatest” (ST II-II 30.4)'],
+      ['Aquinas', 'effect of love; “of all the virtues which relate to our neighbor, mercy is the greatest” (ST II-II 30.4)'],
     ],
     anchors: [
       ['Blessed are the merciful, for they shall receive mercy.', 'Matthew 5:7'],
@@ -220,10 +220,10 @@ const written = [
     name: 'Almsgiving',
     greek: 'eleēmosynē',
     latin: 'eleemosyna',
-    about: 'Mercy in coin: giving to the poor as an act of charity (and, the prophets insist, of bare justice). “Almsgiving delivers from death” (Tobit 12:9); done in secret, before the Father (Mt 6:1–4).',
+    about: 'Mercy in coin: giving to the poor as an act of love (and, the prophets insist, of bare justice). “Almsgiving delivers from death” (Tobit 12:9); done in secret, before the Father (Mt 6:1–4).',
     tradition: [
       ['Tobit & Sirach', 'almsgiving atones and delivers (Tob 4:7–11; Sir 3:30)'],
-      ['Aquinas', 'external act of charity through mercy (ST II-II 32)'],
+      ['Aquinas', 'external act of love through mercy (ST II-II 32)'],
       ['Paul', '“God loves a cheerful giver” (2 Cor 9:7)'],
     ],
     seeAlso: ['liberality', 'mercy', 'abstinence'],
@@ -259,7 +259,7 @@ const written = [
     name: 'Brotherly affection',
     greek: 'philadelphia',
     latin: 'amor fraternus',
-    about: 'The warmth proper to the household of faith — 2 Peter’s seventh rung, just below love itself; Aristotle’s philia raised into the family of God. Charity’s genus, says Aquinas, is friendship.',
+    about: 'The warmth proper to the household of faith — 2 Peter’s seventh rung, just below love itself; Aristotle’s philia raised into the family of God. Love’s genus, says Aquinas, is friendship.',
     tradition: [
       ['Aristotle', 'friendship the setting of the good life; the friend “another self” (NE VIII–IX)'],
       ['Paul', '“love one another with brotherly affection; outdo one another in showing honor” (Rom 12:10)'],
@@ -470,7 +470,7 @@ const written = [
     tradition: [
       ['Proverbs', '6:6–11; “whatever your hand finds to do, do it with your might” (Eccl 9:10)'],
       ['Paul', '“Do not be slothful in zeal, be fervent in spirit” (Rom 12:11)'],
-      ['Aquinas', 'solicitude belongs to prudence (ST II-II 47.9), and its opposite is negligence (54.2); acedia opposes charity’s joy (35.2)'],
+      ['Aquinas', 'solicitude belongs to prudence (ST II-II 47.9), and its opposite is negligence (54.2); acedia opposes love’s joy (35.2)'],
     ],
     seeAlso: ['industry', 'prudence'],
   },

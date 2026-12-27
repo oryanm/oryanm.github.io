@@ -106,8 +106,8 @@ for(const q in QUAD){
 {
   const n = byId["caritas"]; const g = nodeGroup(n); g.classList.add("hub");
   el("circle",{cx:C,cy:C,r:R_CORE,fill:famS("lov"),stroke:famC("lov"),"stroke-width":2},g);
-  const t1 = el("text",{x:C,y:C-28,"text-anchor":"middle",fill:famC("lov"),"font-size":"24","letter-spacing":".16em"},g); t1.textContent="CARITAS";
-  const t2 = el("text",{x:C,y:C,"text-anchor":"middle",fill:"var(--ink-soft)","font-style":"italic"},g); t2.textContent="love · ἀγάπη";
+  const t1 = el("text",{x:C,y:C-28,"text-anchor":"middle",fill:famC("lov"),"font-size":"24","letter-spacing":".16em"},g); t1.textContent="LOVE";
+  const t2 = el("text",{x:C,y:C,"text-anchor":"middle",fill:"var(--ink-soft)","font-style":"italic"},g); t2.textContent="agapē · caritas";
   const t3 = el("text",{y:C+28,"text-anchor":"middle",fill:"var(--ink-soft)"},g);
   el("tspan",{x:C},t3).textContent = "the form of ";
   el("tspan",{x:C,dy:24},t3).textContent = "the virtues";
