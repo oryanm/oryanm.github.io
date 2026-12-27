@@ -1,0 +1,10 @@
+---
+interface Props {
+  drawing: () => unknown;
+}
+const { drawing: Drawing } = Astro.props;
+---
+<figure>
+  <div class="figscroll"><Drawing /></div>
+  <figcaption><slot /></figcaption>
+</figure>

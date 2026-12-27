@@ -33,7 +33,7 @@ const righted = (m,pitch) => { const C=Math.cos(pitch),S=Math.sin(pitch); return
 
 function links(NODES, XPAIRS){
   const byId = Object.fromEntries(NODES.map(n=>[n.id,n])), key = (a,b)=>[a,b].sort().join("|"), all = new Map();
-  NODES.forEach(n=>(n.x||[]).forEach(m=>byId[m] && !all.has(key(n.id,m)) && all.set(key(n.id,m),{a:n.id,b:m,contested:false})));
+  NODES.forEach(n=>(n.seeAlso||[]).forEach(m=>byId[m] && !all.has(key(n.id,m)) && all.set(key(n.id,m),{a:n.id,b:m,contested:false})));
   XPAIRS.forEach(([a,b])=>{ const e = all.get(key(a,b)); if(e) e.contested = true; else all.set(key(a,b),{a,b,contested:true}); });
   const near = Object.fromEntries(NODES.map(n=>[n.id,new Set()]));
   all.forEach(e=>{ near[e.a].add(e.b); near[e.b].add(e.a); });
@@ -50,19 +50,19 @@ function layout(NODES, byId, near){
 
   /* Love's eight stand on the corners of a cube, each on the free corner nearest to what it is linked to. */
   const cube = [-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>mul([x,y,z],.185))));
-  const pull = n => [...near[n.id]].reduce((s,m)=>add(s,CORNER[byId[m].f]||[0,0,0]),[0,0,0]);
-  NODES.filter(n=>n.f==="lov"&&!n.hub).map(n=>[n,pull(n)]).sort((a,b)=>len(b[1])-len(a[1])).forEach(([n,p])=>{
+  const pull = n => [...near[n.id]].reduce((s,m)=>add(s,CORNER[byId[m].family]||[0,0,0]),[0,0,0]);
+  NODES.filter(n=>n.family==="lov"&&!n.hub).map(n=>[n,pull(n)]).sort((a,b)=>len(b[1])-len(a[1])).forEach(([n,p])=>{
     cube.sort((a,b)=>dot(b,p)-dot(a,p)); put(n.id,cube.shift(),"inside");
   });
 
   const groups = {};
   NODES.filter(n=>!pos[n.id]).forEach(n=>{
-    const out = [...near[n.id]].filter(m=>byId[m].f!==n.f);
-    const to = new Set(out.map(m=>CORNERS.includes(byId[m].f)?byId[m].f:m==="fides"||m==="spes"?m:"caritas"));
+    const out = [...near[n.id]].filter(m=>byId[m].family!==n.family);
+    const to = new Set(out.map(m=>CORNERS.includes(byId[m].family)?byId[m].family:m==="fides"||m==="spes"?m:"caritas"));
     if(to.size>1){
-      const sum = out.reduce((s,m)=>add(s,CORNER[byId[m].f]||pos[m]||[0,0,0]),mul(CORNER[n.f],1.7));
+      const sum = out.reduce((s,m)=>add(s,CORNER[byId[m].family]||pos[m]||[0,0,0]),mul(CORNER[n.family],1.7));
       put(n.id,mul(sum,1/(1.7+out.length)),"between");
-    } else (groups[n.f+">"+([...to][0]||"")] ??= []).push(n);
+    } else (groups[n.family+">"+([...to][0]||"")] ??= []).push(n);
   });
   for(const k in groups){
     const [f,to] = k.split(">"), g = groups[k], o = CORNER[f];
@@ -220,12 +220,12 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   const el = {}, size = {}, side = {}, controls = stage.querySelector(".controls");
   NODES.forEach(n=>{
     const b = document.createElement("button");
-    b.type = "button"; b.className = "cnode"+(n.hub?" hub":"")+(n.inst?" inst":""); b.dataset.id = n.id; b.tabIndex = -1; b.style.setProperty("--c",`var(--q-${n.f})`);
+    b.type = "button"; b.className = "cnode"+(n.hub?" hub":"")+(n.instrument?" inst":""); b.dataset.id = n.id; b.tabIndex = -1; b.style.setProperty("--c",`var(--q-${n.family})`);
     b.append(document.createElement("i"),document.createElement("span"));
-    b.lastChild.textContent = n.hub ? n.n.toUpperCase() : n.n; b.setAttribute("aria-label",n.n);
+    b.lastChild.textContent = n.hub ? n.name.toUpperCase() : n.name; b.setAttribute("aria-label",n.name);
     stage.insertBefore(b,controls); el[n.id] = b;
   });
-  const ORDER = ["lov","theo",...CORNERS].flatMap(f=>NODES.filter(n=>n.f===f).map(n=>n.id));
+  const ORDER = ["lov","theo",...CORNERS].flatMap(f=>NODES.filter(n=>n.family===f).map(n=>n.id));
   let roving = "caritas"; el[roving].tabIndex = 0;
 
   const view = { W:0, H:0, R:null, cam:9.5 };
@@ -233,9 +233,9 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   const base = () => Math.min(view.W*(view.W<560?.42:.445),view.H*.475);
   function aim(){ view.R = pose.R; view.k = base()*pose.zoom; view.cx = view.W/2+pose.px*view.W; view.cy = view.H*.52+pose.py*view.H; }
 
-  const familyOf = id => byId[id].hub ? NODES.filter(n=>n.f===byId[id].f).map(n=>n.id) : [];
+  const familyOf = id => byId[id].hub ? NODES.filter(n=>n.family===byId[id].family).map(n=>n.id) : [];
   const around = id => new Set([id,...near[id],...familyOf(id)]);
-  const crosses = (e,[f,g]) => { const a=byId[e.a].f,b=byId[e.b].f; return (a===f&&b===g)||(a===g&&b===f); };
+  const crosses = (e,[f,g]) => { const a=byId[e.a].family,b=byId[e.b].family; return (a===f&&b===g)||(a===g&&b===f); };
   function shown(){
     if(state.pair) return new Set([...state.pair.map(f=>"hub-"+f),...edges.filter(e=>crosses(e,state.pair)).flatMap(e=>[e.a,e.b])]);
     if(state.id) return around(state.id);
@@ -246,7 +246,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
 
   /* Turns to the angle that keeps the chosen virtues furthest apart, then zooms to fit them. */
   function bestPose(ids){
-    const pts = [...new Set([...ids,...[...ids].map(i=>byId[i].f).filter(f=>CORNER[f]).map(f=>"hub-"+f)])].map(i=>pos[i]), pick = state.id && pos[state.id], v = {k:1,cam:view.cam,cx:0,cy:0};
+    const pts = [...new Set([...ids,...[...ids].map(i=>byId[i].family).filter(f=>CORNER[f]).map(f=>"hub-"+f)])].map(i=>pos[i]), pick = state.id && pos[state.id], v = {k:1,cam:view.cam,cx:0,cy:0};
     const apart = (a,b) => Math.hypot((a.x-b.x)*.62,(a.y-b.y)*1.7), hubs = NODES.filter(n=>n.hub).map(n=>pos[n.id]).filter(p=>!pts.includes(p));
     let best = null;
     for(let yaw=0;yaw<TAU;yaw+=TAU/48) for(const pitch of [-.45,-.2,.05,.17,.35,.6]){
@@ -277,7 +277,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
   function curve(e){
     const a = pos[e.a], b = pos[e.b], m = mul(add(a,b),.5), d = len(add(a,mul(b,-1))), r = len(m);
     /* Links between families bow away from the middle along an edge and toward it inside, so none hides under an edge. */
-    if(byId[e.a].f===byId[e.b].f) return m;
+    if(byId[e.a].family===byId[e.b].family) return m;
     return r>.5 ? add(m,mul(unit(m),d*.2)) : add(m,mul(m,-.35));
   }
   const bow = new Map(edges.map(e=>[e,curve(e)]));
@@ -289,18 +289,18 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
     const P = p => project(view.R,p,view), near01 = z => clamp(.5+z*.55,.12,1);
     if(!drawGlass) CORNERS.forEach((f,i)=>CORNERS.slice(i+1).forEach(g=>{ const a=P(CORNER[f]),b=P(CORNER[g]); x.strokeStyle=rgba(ink.strong,.9); x.lineWidth=1.5; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke(); }));
     CORNERS.forEach(f=>{ /* the ring around each corner */
-      const o = CORNER[f], ax = unit(o), u = unit(cross(ax,[0,1,0])), v = cross(ax,u), on = !show||[...show].some(i=>byId[i].f===f&&kind[i]==="ring");
+      const o = CORNER[f], ax = unit(o), u = unit(cross(ax,[0,1,0])), v = cross(ax,u), on = !show||[...show].some(i=>byId[i].family===f&&kind[i]==="ring");
       let prev = null;
       for(let i=0;i<=64;i++){ const a=TAU*i/64, s=P(add(mul(o,1.02),add(mul(u,.27*Math.cos(a)),mul(v,.27*Math.sin(a))))); if(prev){ x.strokeStyle=rgba(ink[f],(on?.75:.16)*near01(s.z)); x.lineWidth=1.1; x.beginPath(); x.moveTo(prev.x,prev.y); x.lineTo(s.x,s.y); x.stroke(); } prev=s; }
     });
     const stroke = (e,alpha,w,dash) => {
-      const a=P(pos[e.a]), b=P(pos[e.b]), c=P(bow.get(e)), A=ink[byId[e.a].f], B=ink[byId[e.b].f];
+      const a=P(pos[e.a]), b=P(pos[e.b]), c=P(bow.get(e)), A=ink[byId[e.a].family], B=ink[byId[e.b].family];
       const g=x.createLinearGradient(a.x,a.y,b.x+.01,b.y); g.addColorStop(0,rgba(A,alpha)); g.addColorStop(1,rgba(B,alpha));
       x.setLineDash(dash||[]); x.strokeStyle=g; x.lineWidth=w; x.beginPath(); x.moveTo(a.x,a.y); x.quadraticCurveTo(c.x,c.y,b.x,b.y); x.stroke(); x.setLineDash([]);
     };
     const active = state.id||state.pair;
     edges.forEach(e=>{ if(active&&lit(e)) return; const z=(dot(view.R[2],pos[e.a])+dot(view.R[2],pos[e.b]))/2; stroke(e,(active||hits?.07:ink.dark?.42:.34)*near01(z),1); });
-    if(state.id&&byId[state.id].hub) familyOf(state.id).forEach(i=>{ if(i===state.id||near[state.id].has(i)) return; const a=P(pos[state.id]),b=P(pos[i]); x.strokeStyle=rgba(ink[byId[i].f],.34); x.lineWidth=1.2; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke(); });
+    if(state.id&&byId[state.id].hub) familyOf(state.id).forEach(i=>{ if(i===state.id||near[state.id].has(i)) return; const a=P(pos[state.id]),b=P(pos[i]); x.strokeStyle=rgba(ink[byId[i].family],.34); x.lineWidth=1.2; x.beginPath(); x.moveTo(a.x,a.y); x.lineTo(b.x,b.y); x.stroke(); });
     if(active) edges.filter(lit).forEach(e=>stroke(e,.95,2.4,e.contested?[7,6]:null));
     if(contested) edges.filter(e=>e.contested&&!lit(e)).forEach(e=>{ const on = !active&&(!hits||hits.has(e.a)||hits.has(e.b)); stroke(e,on?.95:.2,on?2:1.4,[7,6]); });
     if(hover&&hover!==state.id) edges.filter(e=>e.a===hover||e.b===hover).forEach(e=>stroke(e,.95,2,e.contested?[7,6]:null));
@@ -315,9 +315,9 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
       const i = n.id, s = P[i], r = radius[i], want = !show||show.has(i)||i===hover ? clamp(.8+s.z*.35,n.hub?.9:.74,1) : .16, was = strength[i]??want;
       strength[i] = Math.abs(want-was)<.01 ? want : was+(want-was)*t; if(strength[i]!==want) dirty = true;
       x.globalAlpha = strength[i];
-      x.fillStyle = rgba(ink[n.f],1); x.beginPath(); x.arc(s.x,s.y,r,0,TAU); x.fill();
-      ring(s,r,i===state.id?2:1.5,rgba(ink.surface,1)); if(i===state.id) ring(s,r+2,2,rgba(ink[n.f],1));
-      if(n.inst){ const d = (r+3.5)*Math.SQRT2; x.strokeStyle = rgba(ink.soft,1); x.lineWidth = 1; x.beginPath(); x.moveTo(s.x,s.y-d); x.lineTo(s.x+d,s.y); x.lineTo(s.x,s.y+d); x.lineTo(s.x-d,s.y); x.closePath(); x.stroke(); }
+      x.fillStyle = rgba(ink[n.family],1); x.beginPath(); x.arc(s.x,s.y,r,0,TAU); x.fill();
+      ring(s,r,i===state.id?2:1.5,rgba(ink.surface,1)); if(i===state.id) ring(s,r+2,2,rgba(ink[n.family],1));
+      if(n.instrument){ const d = (r+3.5)*Math.SQRT2; x.strokeStyle = rgba(ink.soft,1); x.lineWidth = 1; x.beginPath(); x.moveTo(s.x,s.y-d); x.lineTo(s.x+d,s.y); x.lineTo(s.x,s.y+d); x.lineTo(s.x-d,s.y); x.closePath(); x.stroke(); }
     });
     x.globalAlpha = 1;
   }
@@ -352,7 +352,7 @@ function crystal(stage, NODES, XPAIRS, {onPick}){
       b.style.setProperty("--r",rad.toFixed(1)+"px"); b.style.setProperty("--o",depth.toFixed(2));
       if(got) b.lastChild.style.transform = `translate(${(got.B[0]-s.x).toFixed(3)}px,${(got.B[1]-s.y).toFixed(3)}px)`;
       b.classList.toggle("named",!!got); b.classList.toggle("dim",!on); b.classList.toggle("sel",i===state.id);
-      if(got&&got.reach>1){ const B=got.B, tx=clamp(s.x,B[0],B[0]+w), ty=clamp(s.y,B[1]+3,B[1]+h-3); x.strokeStyle=rgba(ink[n.f],.6); x.lineWidth=1; x.beginPath(); x.moveTo(s.x,s.y); x.lineTo(tx,ty); x.stroke(); }
+      if(got&&got.reach>1){ const B=got.B, tx=clamp(s.x,B[0],B[0]+w), ty=clamp(s.y,B[1]+3,B[1]+h-3); x.strokeStyle=rgba(ink[n.family],.6); x.lineWidth=1; x.beginPath(); x.moveTo(s.x,s.y); x.lineTo(tx,ty); x.stroke(); }
     });
     drawDots(P,radius,show);
   }
