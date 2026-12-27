@@ -1,0 +1,25 @@
+---
+import Crystal from './Crystal.astro';
+---
+<div class="wheeltools">
+  <div class="tabs" role="tablist" aria-label="Wheel views">
+    <button class="tab" id="tabWheel" role="tab" aria-selected="true" aria-controls="wheelview">Wheel</button>
+    <button class="tab" id="tabCrystal" role="tab" aria-selected="false" aria-controls="crystalview">Crystal</button>
+    <button class="tab" id="tabIndex" role="tab" aria-selected="false" aria-controls="indexview">Index</button>
+  </div>
+  <button class="tglbtn" id="xToggle" aria-pressed="false">Show contested placements</button>
+  <input type="search" id="vSearch" placeholder="Find a virtue… (e.g. patience)" aria-label="Search virtues">
+</div>
+<p class="searchnote" id="vStatus" role="status"></p>
+<div class="wheelwrap">
+  <div>
+    <div class="wheelcard" id="wheelview" role="tabpanel" aria-label="Interactive wheel of the virtues">
+      <svg id="rota" viewBox="0 0 1180 1180" role="group" aria-label="Interactive wheel: love at center, faith and hope inner, four cardinal-virtue quadrants with their part-virtues. Select a node to read its dossier."></svg>
+    </div>
+    <div id="crystalview" role="tabpanel" aria-label="Interactive crystal of the virtues" hidden>
+      <Crystal />
+    </div>
+    <div id="indexview" role="tabpanel" aria-label="Index of virtues by family"></div>
+  </div>
+  <aside id="dossier" aria-live="polite"></aside>
+</div>

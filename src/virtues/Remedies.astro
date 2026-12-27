@@ -1,0 +1,11 @@
+---
+interface Props {
+  of: readonly (readonly [vice: string, viceNote: string, virtue: string, virtueNote: string])[];
+}
+const { of } = Astro.props;
+---
+<div class="pairgrid">
+  {of.map(([vice, viceNote, virtue, virtueNote]) => (
+    <div class="pair"><span class="vice">{vice} <small>{viceNote}</small></span><span class="vs">VS</span><span class="virt">{virtue} <small>{virtueNote}</small></span></div>
+  ))}
+</div>

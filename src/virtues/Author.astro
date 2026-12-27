@@ -1,0 +1,18 @@
+---
+interface Props {
+  name: string;
+  dates: string;
+  thesis: string;
+  sources: string;
+}
+const { name, dates, thesis, sources } = Astro.props;
+---
+<details class="auth">
+  <summary>
+    <span class="who">{name} <span class="dates">{dates}</span></span><span class="thesis">{thesis}</span>
+  </summary>
+  <div class="body">
+    <slot />
+    <p class="keys">{sources}</p>
+  </div>
+</details>
