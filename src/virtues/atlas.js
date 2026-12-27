@@ -206,7 +206,7 @@ function buildIndex(hits){
 }
 const TABS = ["wheel","crystal","index"];
 const tabs = {wheel:document.getElementById("tabWheel"), crystal:document.getElementById("tabCrystal"), index:document.getElementById("tabIndex")};
-const wheelview = document.getElementById("wheelview"), crystalview = document.getElementById("crystalview");
+const wheelview = document.getElementById("wheelview"), wheelcard = wheelview.querySelector(".wheelcard"), crystalview = document.getElementById("crystalview");
 const OPENS_WITH = "caritas"; /* what the dossier shows until the reader picks a virtue */
 function setTab(to){
   if(to===view) return;
@@ -216,7 +216,7 @@ function setTab(to){
   crystalview.hidden = to!=="crystal";
   indexview.classList.toggle("on",to==="index");
   xt.hidden = to==="index";
-  if(to==="wheel") wheelview.scrollLeft = (wheelview.scrollWidth-wheelview.clientWidth)/2;
+  if(to==="wheel") wheelcard.scrollLeft = (wheelcard.scrollWidth-wheelcard.clientWidth)/2;
   if(to==="crystal"){
     crystal ??= Crystal.create(document.getElementById("crystal"),NODES,XPAIRS,{onPick:crystalPicked});
     crystal.showContested(showX);

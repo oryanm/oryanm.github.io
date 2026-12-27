@@ -80,6 +80,19 @@ test.describe('in a 1440 px window', () => {
     }
   });
 
+  test('the wheel and the crystal each explain the dashed line and the diamond, and the index shows neither key', async ({ page }) => {
+    await visit(page);
+    const explained = page.getByRole('listitem').filter({ hasText: /^(A dashed line|A diamond)/, visible: true });
+    const place = page.getByText('In each quarter');
+    await expect(explained).toHaveCount(2);
+    await expect(place).toBeVisible();
+    await tab(page, 'Crystal').click();
+    await expect(explained).toHaveCount(2);
+    await expect(place).toBeHidden();
+    await tab(page, 'Index').click();
+    await expect(explained).toHaveCount(0);
+  });
+
   test('"Show contested placements" draws every contested link, and hides them again', async ({ page }) => {
     await visit(page);
     const contested = page.getByRole('button', { name: 'Show contested placements' });
@@ -285,6 +298,13 @@ test.describe('on a phone', () => {
       const { content, window } = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, window: document.documentElement.clientWidth }));
       expect(content, `with the ${name} tab open the page is as wide as the window (${window}px)`).toBeLessThanOrEqual(window);
     }
+  });
+
+  test('the wheel opens with love in the middle of its box', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Wheel').click();
+    const [box, love] = [await wheel(page).locator('.wheelcard').boundingBox(), await wheel(page).getByRole('button', { name: /^Love —/ }).boundingBox()];
+    expect(Math.abs(love!.x + love!.width / 2 - (box!.x + box!.width / 2)), 'px from the middle').toBeLessThan(5);
   });
 
   test('a virtue opened from the index moves focus to its dossier, which comes into view', async ({ page }) => {

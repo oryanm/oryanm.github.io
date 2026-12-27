@@ -72,6 +72,10 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 @media (min-width:1366px){.wheelwrap{grid-template-columns:minmax(0,1fr) clamp(300px,23vw,330px);margin-inline:-1.9rem}}
 .wheelcard{background:var(--surface);border:1px solid var(--line);border-radius:6px;box-shadow:var(--shadow);padding:.8rem;overflow-x:auto}
 .wheelcard svg{--drawing:1180px;--label:18.7;--smallest-label:11.1;display:block;width:100%;min-width:calc(var(--drawing)*var(--smallest-label)/var(--label));height:auto}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:.6rem 1.6rem;margin:1rem 0 0;padding:0;list-style:none;font:14.5px/1.4 var(--ui);color:var(--ink-soft)}
+.key li{display:grid;grid-template-columns:34px 1fr;gap:.7rem;align-items:center}.key b{color:var(--ink);font-weight:600}
+.key svg{overflow:visible;fill:none;stroke:var(--line-strong);stroke-width:1.3}.key .on{fill:var(--q-lov);stroke:none}
+.key .contested{stroke:var(--gold);stroke-dasharray:4 3}.key .instrument{stroke:var(--ink-soft)}
 .wheeltools{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.2rem 0 .8rem}
 .tabs{display:flex;gap:.5rem}
 .wheeltools input[type=search]{font-family:var(--ui);font-size:.85rem;color:var(--ink);background:var(--surface);border:1px solid var(--line-strong);border-radius:4px;padding:.42rem .7rem;flex:0 1 17rem;min-width:0}
