@@ -262,11 +262,11 @@ describe('session commands', () => {
     session.send({ type: 'preview', at: { u: 9, v: 2 } });
     expect(whereIs(scene, session.read(), 'about')).toEqual({ u: 9, v: 2 });
     expect(layout().about).toEqual(home('about'));
-    session.send({ type: 'finish', at: insideOf('hammock'), env: day });
-    expect(layout().about).toEqual({ kind: 'docked', feature: 'hammock' });
-    expect(whereIs(scene, session.read(), 'about')).toEqual(scene.features.hammock.dock);
-    expect(JSON.parse(hub.data.get('garden:v2:about')!)).toEqual({ kind: 'docked', feature: 'hammock' });
-    expect(changes.at(-1)!.outcome).toMatchObject({ object: 'about', clip: 'nap' });
+    session.send({ type: 'finish', at: insideOf('tent'), env: day });
+    expect(layout().about).toEqual({ kind: 'docked', feature: 'tent' });
+    expect(whereIs(scene, session.read(), 'about')).toEqual(scene.features.tent.dock);
+    expect(JSON.parse(hub.data.get('garden:v2:about')!)).toEqual({ kind: 'docked', feature: 'tent' });
+    expect(changes.at(-1)!.outcome).toMatchObject({ object: 'about', clip: 'sleep' });
   });
 
   it('cancel leaves the layout and storage untouched', () => {
@@ -334,10 +334,10 @@ describe('decoding stored placements', () => {
   it('restores valid ground and docked placements', () => {
     const layout = read({
       'garden:v2:hermes': JSON.stringify({ kind: 'ground', at: { u: 6, v: 3 } }),
-      'garden:v2:about': JSON.stringify({ kind: 'docked', feature: 'hammock' }),
+      'garden:v2:about': JSON.stringify({ kind: 'docked', feature: 'tent' }),
     });
     expect(layout.hermes).toEqual({ kind: 'ground', at: { u: 6, v: 3 } });
-    expect(layout.about).toEqual({ kind: 'docked', feature: 'hammock' });
+    expect(layout.about).toEqual({ kind: 'docked', feature: 'tent' });
   });
 
   // The book read in the hammock until it lost that rule; a returning visitor may still have it stored there.
@@ -401,7 +401,7 @@ describe('decoding stored placements', () => {
   it('a session reopened on the same storage sees the same layout', () => {
     const hub = storageHub();
     const first = open(hub.tab());
-    first.session.send({ type: 'arrange', object: 'about', to: 'hammock', env: day });
+    first.session.send({ type: 'arrange', object: 'about', to: 'tent', env: day });
     first.session.send({ type: 'arrange', object: 'hermes', to: { u: 6, v: 3 }, env: day });
     expect(open(hub.tab()).layout()).toEqual(first.layout());
   });
@@ -412,8 +412,8 @@ describe('two tabs', () => {
     const hub = storageHub();
     const a = open(hub.tab());
     const b = open(hub.tab());
-    a.session.send({ type: 'arrange', object: 'about', to: 'hammock', env: day });
-    expect(b.layout().about).toEqual({ kind: 'docked', feature: 'hammock' });
+    a.session.send({ type: 'arrange', object: 'about', to: 'tent', env: day });
+    expect(b.layout().about).toEqual({ kind: 'docked', feature: 'tent' });
     expect(b.changes.at(-1)!.outcome).toBeUndefined();
   });
 
@@ -421,10 +421,10 @@ describe('two tabs', () => {
     const hub = storageHub();
     const a = open(hub.tab());
     const b = open(hub.tab());
-    a.session.send({ type: 'arrange', object: 'about', to: 'hammock', env: day });
+    a.session.send({ type: 'arrange', object: 'about', to: 'tent', env: day });
     b.session.send({ type: 'arrange', object: 'hermes', to: { u: 6, v: 3 }, env: day });
     for (const t of [a, b, open(hub.tab())]) {
-      expect(t.layout().about).toEqual({ kind: 'docked', feature: 'hammock' });
+      expect(t.layout().about).toEqual({ kind: 'docked', feature: 'tent' });
       expect(t.layout().hermes).toEqual({ kind: 'ground', at: { u: 6, v: 3 } });
     }
   });
@@ -456,7 +456,7 @@ describe('two tabs', () => {
     const hub = storageHub();
     const a = open(hub.tab());
     const b = open(hub.tab());
-    a.session.send({ type: 'arrange', object: 'about', to: 'hammock', env: day });
+    a.session.send({ type: 'arrange', object: 'about', to: 'tent', env: day });
     a.session.send({ type: 'reset' });
     expect(b.layout().about).toEqual(home('about'));
   });
@@ -466,7 +466,7 @@ describe('two tabs', () => {
     const a = open(hub.tab());
     const b = open(hub.tab());
     b.session.dispose();
-    a.session.send({ type: 'arrange', object: 'about', to: 'hammock', env: day });
+    a.session.send({ type: 'arrange', object: 'about', to: 'tent', env: day });
     expect(b.layout().about).toEqual(home('about'));
   });
 });

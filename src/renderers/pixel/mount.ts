@@ -17,7 +17,7 @@ import {
 } from '../../garden';
 import { dissolve } from './dissolve';
 import { keepMiddle } from './pan';
-import { art, clipStyle, keyStops, poseIn, shine, sortAhead } from './markup';
+import { art, clipStyle, hullOf, keyStops, offsetOf, poseIn, shine, sortAhead } from './markup';
 import { startParticles } from './particles';
 import { startWildlife } from './wildlife';
 
@@ -76,6 +76,11 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     timers.add(t);
   };
 
+  const shift = (el: HTMLElement, { x, y }: { x: number; y: number }) => {
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+  };
+
   // Swap a piece's strip to `picture`, the clip as it is dressed, and set how brightly its lamps shine in that clip;
   // `iter` limits a one-shot clip to that many plays.
   function play(el: HTMLElement, sprite: keyof typeof art, clip: string, iter: number | undefined, lit: readonly HTMLElement[], picture = clip) {
@@ -85,39 +90,12 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     void spr.offsetWidth;
     spr.style.animation = '';
     const hit = el.querySelector<HTMLElement>('.hit');
-    if (hit) hit.style.clipPath = art[sprite].clips[picture]?.hull ?? art[sprite].hull;
+    if (hit) hit.style.clipPath = hullOf(sprite, picture);
     el.style.setProperty('--sort', String(sortAhead(sprite, clip)));
-    // Move the entire radio (including its hit area) behind the fire, clear of
-    // Hermes on the left. Its tune frames already shift the set by (-34, -10).
-    const tuning = sprite === 'radio' && clip === 'tune';
-    if (sprite === 'radio') {
-      el.style.left = tuning ? '34px' : '';
-      el.style.top = tuning ? '-41px' : '';
-    }
-    // Hermes, hit area included, warms to the fire's left and a little in front of it. Its lamp moves to the
-    // helmet, 3px left of and 2px above where it sits standing.
-    const warming = sprite === 'automaton' && clip === 'warm';
-    if (sprite === 'automaton') {
-      el.style.left = warming ? '-55px' : '';
-      el.style.top = warming ? '17px' : '';
-    }
-    // The warm frames put his boots 31px right and 14px below the fire's centre.
-    // Move him and his hit area clear of the stones, opposite Hermes.
-    // The gaze frames put them in the same place. At the door he stands by its right jamb, clear of the view.
-    if (sprite === 'man') {
-      el.style.left = clip === 'warm' ? '24px' : clip === 'gaze' ? '-9px' : '';
-      el.style.top = clip === 'warm' || clip === 'gaze' ? '3px' : '';
-    }
+    shift(el, offsetOf(sprite, clip, 'piece'));
     for (const l of lit) {
       l.style.setProperty('--k', String(shine(sprite, clip)));
-      if (sprite === 'radio') {
-        l.style.left = '9px';
-        l.style.top = tuning ? '-51px' : '';
-      }
-      if (sprite === 'automaton') {
-        l.style.left = warming ? '-58px' : '';
-        l.style.top = warming ? '15px' : '';
-      }
+      shift(l, offsetOf(sprite, clip, 'lamp'));
     }
     shown.set(el, picture);
   }

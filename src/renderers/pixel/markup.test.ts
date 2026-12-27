@@ -12,19 +12,19 @@ const strip = (layout: Layout, id: ObjectId, weather = 'clear') => {
 };
 
 describe('the picture the man shows', () => {
-  const poses: [string, Placement | null, string, string][] = [
+  const poses: [string, Placement, string, string][] = [
     ['standing', { kind: 'ground', at: { u: 13, v: 21 } }, 'idle', 'idleSweater'],
     ['on the left bench', { kind: 'docked', feature: 'benchLeft' }, 'sit', 'sitSweater'],
     ['on the right bench', { kind: 'docked', feature: 'benchRight' }, 'sit', 'sitSweater'],
     ['in the hammock', { kind: 'docked', feature: 'hammock' }, 'nap', 'napSweater'],
     ['at the fire', { kind: 'docked', feature: 'bonfire' }, 'warm', 'warmSweater'],
     ['at the door', { kind: 'with', object: 'links' }, 'gaze', 'gazeSweater'],
-    ['in the tent', null, 'sleep', 'sleep'],
+    ['in the tent', { kind: 'docked', feature: 'tent' }, 'sleep', 'sleep'],
   ];
   for (const [where, placement, clear, rain] of poses) {
     for (const [weather, want] of [['clear', clear], ['rain', rain]]) {
       it(`${where} in ${weather} weather shows man-${want}`, () => {
-        const layout = { ...homes, about: placement ?? homes.about };
+        const layout = { ...homes, about: placement };
         expect(strip(layout, 'about', weather)).toContain(`/man-${want}.`);
       });
     }

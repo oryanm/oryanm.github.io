@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { site } from '../src/site.config.ts';
 import { answerEntries, CORS, type Entry } from './book.ts';
-import { above, drag, NAVIGATION_GRACE_MS, objectAt, spots } from './garden.ts';
-import { gardenUrl, open, stopClock } from './page.ts';
+import { above, drag, ground, NAVIGATION_GRACE_MS, objectAt, spots } from './garden.ts';
+import { gardenUrl, open, seed, stopClock } from './page.ts';
 
 const DAY = { time: 'day', weather: 'clear' };
 const home = () => gardenUrl(DAY);
@@ -107,8 +107,8 @@ for (const [how, shut] of [
 }
 
 for (const [where, to] of [
-  ['at its home, under the book', null],
-  ['in the meadow, beside the book', spots.meadow],
+  ['at its home, beside the book', null],
+  ['in the open, under the book', spots.open],
 ] as const) {
   test(`a double click on the mailbox ${where} opens the book once, and one Back shuts it`, async ({ page }) => {
     await answerEntries(page, [ada]);
@@ -120,7 +120,7 @@ for (const [where, to] of [
     await expect(dialog(page)).toBeVisible();
     const box = (await dialog(page).locator('.book').boundingBox())!;
     const under = p.x >= box.x && p.x <= box.x + box.width && p.y >= box.y && p.y <= box.y + box.height;
-    expect(under, `the mailbox is ${where}`).toBe(!to);
+    expect(under, `the mailbox is ${where}`).toBe(!!to);
     await page.goBack();
     await expect(dialog(page)).toBeHidden();
     await expect(page).toHaveURL(home());
@@ -134,8 +134,7 @@ test.describe('in a window the garden scrolls in', () => {
     await page.goto(book());
     const box = (await closeMark(page).boundingBox())!;
     const mark = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    await open(page, DAY);
-    await drag(page, 'guestbook', spots.byBackWall);
+    await seed(page, DAY, { guestbook: ground(spots.byBackWall) });
     const p = await above(page, 'guestbook', 30);
     await page.locator('.pan').evaluate((pan, by) => pan.scrollBy(by.x, by.y), { x: p.x - mark.x, y: p.y - mark.y });
     expect(await objectAt(page, mark), 'the mailbox is under where the close mark shows').toBe('guestbook');

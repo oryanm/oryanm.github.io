@@ -92,11 +92,12 @@ for (const js of [true, false]) {
 
 test('a finger that drags an object moves the object and not the scene, before and after a scroll', async ({ page }) => {
   await open(page, { time: 'day', weather: 'clear' });
+  const id = 'darcula-forest'; // its home is in the window from the start
   const drag = async (to: keyof typeof spots) => {
     const before = await sceneAt(page);
-    const [from, foot, target] = [await above(page, 'pihole', 4), await above(page, 'pihole', 0), await onPage(page, spots[to])];
+    const [from, foot, target] = [await above(page, id, 4), await above(page, id, 0), await onPage(page, spots[to])];
     await finger(page, from, { x: target.x + from.x - foot.x, y: target.y + from.y - foot.y });
-    const at = await footOf(page, 'pihole');
+    const at = await footOf(page, id);
     expect(near(at, spots[to], 0.1), `dragged to ${to}, the object stands at ${JSON.stringify(at)}`).toBe(true);
     expect(await sceneAt(page), 'the scene while the object is dragged').toEqual(before);
   };
@@ -164,9 +165,9 @@ async function arrow(page: Page, to: 'ArrowLeft' | 'ArrowRight') {
 test('the window follows an object that the keyboard moves, there and back, and the arrow keys still scroll', async ({ page }) => {
   await open(page, { time: 'day', weather: 'clear' });
   const man = await tabTo(page, 'about');
-  await page.keyboard.press(key('hammock'));
-  await expect(man, 'the man in the hammock').toBeInViewport({ ratio: 0.9 });
-  await arrow(page, 'ArrowRight');
+  await page.keyboard.press(key('tent'));
+  await expect(man, 'the man in the tent').toBeInViewport({ ratio: 0.9 });
+  await arrow(page, 'ArrowLeft'); // he is at the window's right edge, so this way he leaves it soonest
   await expect(man, 'the man once the arrow keys scroll away').not.toBeInViewport();
 
   // The pond sends the mechanism back to where it stood, more than a phone's width away.

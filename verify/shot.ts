@@ -45,7 +45,7 @@ Builds the site and screenshots one page of it in a state you name.
   --at <seconds>                          how far into its visit to shoot, default the middle of its rest
   --mark                                  draw the dashed box that &mark draws round the animal
 
-Example: pnpm shot --time night --weather snow --size 390x844 --place about=hammock --place stalker=4,21`;
+Example: pnpm shot --time night --weather snow --size 390x844 --place about=tent --place stalker=4,21`;
 
 function fail(message: string): never {
   console.error(`${message}\n\n${USAGE}`);

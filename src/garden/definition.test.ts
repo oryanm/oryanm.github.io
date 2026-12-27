@@ -78,7 +78,12 @@ describe('compileScene', () => {
 
   it('rejects overlapping homes', () => {
     const first = standsAt(scene, homeOf(base[0]!));
-    expect(() => compileScene(with_(1, { home: { u: first.u + 0.5, v: first.v } }))).toThrow(/homes overlap/);
+    expect(() => compileScene(with_(1, { home: { u: first.u + 0.5, v: first.v } }))).toThrow(/blogs and links: homes overlap/);
+  });
+
+  it('accepts homes that share a dock', () => {
+    const atTheFire = base.map((o) => (o.id === 'about' || o.id === 'hermes' ? { ...o, home: 'bonfire' as const } : o));
+    expect(() => compileScene(atTheFire)).not.toThrow();
   });
 
   it('lists every problem at once', () => {
