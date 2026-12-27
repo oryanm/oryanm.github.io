@@ -1,4 +1,4 @@
-/* The Atlas's wheel, index, search and dossier. The page inlines this file as a classic script, after FAM, NODES and XPAIRS. */
+/* The Atlas's wheel, index, search and dossier. The page inlines this file as a classic script, after the text it draws: FAMILIES, NODES, XPAIRS and INSTRUMENT_NOTE. */
 const SVG_NS = "http://www.w3.org/2000/svg";
 const rota = document.getElementById("rota");
 const C = 590, R_CORE = 92, R_RING = 132, R_HUB = 207, R_A1 = 302, R_A2 = 362, R_SEC_IN = 160, R_SEC_OUT = 558, R_HALO = 570;
@@ -6,12 +6,12 @@ const QUAD = { wis:{s:-88,e:-2,c:-45,label:"WISDOM"}, jus:{s:2,e:88,c:45,label:"
 const rad = d => d*Math.PI/180;
 const pt = (a,r) => [C + r*Math.cos(rad(a)), C + r*Math.sin(rad(a))];
 const el = (name, attrs, parent) => { const e = document.createElementNS(SVG_NS,name); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; };
-const famC = f => `var(${FAM[f].css})`, famS = f => `var(${FAM[f].soft})`;
+const famC = f => `var(--q-${f})`, famS = f => `var(--q-${f}-soft)`;
 const byId = {}; NODES.forEach(n=>byId[n.id]=n);
 const pos = {};
 
 function innerBetweenOuter(q){
-  const along = arc => NODES.filter(n=>n.f===q && n.arc===arc).map((n,i,arr)=>({n, at:(i+0.5)/arr.length}));
+  const along = arc => NODES.filter(n=>n.family===q && n.arc===arc).map((n,i,arr)=>({n, at:(i+0.5)/arr.length}));
   return [...along(1), ...along(2)].sort((a,b)=>a.at-b.at).map(o=>o.n);
 }
 for(const q in QUAD){
@@ -23,7 +23,7 @@ for(const q in QUAD){
   });
   pos["hub-"+q] = pt(Q.c, R_HUB);
 }
-NODES.filter(n=>n.ring).forEach(n=>{ n._a = n.ang; pos[n.id] = pt(n.ang, R_RING); });
+NODES.filter(n=>n.ring).forEach(n=>{ n._a = n.angle; pos[n.id] = pt(n.angle, R_RING); });
 pos["caritas"] = [C,C];
 
 const gSec = el("g",{},rota), gSpk = el("g",{},rota), gX = el("g",{},rota), gN = el("g",{},rota);
@@ -45,14 +45,14 @@ for(const q in QUAD){
   const [hx,hy] = pos["hub-"+q];
   const [cx0,cy0] = pt(QUAD[q].c, R_CORE);
   el("line",{x1:cx0,y1:cy0,x2:hx,y2:hy,stroke:famC(q),"class":"spoke major"},gSpk);
-  NODES.filter(n=>n.f===q && n.arc).forEach(n=>{
+  NODES.filter(n=>n.family===q && n.arc).forEach(n=>{
     const [sx,sy] = pos[n.id];
     el("line",{x1:hx,y1:hy,x2:sx,y2:sy,stroke:famC(q),"class":"spoke"},gSpk);
   });
 }
 NODES.filter(n=>n.ring).forEach(n=>{
   const [x1,y1] = pt(n._a,R_CORE), [x2,y2] = pt(n._a,R_RING-9);
-  el("line",{x1,y1,x2,y2,stroke:famC(n.f),"class":"spoke"},gSpk);
+  el("line",{x1,y1,x2,y2,stroke:famC(n.family),"class":"spoke"},gSpk);
 });
 
 const xEls = [];
@@ -66,7 +66,7 @@ XPAIRS.forEach(([a,b])=>{
 
 const nodeEls = {};
 function nodeGroup(n){
-  const g = el("g",{"class":"vnode","tabindex":"0",role:"button","aria-label":`${n.n} — ${FAM[n.f].label}`},gN);
+  const g = el("g",{"class":"vnode","tabindex":"0",role:"button","aria-label":`${n.name} — ${FAMILIES[n.family]}`},gN);
   g.dataset.id = n.id;
   g.addEventListener("click",()=>openDossier(n.id));
   g.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openDossier(n.id);} });
@@ -76,21 +76,21 @@ function nodeGroup(n){
 NODES.filter(n=>n.arc).forEach(n=>{
   const g = nodeGroup(n);
   const [x,y] = pos[n.id];
-  el("circle",{cx:x,cy:y,r:5,fill:famC(n.f),"class":"core"},g);
+  el("circle",{cx:x,cy:y,r:5,fill:famC(n.family),"class":"core"},g);
   const flip = n._a>90 && n._a<270;
   const t = el("text",{x,y,transform:`rotate(${flip?n._a-180:n._a} ${x} ${y})`, "text-anchor":flip?"end":"start", dx:flip?-14:14, dy:6.5},g);
-  t.textContent = n.n;
-  if(n.inst){ el("rect",{x:x-8.5,y:y-8.5,width:17,height:17,fill:"none",stroke:"var(--ink-soft)","stroke-width":1,opacity:.85,transform:`rotate(45 ${x} ${y})`},g); }
+  t.textContent = n.name;
+  if(n.instrument){ el("rect",{x:x-8.5,y:y-8.5,width:17,height:17,fill:"none",stroke:"var(--ink-soft)","stroke-width":1,opacity:.85,transform:`rotate(45 ${x} ${y})`},g); }
 });
 NODES.filter(n=>n.ring).forEach(n=>{
   const g = nodeGroup(n);
   const [x,y] = pos[n.id];
-  el("circle",{cx:x,cy:y,r:6,fill:famC(n.f),"class":"core"},g);
+  el("circle",{cx:x,cy:y,r:6,fill:famC(n.family),"class":"core"},g);
   const c = Math.cos(rad(n._a)), s = Math.sin(rad(n._a));
   const t = el("text",{x,y},g);
   if(Math.abs(c)<0.3){ t.setAttribute("text-anchor","middle"); t.setAttribute("dy", s>0? 28 : -15); }
   else { t.setAttribute("text-anchor", c>0?"start":"end"); t.setAttribute("dx", c>0?14:-14); t.setAttribute("dy",6.5); }
-  const [first, ...rest] = n.n.split(" ");
+  const [first, ...rest] = n.name.split(" ");
   t.textContent = rest.length ? first+" " : first;
   if(rest.length) el("tspan",{x, dx:c>0?14:-14, dy:20},t).textContent = rest.join(" ");
 });
@@ -116,18 +116,18 @@ const dossier = document.getElementById("dossier");
 let selected = null, picked = null, pickedFor = "", showX = false, view = null, crystal = null;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 /* A link counts for both virtues, whichever of the two names it. */
-const seeAlso = n => [...new Set([...(n.x||[]), ...NODES.filter(m=>(m.x||[]).includes(n.id)).map(m=>m.id)])];
+const seeAlso = n => [...new Set([...(n.seeAlso||[]), ...NODES.filter(m=>(m.seeAlso||[]).includes(n.id)).map(m=>m.id)])];
 function virtuePanel(n){
-  let h = `<div class="fam"><span class="dot" style="background:${famC(n.f)}"></span>${FAM[n.f].label}${n.hub?" · principal virtue":""}</div>`;
-  h += `<h3 tabindex="-1">${esc(n.n)}</h3>`;
-  h += `<div class="names">${esc(n.g||"")}${n.g&&n.l?" — ":""}${esc(n.l||"")}</div>`;
-  if(n.inst) h += `<div class="instnote">◇ Bodily instrument — John of Damascus ranks this among the “virtues of the body”: a tool of the soul’s virtue, not yet the virtue. Used with humility it sanctifies; performed for display it becomes a passion (On the Virtues and the Vices; cf. Colossians 2:20–23).</div>`;
-  h += `<p class="brief">${n.b}</p>`;
-  if(n.pl){ h += `<div class="blk"><div class="lbl">Where the tradition files it</div><ul>` + n.pl.map(p=>`<li><b>${esc(p[0])}:</b> ${p[1]}</li>`).join("") + `</ul></div>`; }
-  if(n.q){ h += `<div class="blk"><div class="lbl">Anchor text</div>` + n.q.map(q=>`<div class="q">“${q[0]}”<span class="s">${esc(q[1])}</span></div>`).join("") + `</div>`; }
-  if(n.v){ h += `<div class="blk"><div class="lbl">Opposed vices</div><p class="brief">${n.v}</p></div>`; }
+  let h = `<div class="fam"><span class="dot" style="background:${famC(n.family)}"></span>${FAMILIES[n.family]}${n.hub?" · principal virtue":""}</div>`;
+  h += `<h3 tabindex="-1">${esc(n.name)}</h3>`;
+  h += `<div class="names">${esc(n.greek||"")}${n.greek&&n.latin?" — ":""}${esc(n.latin||"")}</div>`;
+  if(n.instrument) h += `<div class="instnote">${INSTRUMENT_NOTE}</div>`;
+  h += `<p class="brief">${n.about}</p>`;
+  if(n.tradition){ h += `<div class="blk"><div class="lbl">Where the tradition files it</div><ul>` + n.tradition.map(p=>`<li><b>${esc(p[0])}:</b> ${p[1]}</li>`).join("") + `</ul></div>`; }
+  if(n.anchors){ h += `<div class="blk"><div class="lbl">Anchor text</div>` + n.anchors.map(q=>`<div class="q">“${q[0]}”<span class="s">${esc(q[1])}</span></div>`).join("") + `</div>`; }
+  if(n.opposed){ h += `<div class="blk"><div class="lbl">Opposed vices</div><p class="brief">${n.opposed}</p></div>`; }
   const also = seeAlso(n);
-  if(also.length){ h += `<div class="blk"><div class="lbl">See also</div>` + also.map(x=>`<button class="xref" data-go="${x}">${esc(byId[x].n)}</button>`).join("") + `</div>`; }
+  if(also.length){ h += `<div class="blk"><div class="lbl">See also</div>` + also.map(x=>`<button class="xref" data-go="${x}">${esc(byId[x].name)}</button>`).join("") + `</div>`; }
   return h;
 }
 const CARDINAL = {wis:"Wisdom",jus:"Justice",cou:"Courage",tem:"Temperance"};
@@ -136,8 +136,8 @@ function pairsPanel(){
   return pairs.map(({f,g,links})=>`<button class="crosspair" data-pair="${f},${g}"><span>${CARDINAL[f]} and ${CARDINAL[g]}</span><b>${links} links</b><u style="width:${links/pairs[0].links*100}%;background:linear-gradient(90deg,${famC(f)},${famC(g)})"></u></button>`).join("");
 }
 function pairPanel([f,g]){
-  const name = n => `<button data-go="${n.id}" style="color:${famC(n.f)}">${esc(n.n)}</button>`;
-  const rows = crystal.crossing(f,g).map(e=>[byId[e.a],byId[e.b]]).map(([a,b])=>a.f===f?[a,b]:[b,a]).sort(([a],[b])=>a.n.localeCompare(b.n));
+  const name = n => `<button data-go="${n.id}" style="color:${famC(n.family)}">${esc(n.name)}</button>`;
+  const rows = crystal.crossing(f,g).map(e=>[byId[e.a],byId[e.b]]).map(([a,b])=>a.family===f?[a,b]:[b,a]).sort(([a],[b])=>a.name.localeCompare(b.name));
   return `<h3 tabindex="-1">${CARDINAL[f]} and ${CARDINAL[g]}</h3><p class="brief">${rows.length} links</p>` + rows.map(([a,b])=>`<div class="crosslink">${name(a)}${name(b)}</div>`).join("") + `<div class="blk"><button class="xref" data-pairs>All pairs</button></div>`;
 }
 function show(html){ dossier.innerHTML = html; dossier.scrollTop = 0; }
@@ -181,9 +181,9 @@ const NAME_START = 0, ANY_NAME = 1, ALSO_KNOWN_AS = 2, NO_MATCH = -1;
 function find(q){
   if(!q) return NODES;
   const rank = n => {
-    if(n.n.toLowerCase().startsWith(q)) return NAME_START;
-    if((n.n+" "+(n.g||"")+" "+(n.l||"")).toLowerCase().includes(q)) return ANY_NAME;
-    return (n.aka||"").includes(q) ? ALSO_KNOWN_AS : NO_MATCH;
+    if(n.name.toLowerCase().startsWith(q)) return NAME_START;
+    if((n.name+" "+(n.greek||"")+" "+(n.latin||"")).toLowerCase().includes(q)) return ANY_NAME;
+    return (n.alsoKnownAs||"").includes(q) ? ALSO_KNOWN_AS : NO_MATCH;
   };
   return NODES.map(n=>({n, r:rank(n)})).filter(o=>o.r!==NO_MATCH).sort((a,b)=>a.r-b.r).map(o=>o.n);
 }
@@ -191,12 +191,12 @@ function find(q){
 const indexview = document.getElementById("indexview");
 function buildIndex(hits){
   let h = "";
-  const fams = hits===NODES ? Object.keys(FAM) : new Set(hits.map(n=>n.f));
+  const fams = hits===NODES ? Object.keys(FAMILIES) : new Set(hits.map(n=>n.family));
   for(const f of fams){
-    const members = hits.filter(n=>n.f===f);
+    const members = hits.filter(n=>n.family===f);
     if(!members.length) continue;
-    h += `<div class="famgroup"><div class="ghead" style="color:${famC(f)}"><span class="dot" style="background:${famC(f)}"></span>${FAM[f].label}</div><div class="chips">`;
-    h += members.map(n=>`<button data-go="${n.id}" style="${n.hub?`border-color:${famC(f)};font-weight:600`:""}">${esc(n.n)}${n.inst?" ◇":""}</button>`).join("");
+    h += `<div class="famgroup"><div class="ghead" style="color:${famC(f)}"><span class="dot" style="background:${famC(f)}"></span>${FAMILIES[f]}</div><div class="chips">`;
+    h += members.map(n=>`<button data-go="${n.id}" style="${n.hub?`border-color:${famC(f)};font-weight:600`:""}">${esc(n.name)}${n.instrument?" ◇":""}</button>`).join("");
     h += `</div></div>`;
   }
   h += `<p style="font-family:var(--ui);font-size:.76rem;color:var(--ink-soft)">◇ = bodily instrument, not a habit (John of Damascus) · select any virtue to open its dossier</p>`;

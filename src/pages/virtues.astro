@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { FAM, NODES, XPAIRS } from '../content/virtues/dossiers';
+import { contested, dossiers, families, instrumentNote } from '../content/virtues/dossiers';
 import Armature from '../virtues/Armature.astro';
 import '../virtues/atlas.css';
 import atlas from '../virtues/atlas.js?raw';
@@ -11,7 +11,7 @@ import ThreeLadders from '../virtues/ThreeLadders.astro';
 import Timeline from '../virtues/Timeline.astro';
 
 // Inline, so the wheel is drawn before the first paint. The escape keeps a `<` in the text from closing the script.
-const data = Object.entries({ FAM, NODES, XPAIRS }).map(([name, value]) => `const ${name} = ${JSON.stringify(value).replaceAll('<', '\\u003c')};`);
+const data = Object.entries({ FAMILIES: families, NODES: dossiers, XPAIRS: contested, INSTRUMENT_NOTE: instrumentNote }).map(([name, value]) => `const ${name} = ${JSON.stringify(value).replaceAll('<', '\\u003c')};`);
 const code = ['"use strict";', ...data, atlas].join('\n');
 ---
 <Base title="Atlas of the Virtues">
