@@ -188,9 +188,17 @@ function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, c
   return canvas;
 }
 
+// Chrome calls no WebGL slow when it draws everything in software, so go by the renderer's name too.
+const SOFTWARE = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+function rendererOf(gl: WebGL2RenderingContext): string {
+  const names = gl.getExtension('WEBGL_debug_renderer_info');
+  return gl.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+}
+
 function openTube(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
-  if (!gl) return;
+  if (!gl || SOFTWARE.test(rendererOf(gl))) return;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
     const shader = gl.createShader(type)!;

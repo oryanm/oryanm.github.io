@@ -3,21 +3,20 @@ import { browser } from '../playwright.config.ts';
 import { decodePNG } from '../scripts/pixel/lib.mjs';
 import { gardenUrl, stopClock } from './page.ts';
 
-// CI has no graphics card. There Chrome draws WebGL in software, only when told to, and the page turns that down.
-test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ...browser, args: ['--enable-unsafe-swiftshader'] } });
+// CI has no graphics card, so draw in software everywhere. The page turns that down, so most checks hide it from the page.
+test.use({ viewport: { width: 1280, height: 720 }, launchOptions: { ...browser, args: ['--use-angle=swiftshader'] } });
 
 const FLAT_BACKGROUND_GREEN = 0x0f;
 
 const PAST_THE_STATIC_MS = 1500;
 
-const withWebGL = (page: Page, webgl: 'any' | 'none') =>
-  page.addInitScript((webgl) => {
-    const { getContext } = HTMLCanvasElement.prototype;
-    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
-      if (kind === 'webgl2' && webgl === 'none') return null;
-      return getContext.call(this, kind, { ...options, failIfMajorPerformanceCaveat: false });
-    } as typeof getContext;
-  }, webgl);
+const hideTheSoftware = (page: Page) =>
+  page.addInitScript(() => {
+    const getExtension: (name: string) => unknown = WebGL2RenderingContext.prototype.getExtension;
+    WebGL2RenderingContext.prototype.getExtension = function (this: WebGL2RenderingContext, name: string) {
+      return name === 'WEBGL_debug_renderer_info' ? null : getExtension.call(this, name);
+    } as WebGL2RenderingContext['getExtension'];
+  });
 
 async function openAtTheSecondLine(page: Page) {
   await stopClock(page);
@@ -62,7 +61,7 @@ async function riseOfTheFirstLine(page: Page) {
 }
 
 test('the tube bows the lines, and is lit from bright to dark but no brighter than the flat page on average', async ({ page }) => {
-  await withWebGL(page, 'any');
+  await hideTheSoftware(page);
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   const { average } = await picture(page);
@@ -79,14 +78,24 @@ test('the tube bows the lines, and is lit from bright to dark but no brighter th
   expect(Math.abs(light / area - FLAT_BACKGROUND_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
 });
 
+test('where WebGL is drawn in software, the page is flat', async ({ page }) => {
+  await openAtTheSecondLine(page);
+  expect(await riseOfTheFirstLine(page)).toBe(0);
+});
+
 test('without WebGL the page is flat', async ({ page }) => {
-  await withWebGL(page, 'none');
+  await page.addInitScript(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, options?: object) {
+      return kind === 'webgl2' ? null : getContext.call(this, kind, options);
+    } as typeof getContext;
+  });
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBe(0);
 });
 
 test('where the browser cannot tell a font\'s baseline, as in Firefox before 116, the page is flat', async ({ page }) => {
-  await withWebGL(page, 'any');
+  await hideTheSoftware(page);
   await page.addInitScript(() => Reflect.deleteProperty(TextMetrics.prototype, 'fontBoundingBoxAscent'));
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBe(0);
@@ -94,14 +103,14 @@ test('where the browser cannot tell a font\'s baseline, as in Firefox before 116
 
 test('in a window too wide for the graphics card to take at twice its size, the tube still shows the words', async ({ page }) => {
   await page.setViewportSize({ width: 8400, height: 300 });
-  await withWebGL(page, 'any');
+  await hideTheSoftware(page);
   await openAtTheSecondLine(page);
   await expect(page.locator('canvas')).toBeVisible();
   (await picture(page, { x: 0, y: 0, width: 600, height: 200 })).lit(0, 0, 600, 200);
 });
 
 test('when the browser takes the WebGL away, the flat page takes over', async ({ page }) => {
-  await withWebGL(page, 'any');
+  await hideTheSoftware(page);
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   await page.locator('canvas').evaluate((tube: HTMLCanvasElement) => tube.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
@@ -109,7 +118,7 @@ test('when the browser takes the WebGL away, the flat page takes over', async ({
 });
 
 test('when drawing the tube fails, as it could in an old browser, the flat page takes over', async ({ page }) => {
-  await withWebGL(page, 'any');
+  await hideTheSoftware(page);
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
   await page.evaluate(() => {
