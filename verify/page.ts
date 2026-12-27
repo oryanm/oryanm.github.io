@@ -31,6 +31,8 @@ export async function visitorArrives(page: Page, withinMs = VISITOR_WITHIN_MS) {
   }
 }
 
+export const withoutPageTransitions = (page: Page) => page.addInitScript(() => Reflect.deleteProperty(window, 'CSSViewTransitionRule'));
+
 export async function open(page: Page, query: Query) {
   await page.goto(gardenUrl(query));
   await uncovered(page);

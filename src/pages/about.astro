@@ -1,7 +1,6 @@
 ---
 import '../forest/forest.css';
 import { withoutMarks, script } from '../about/script';
-import { transitionName } from '../garden';
 import Base from '../layouts/Base.astro';
 ---
 <Base title="About me">
@@ -19,7 +18,20 @@ import Base from '../layouts/Base.astro';
     </script>
   </Fragment>
   <main>
-    <div class="screen" aria-hidden="true" style={`--man:${transitionName('about')}`}></div>
+    <div class="screen" aria-hidden="true"></div>
+    <svg class="tears" aria-hidden="true">
+      {[4, 11].map((seed) => (
+        <filter id={`tear-${seed}`} x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0 0.014" numOctaves="2" seed={seed} />
+          <feComponentTransfer>
+            <feFuncR type="discrete" tableValues="0 .5 .5 .15 .5 .8 .5 .5 1" />
+            <feFuncG type="discrete" tableValues=".5" />
+            <feFuncA type="discrete" tableValues="1" />
+          </feComponentTransfer>
+          <feDisplacementMap in="SourceGraphic" scale="200" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      ))}
+    </svg>
     <div class="transcript">
       <h1>About me</h1>
       {script.map(({ lines }) => <p>{lines.map((line) => <span>{withoutMarks(line.text)}</span>)}</p>)}
@@ -38,6 +50,7 @@ import Base from '../layouts/Base.astro';
 </Base>
 
 <script>
+  import { curve } from '../about/crt';
   import { play } from '../about/player';
   import { script } from '../about/script';
   import { timeline } from '../about/timeline';
@@ -53,7 +66,9 @@ import Base from '../layouts/Base.astro';
   }
 
   if (html.classList.contains('typing')) {
-    const show = play(document.querySelector<HTMLElement>('.screen')!, timeline(script));
+    const screen = document.querySelector<HTMLElement>('.screen')!;
+    const show = play(screen, timeline(script));
+    curve(screen);
     void show.finished.then(leaveForGarden);
 
     const skip = (e: Event) => {
@@ -87,6 +102,43 @@ import Base from '../layouts/Base.astro';
   }
   html.leaving {
     background: var(--garden-bg);
+  }
+
+  .typing::view-transition {
+    animation: lose-signal 800ms steps(1);
+  }
+  .typing::view-transition-old(*),
+  .typing::view-transition-new(*) {
+    animation-duration: 800ms;
+    animation-timing-function: ease-in;
+  }
+  @keyframes lose-signal {
+    8% {
+      filter: url(#tear-4);
+    }
+    17% {
+      filter: none;
+    }
+    27% {
+      filter: url(#tear-11);
+    }
+    34% {
+      filter: url(#tear-4);
+    }
+    42% {
+      filter: none;
+    }
+    52% {
+      filter: url(#tear-11);
+    }
+    62% {
+      filter: none;
+    }
+  }
+  .tears {
+    position: absolute;
+    width: 0;
+    height: 0;
   }
 
   .typing body {
@@ -127,6 +179,24 @@ import Base from '../layouts/Base.astro';
     margin-bottom: 1.2em;
     opacity: 0.75;
   }
+  .tube {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    transition: opacity 900ms;
+  }
+  .curved .tube {
+    display: block;
+  }
+  .leaving .tube {
+    opacity: 0;
+  }
+  .curved .screen {
+    opacity: 0;
+  }
   .typing .transcript {
     position: absolute;
     width: 1px;
@@ -166,10 +236,13 @@ import Base from '../layouts/Base.astro';
     vertical-align: -0.15em;
     background: var(--bright);
     box-shadow: 0 0 0.6em #83af3e66;
-    view-transition-name: var(--man);
   }
   [data-waiting] .cursor {
     animation: blink 1s steps(1) 300ms infinite;
+  }
+  [data-beat='0'] .cursor {
+    --tube-finds-signal: 900ms;
+    animation-delay: var(--tube-finds-signal);
   }
   .system ~ .cursor,
   .leaving .cursor {
@@ -182,6 +255,9 @@ import Base from '../layouts/Base.astro';
   }
   .screen[data-noise] {
     animation: tear 140ms steps(1) infinite;
+  }
+  .curved .screen[data-noise] {
+    animation: none;
   }
   main {
     overflow: clip;

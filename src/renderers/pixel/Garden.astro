@@ -197,4 +197,32 @@ const holdScript = `(function(){var c=document.documentElement.classList,show=fu
       if (!e.persisted) dispose();
     });
   }
+
+  // A browser that can't animate from page to page, such as Firefox before 162, would cut to the dark about page. There
+  // the garden fades out before it goes.
+  if (!('CSSViewTransitionRule' in window)) {
+    let dark: HTMLElement | undefined;
+    let givingUp: number | undefined;
+    document.addEventListener('click', async (e) => {
+      const man = (e.target as Element).closest<HTMLAnchorElement>('a[data-object="about"]');
+      if (!man || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      e.preventDefault();
+      if (dark) return;
+      dark = document.createElement('div');
+      dark.className = 'fade-to-about';
+      document.body.append(dark);
+      await dark.animate({ opacity: [0, 1] }, { duration: 600, easing: 'ease-in', fill: 'forwards' }).finished;
+      location.assign(man.href);
+      // The visitor can stop the page from loading.
+      givingUp = window.setTimeout(lightUp, 5000);
+    });
+    const lightUp = () => {
+      clearTimeout(givingUp);
+      dark?.remove();
+      dark = undefined;
+    };
+    // Back can bring the garden back as it was left.
+    addEventListener('pageshow', lightUp);
+  }
 </script>

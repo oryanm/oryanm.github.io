@@ -55,9 +55,9 @@ The landing page is a small isometric scene: 11 draggable objects, 6 fixed featu
 
 ## Tradeoffs accepted
 
-- We accept having no shaders (normal-mapped light, water displacement, bloom) in exchange for zero engine JS, a garden that's clickable before JS runs, and native a11y.
+- We accept having no shaders in the garden (normal-mapped light, water displacement, bloom) in exchange for zero engine JS, a garden that's clickable before JS runs, and native a11y.
 - We accept that the garden restarts its animations on forward navigation in exchange for sub-pages with none of the garden's JS. bfcache usually covers Back.
-- We accept that a browser without speculation rules does not prerender and one without cross-document view transitions does not morph, in exchange for using only platform features. Each missing feature costs only its own effect.
+- We accept that a browser without speculation rules does not prerender and one without cross-document view transitions does not morph, in exchange for using only platform features. Each missing feature costs only its own effect. The way to the about page is the one exception. A cut to a dark page is too sudden, so there a script fades the garden to black.
 - We accept inlining a small pre-paint script, which isn't separately cacheable, in exchange for no layout flash.
 - We accept a short empty stage on load, about 30 ms on a repeat visit and as long as the images take on a first one, in exchange for no sprites popping in and no flash of the daytime scene at night.
 - We accept the projection existing three times (the core's CSS, the pixel renderer's rounded CSS, and TS) in exchange for no-JS rendering and whole-pixel sprites. A test pins the core's CSS to the TS. Nothing pins the renderer's copy.
