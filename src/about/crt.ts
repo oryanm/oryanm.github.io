@@ -158,10 +158,12 @@ function read(screen: HTMLElement, canvas: HTMLCanvasElement, advance: number): 
   };
 }
 
+export const pictureScale = (width: number, height: number, largest: number) => Math.min(SHARPEST, largest / Math.max(width, height));
+
 function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, cursor }: Picture, dotSize: number, fontFamily: string, largest: number) {
   const onScanLine = (y: number) => Math.round(y / dotSize) * dotSize;
   const { canvas } = paper;
-  const scale = Math.min(SHARPEST, largest / Math.max(width, height));
+  const scale = pictureScale(width, height, largest);
   canvas.width = width * scale;
   canvas.height = height * scale;
   paper.scale(scale, scale);
@@ -189,7 +191,7 @@ function paint(paper: CanvasRenderingContext2D, { width, height, bottom, runs, c
 }
 
 // Chrome calls no WebGL slow when it draws everything in software, so go by the renderer's name too.
-const SOFTWARE = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+export const drawnInSoftware = (renderer: string) => /swiftshader|llvmpipe|softpipe|basic render|software/i.test(renderer);
 
 function rendererOf(gl: WebGL2RenderingContext): string {
   const names = gl.getExtension('WEBGL_debug_renderer_info');
@@ -198,7 +200,7 @@ function rendererOf(gl: WebGL2RenderingContext): string {
 
 function openTube(canvas: HTMLCanvasElement) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true });
-  if (!gl || SOFTWARE.test(rendererOf(gl))) return;
+  if (!gl || drawnInSoftware(rendererOf(gl))) return;
   const program = gl.createProgram();
   for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
     const shader = gl.createShader(type)!;

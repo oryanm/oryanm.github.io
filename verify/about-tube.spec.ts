@@ -60,7 +60,18 @@ async function riseOfTheFirstLine(page: Page) {
   return foot(start, start + 8) - foot(end - 4, end);
 }
 
-test('the tube bows the lines, and is lit from bright to dark but no brighter than the flat page on average', async ({ page }) => {
+const isFlat = async (page: Page) => {
+  await expect(page.locator('.tube')).toBeHidden();
+  await expect(page.locator('.screen')).toHaveCSS('opacity', '1');
+};
+
+async function expectFlatFromTheStart(page: Page) {
+  await page.goto(gardenUrl({}, undefined, '/about/'));
+  await expect(page.locator('.screen')).toHaveAttribute('data-beat', '0');
+  await isFlat(page);
+}
+
+test('the tube bows the lines, is lit from bright to dark but no brighter than the flat page on average, and gives way to the flat page when the browser takes the WebGL away', async ({ page }) => {
   await hideTheSoftware(page);
   await openAtTheSecondLine(page);
   expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
@@ -76,11 +87,13 @@ test('the tube bows the lines, and is lit from bright to dark but no brighter th
     area += width * height;
   }
   expect(Math.abs(light / area - FLAT_BACKGROUND_GREEN), 'the empty glass against the flat page').toBeLessThan(2.5);
+
+  await page.locator('canvas').evaluate((tube: HTMLCanvasElement) => tube.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
+  await isFlat(page);
 });
 
 test('where WebGL is drawn in software, the page is flat', async ({ page }) => {
-  await openAtTheSecondLine(page);
-  expect(await riseOfTheFirstLine(page)).toBe(0);
+  await expectFlatFromTheStart(page);
 });
 
 test('without WebGL the page is flat', async ({ page }) => {
@@ -90,43 +103,25 @@ test('without WebGL the page is flat', async ({ page }) => {
       return kind === 'webgl2' ? null : getContext.call(this, kind, options);
     } as typeof getContext;
   });
-  await openAtTheSecondLine(page);
-  expect(await riseOfTheFirstLine(page)).toBe(0);
+  await expectFlatFromTheStart(page);
 });
 
-test('where the browser cannot tell a font\'s baseline, as in Firefox before 116, the page is flat', async ({ page }) => {
+test("where the browser cannot tell a font's baseline, as in Firefox before 116, the page is flat", async ({ page }) => {
   await hideTheSoftware(page);
   await page.addInitScript(() => Reflect.deleteProperty(TextMetrics.prototype, 'fontBoundingBoxAscent'));
-  await openAtTheSecondLine(page);
-  expect(await riseOfTheFirstLine(page)).toBe(0);
-});
-
-test('in a window too wide for the graphics card to take at twice its size, the tube still shows the words', async ({ page }) => {
-  await page.setViewportSize({ width: 8400, height: 300 });
-  await hideTheSoftware(page);
-  await openAtTheSecondLine(page);
-  await expect(page.locator('canvas')).toBeVisible();
-  (await picture(page, { x: 0, y: 0, width: 600, height: 200 })).lit(0, 0, 600, 200);
-});
-
-test('when the browser takes the WebGL away, the flat page takes over', async ({ page }) => {
-  await hideTheSoftware(page);
-  await openAtTheSecondLine(page);
-  expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
-  await page.locator('canvas').evaluate((tube: HTMLCanvasElement) => tube.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
-  await expect.poll(() => riseOfTheFirstLine(page)).toBe(0);
+  await expectFlatFromTheStart(page);
 });
 
 test('when drawing the tube fails, as it could in an old browser, the flat page takes over', async ({ page }) => {
   await hideTheSoftware(page);
-  await openAtTheSecondLine(page);
-  expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
-  await page.evaluate(() => {
+  await page.addInitScript(() => {
     CanvasRenderingContext2D.prototype.fillText = () => {
       throw new Error('This browser cannot draw the text.');
     };
   });
-  await page.mouse.click(640, 150);
-  await page.clock.fastForward(100).catch(() => {});
-  expect(await riseOfTheFirstLine(page)).toBe(0);
+  await page.goto(gardenUrl({}, undefined, '/about/'));
+  await expect(page.locator('.screen')).toHaveAttribute('data-beat', '0');
+  await expect(page.locator('.tube')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await isFlat(page);
 });

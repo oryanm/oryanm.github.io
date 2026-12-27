@@ -2,11 +2,37 @@ import type { Frame } from './timeline';
 
 const LONGEST_STEP = 100;
 
-// It counts animation frames, so a hidden tab pauses it. `skip` finishes the beat and leaves it up to be read,
-// or moves on from a finished one.
-export function play(screen: HTMLElement, frames: readonly Frame[]) {
+export function playhead(frames: readonly Frame[]) {
   let at = -1;
   let left = 0;
+  return {
+    get frame() {
+      return frames[at];
+    },
+    // False once the last frame has had its time. A long gap between two calls counts as a short one, so a hidden tab pauses it.
+    pass(ms: number) {
+      left -= Math.min(ms, LONGEST_STEP);
+      while (left <= 0) {
+        if (++at >= frames.length) return false;
+        left += frames[at]!.ms;
+      }
+      return true;
+    },
+    // Finishes the beat and leaves it up to be read, or moves on from a finished one.
+    skip() {
+      const beat = frames[at]?.beat;
+      const next = frames.findIndex((frame, i) => i > at && frame.beat !== beat);
+      if (next < 1) return false;
+      const end = next - 1;
+      left = at < end ? frames[end]!.ms : 0;
+      at = end;
+      return true;
+    },
+  };
+}
+
+export function play(screen: HTMLElement, frames: readonly Frame[]) {
+  const head = playhead(frames);
   let last: number | undefined;
   let shownFrom = 0;
 
@@ -40,15 +66,10 @@ export function play(screen: HTMLElement, frames: readonly Frame[]) {
 
   const finished = new Promise<void>((done) => {
     const step = (now: number) => {
-      left -= Math.min(now - (last ?? now), LONGEST_STEP);
+      const shown = head.frame;
+      if (!head.pass(now - (last ?? now))) return done();
       last = now;
-      let next = at;
-      while (left <= 0) {
-        next++;
-        if (next >= frames.length) return done();
-        left += frames[next]!.ms;
-      }
-      if (next !== at) draw(frames[(at = next)]!);
+      if (head.frame !== shown) draw(head.frame!);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -57,13 +78,7 @@ export function play(screen: HTMLElement, frames: readonly Frame[]) {
   return {
     finished,
     skip() {
-      const beat = frames[at]?.beat;
-      const next = frames.findIndex((frame, i) => i > at && frame.beat !== beat);
-      if (next < 1) return;
-      const end = next - 1;
-      left = at < end ? frames[end]!.ms : 0;
-      at = end;
-      draw(frames[end]!);
+      if (head.skip()) draw(head.frame!);
     },
   };
 }
