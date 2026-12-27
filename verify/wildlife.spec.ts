@@ -33,7 +33,7 @@ const WATCHED: Readonly<Record<string, Watched>> = {
     settles: { clip: 'lower', shows: 'lowers its head to the grass' },
     rests: 'grazes',
     seeds: [
-      // Right of the camp, among the trunks past the links door, facing +u, drawn mirrored: about 1,670 show. Its mirror
+      // Right of the camp, among the trunks past the mailbox, facing +u, drawn mirrored: about 1,670 show. Its mirror
       // image reaches past its frame on the side of its antlers: cut at the frame's edge, it loses their tips and shows
       // about 1,500.
       { seed: 21, least: 1580 },
@@ -45,7 +45,7 @@ const WATCHED: Readonly<Record<string, Watched>> = {
     rests: 'lands seated',
     seeds: [
       { seed: 41, least: 600 }, // right of the camp, by a boulder, facing +v behind a thin trunk: about 660 show
-      { seed: 21, least: 700 }, // right of the camp, past the links door, facing +u, drawn mirrored: all of it shows
+      { seed: 21, least: 700 }, // right of the camp, past the mailbox, facing +u, drawn mirrored: all of it shows
     ],
   },
   // It draws about 1,190 pixels in all.
@@ -54,7 +54,7 @@ const WATCHED: Readonly<Record<string, Watched>> = {
     rests: 'nibbles',
     seeds: [
       { seed: LOW_END_OF_RIGHT_WALL, least: 1150 }, // all of it shows
-      { seed: 21, least: 880 }, // right of the camp, past the links door, facing +u, its tail behind a small spruce: about 950 show
+      { seed: 21, least: 880 }, // right of the camp, past the mailbox, facing +u, its tail behind a small spruce: about 950 show
     ],
   },
   // It draws about 2,000 pixels in all.

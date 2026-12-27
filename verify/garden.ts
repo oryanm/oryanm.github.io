@@ -8,7 +8,7 @@ const vs = hammock.polygon.map((p) => p.v);
 export const spots = {
   open: { u: 13, v: 21 },
   meadow: { u: 4, v: 21 },
-  byBackWall: { u: 4.5, v: 1 },
+  byBackWall: { u: 3.7, v: 1.4 },
   byFire: { u: bonfire.dock.u + 0.5, v: bonfire.dock.v + 1.1 },
   farTree: { u: hammock.dock.u, v: Math.min(...vs) },
   nearTree: { u: hammock.dock.u, v: Math.max(...vs) },
@@ -39,10 +39,14 @@ export async function onPage(page: Page, at: UV) {
 export const footOf = (page: Page, id: ObjectId) =>
   page.locator(`.object[data-object="${id}"]`).evaluate((a: HTMLElement) => ({ u: parseFloat(a.style.getPropertyValue('--u')), v: parseFloat(a.style.getPropertyValue('--v')) }));
 
-export async function above(page: Page, id: ObjectId, lift: number) {
-  const foot = await onPage(page, await footOf(page, id));
-  return { x: foot.x, y: foot.y - lift * foot.k };
-}
+// A point `lift` px above where the piece draws its foot. In some poses, such as by the fire, that is off the spot it stands on.
+export const above = (page: Page, id: ObjectId, lift: number) =>
+  page.locator(`.object[data-object="${id}"]`).evaluate((a: HTMLElement, lift) => {
+    const r = a.getBoundingClientRect();
+    const k = r.width / a.offsetWidth;
+    const px = (name: string) => parseFloat(a.style.getPropertyValue(name));
+    return { x: r.x + px('--px') * k, y: r.y + (px('--py') - lift) * k };
+  }, lift);
 
 export const near = (a: UV, b: UV, by = 1e-6) => Math.abs(a.u - b.u) < by && Math.abs(a.v - b.v) < by;
 
@@ -56,9 +60,10 @@ export const zIndex = (page: Page, selector: string) => page.locator(selector).f
 
 export async function drag(page: Page, id: ObjectId, to: UV, { during = async () => {}, lift = BY_THE_FEET, navigationGrace = false } = {}) {
   const grab = await above(page, id, lift);
+  const foot = await onPage(page, await footOf(page, id));
   const target = await onPage(page, to);
   expect(await objectAt(page, grab), `pointer lands on ${id}'s hit area`).toBe(id);
-  const end = { x: target.x, y: target.y - lift * target.k };
+  const end = { x: target.x + grab.x - foot.x, y: target.y + grab.y - foot.y };
   await page.mouse.move(grab.x, grab.y);
   await page.mouse.down();
   for (let i = 1; i <= 10; i++) {

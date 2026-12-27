@@ -38,7 +38,7 @@ test('the man dragged onto the hammock docks there, naps, and stays after a relo
     },
   });
   expect(new URL(page.url()).pathname, 'a drag past 6 px does not navigate').toBe('/');
-  expect(await stored(page, 'about'), 'the man is stored docked in the hammock').toEqual(docked('hammock'));
+  expect(await stored(page, 'about'), 'the man docks in the hammock, his home, so no spot is stored').toBeNull();
   expect(await page.locator('[data-announce]').textContent(), 'drop announces its message').toBe('A nap in the hammock.');
   expect(await manImg(page), 'the man naps in the hammock').toContain('man-nap.');
   const swaying = await page.locator('[data-feature="hammock"] .spr').evaluateAll((s) => s.map((el) => (el as HTMLElement).style.getPropertyValue('--img')));
@@ -90,7 +90,7 @@ test('clicking the radio without moving it opens its link within 4 s, on the pag
 test('by night the man dropped on the tent turns in, and sleeps on after a reload', async ({ page }) => {
   await seed(page, night, { about: ground(spots.open) });
   await drag(page, 'about', tent.dock);
-  expect(await stored(page, 'about'), 'the man docks on the tent, his home, so no spot is stored').toBeNull();
+  expect(await stored(page, 'about'), 'the man is stored docked on the tent').toEqual(docked('tent'));
   expect(await manImg(page), 'the man sleeps in the tent').toContain('man-sleep.');
   await open(page, night);
   expect(await manImg(page), 'the man is still asleep in the tent after a reload').toContain('man-sleep.');

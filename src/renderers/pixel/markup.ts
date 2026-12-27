@@ -52,6 +52,28 @@ const sorting: Partial<Record<SpriteName, Record<string, number>>> = {
 
 export const sortAhead = (sprite: SpriteName, clip: string): number => sorting[sprite]?.[clip] ?? 0;
 
+type Offset = Readonly<{ x: number; y: number }>;
+const ON_ITS_FOOT: Offset = { x: 0, y: 0 };
+
+// How far from its foot a pose draws the piece, hit area included, and its lamp, in px. A pose not listed draws on it.
+const offsets: Partial<Record<SpriteName, Record<string, Readonly<{ piece?: Offset; lamp?: Offset }>>>> = {
+  // By the fire the radio stands behind it, clear of Hermes on the left. Its tune frames already shift the set by
+  // (-34, -10).
+  radio: { idle: { lamp: { x: 9, y: 0 } }, fizz: { lamp: { x: 9, y: 0 } }, tune: { piece: { x: 34, y: -41 }, lamp: { x: 9, y: -51 } } },
+  // Hermes warms to the fire's left and a little in front of it. Its lamp moves to the helmet, 3px left of and 2px
+  // above where it sits standing.
+  automaton: { warm: { piece: { x: -55, y: 17 }, lamp: { x: -58, y: 15 } } },
+  // The warm frames put his boots 31px right and 14px below the fire's centre. This moves him clear of the stones,
+  // opposite Hermes. The gaze frames put them in the same place. At the door he stands by its right jamb, clear of the
+  // view.
+  man: { warm: { piece: { x: 24, y: 3 } }, gaze: { piece: { x: -9, y: 3 } } },
+};
+
+export const offsetOf = (sprite: SpriteName, clip: string, part: 'piece' | 'lamp'): Offset => offsets[sprite]?.[clip]?.[part] ?? ON_ITS_FOOT;
+
+// The hit area of a sprite showing `picture`.
+export const hullOf = (sprite: SpriteName, picture: string): string => art[sprite].clips[picture]?.hull ?? art[sprite].hull;
+
 // Inline style for a lamp in the light map: a dithered pool centred `lift` px above `at`, tinted the lamp's colour.
 export function lampStyle(l: Lamp, at: UV, k: number): string {
   const p = pools[l.radius];

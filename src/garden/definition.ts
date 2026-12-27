@@ -52,7 +52,7 @@ const objects = [
     label: 'Links',
     sprite: 'door',
     href: '/links/',
-    home: { u: 19.75, v: 2.2 },
+    home: { u: 5.25, v: 0.94 },
     interactions: {
       treeHouse: { clip: 'open', settle: 'dock', say: 'The door fits the tree house.' },
     },
@@ -62,7 +62,7 @@ const objects = [
     label: 'Darcula Forest',
     sprite: 'sapling',
     href: '/darcula-forest/',
-    home: { u: 17.67, v: 4.27 },
+    home: { u: 7.58, v: 3.73 },
     interactions: {
       pond: { clip: 'drink', settle: 'nudge', say: 'The little tree takes a long drink.' },
       treeHouse: { clip: 'stretch', settle: 'nudge', say: 'It stretches up toward the big tree.' },
@@ -73,7 +73,7 @@ const objects = [
     label: 'Stalker',
     sprite: 'radio',
     href: 'http://192.168.0.109:8080/',
-    home: { u: 10.52, v: 10.23 },
+    home: 'bonfire',
     interactions: {
       pond: { clip: 'fizz', settle: 'return', say: 'Kssht. The radio fizzes and is fished back out.' },
       bonfire: { clip: 'tune', settle: 'dock', when: 'night', say: 'Static, then a far-off song by the fire.' },
@@ -84,7 +84,7 @@ const objects = [
     label: 'Pi-hole',
     sprite: 'stump',
     href: 'http://192.168.0.109/admin/',
-    home: { u: 14.47, v: 11.78 },
+    home: { u: 3.72, v: 20.16 },
     interactions: {
       bonfire: { clip: 'smoulder', settle: 'return', when: 'dry', say: 'The stump smoulders. Not firewood today.' },
       pond: { clip: 'float', settle: 'return', say: 'The stump bobs, then drifts back to shore.' },
@@ -95,7 +95,7 @@ const objects = [
     label: 'Hermes',
     sprite: 'automaton',
     href: '/hermes/',
-    home: { u: 11.47, v: 13.97 },
+    home: 'bonfire',
     interactions: {
       pond: { clip: 'refuse', settle: 'return', say: 'Hermes will not wade. Bronze has standards.' },
       bonfire: { clip: 'warm', settle: 'dock', say: 'Hermes warms its gears by the fire.' },
@@ -106,7 +106,7 @@ const objects = [
     label: 'GraphQL tools',
     sprite: 'antikythera',
     href: 'https://github.com/graphql-java-kickstart/graphql-java-tools',
-    home: { u: 9.61, v: 5.77 },
+    home: { u: 14.14, v: 4.23 },
     was: ['prism'],
     interactions: {
       pond: { clip: 'sink', settle: 'return', say: 'Two thousand years underwater was enough.' },
@@ -117,7 +117,7 @@ const objects = [
     label: 'Virtues',
     sprite: 'book',
     href: '/virtues/',
-    home: { u: 15.38, v: 6.5 },
+    home: { u: 14.84, v: 4.78 },
     interactions: {
       pond: { clip: 'flinch', settle: 'return', say: 'The book will not go near the water.' },
     },
@@ -127,7 +127,7 @@ const objects = [
     label: 'Guest book',
     sprite: 'mailbox',
     href: '/guestbook/',
-    home: { u: 20, v: 15 },
+    home: { u: 18.41, v: 1.59 },
     interactions: {
       pond: { clip: 'refuse', settle: 'return', say: 'The mailbox keeps its letters dry.' },
     },
@@ -137,7 +137,7 @@ const objects = [
     label: 'About me',
     sprite: 'man',
     href: '/about/',
-    home: 'tent',
+    home: 'hammock',
     was: ['me'],
     interactions: {
       hammock: { clip: 'nap', settle: 'dock', say: 'A nap in the hammock.' },
@@ -207,7 +207,8 @@ export type Scene = Readonly<{
   aliases: ReadonlyMap<string, ObjectId>; // former id → current id
 }>;
 
-const MIN_HOME_GAP = 1;
+// In tiles. The papers, the book and the mechanism stand close together among the camp's supplies.
+const MIN_HOME_GAP = 0.6;
 
 // Builds the scene and throws one error listing every problem, so a bad registry fails the build and the tests.
 export function compileScene(objs: readonly GardenObject[]): Scene {
@@ -258,6 +259,8 @@ export function compileScene(objs: readonly GardenObject[]): Scene {
   const homeAt = (o: GardenObject): UV => (typeof o.home === 'string' ? features[o.home].dock : o.home);
   objs.forEach((a, i) =>
     objs.slice(i + 1).forEach((b) => {
+      // Objects that share a dock hold poses that draw clear of each other.
+      if (typeof a.home === 'string' && a.home === b.home) return;
       const [p, q] = [homeAt(a), homeAt(b)];
       if (Math.hypot(p.u - q.u, p.v - q.v) < MIN_HOME_GAP) problems.push(`objects ${a.id} and ${b.id}: homes overlap`);
     }),
