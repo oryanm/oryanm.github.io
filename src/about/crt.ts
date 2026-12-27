@@ -97,16 +97,15 @@ export function curve(screen: HTMLElement) {
   const paper = document.createElement('canvas').getContext('2d')!;
   let drawn = '';
   let began: number | undefined;
-  let lost = false;
-  canvas.addEventListener('webglcontextlost', () => {
-    lost = true;
+  let flat = false;
+  const goFlat = () => {
+    flat = true;
     classList.remove('curved');
-  });
+  };
+  canvas.addEventListener('webglcontextlost', goFlat);
   document.fonts.addEventListener('loadingdone', () => (drawn = ''));
 
-  const step = (now: number) => {
-    if (lost) return;
-    requestAnimationFrame(step);
+  const show = (now: number) => {
     const dotSize = parseFloat(getComputedStyle(screen).fontSize) / 10;
     paper.font = `${dotSize * 10}px ${fontFamily}`;
     const picture = read(screen, canvas, paper.measureText('0').width);
@@ -117,6 +116,17 @@ export function curve(screen: HTMLElement) {
     began ??= now;
     const [, power, snow, tear] = TUNING.filter(([fromMs]) => now - began! >= fromMs).at(-1)!;
     tube.draw({ time: now / 1000, power, snow, tear: tear || Number('noise' in screen.dataset), dotSize });
+  };
+  const step = (now: number) => {
+    if (flat) return;
+    try {
+      show(now);
+    } catch (error) {
+      // The words are hidden behind the tube, so an old browser that fails to draw it would show none.
+      goFlat();
+      throw error;
+    }
+    requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 }

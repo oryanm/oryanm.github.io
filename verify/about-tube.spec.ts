@@ -107,3 +107,17 @@ test('when the browser takes the WebGL away, the flat page takes over', async ({
   await page.locator('canvas').evaluate((tube: HTMLCanvasElement) => tube.getContext('webgl2')!.getExtension('WEBGL_lose_context')!.loseContext());
   await expect.poll(() => riseOfTheFirstLine(page)).toBe(0);
 });
+
+test('when drawing the tube fails, as it could in an old browser, the flat page takes over', async ({ page }) => {
+  await withWebGL(page, 'any');
+  await openAtTheSecondLine(page);
+  expect(await riseOfTheFirstLine(page)).toBeGreaterThanOrEqual(2);
+  await page.evaluate(() => {
+    CanvasRenderingContext2D.prototype.fillText = () => {
+      throw new Error('This browser cannot draw the text.');
+    };
+  });
+  await page.mouse.click(640, 150);
+  await page.clock.fastForward(100).catch(() => {});
+  expect(await riseOfTheFirstLine(page)).toBe(0);
+});
