@@ -1,4 +1,5 @@
-/* The Atlas's wheel, index, search and dossier. The page inlines this file as a classic script, after the text it draws: FAMILIES, NODES, XPAIRS and INSTRUMENT_NOTE. */
+/* The Atlas's wheel, index, search and dossier. The page inlines this file as a classic script, after the text it draws:
+   FAMILIES, NODES, XPAIRS and INSTRUMENT_NOTE. */
 const SVG_NS = "http://www.w3.org/2000/svg";
 const rota = document.getElementById("rota");
 const C = 590, R_CORE = 92, R_RING = 132, R_HUB = 207, R_A1 = 302, R_A2 = 362, R_SEC_IN = 160, R_SEC_OUT = 558, R_HALO = 570;

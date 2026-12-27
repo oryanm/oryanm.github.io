@@ -1,8 +1,8 @@
-// The text of the wheel's dossiers, one for each virtue. A virtue's place in this list is its place on the wheel.
+// The text of the wheel's dossiers, one for each virtue. The wheel draws the virtues on an arc in the order of this list.
 
 export type Family = 'wis' | 'jus' | 'cou' | 'tem' | 'theo' | 'lov';
 
-type Dossier = Readonly<{
+type Dossier<Link extends string> = Readonly<{
   id: string;
   family: Family;
   // Where the wheel draws it: at its family's hub, on the ring round love at `angle` degrees, or on one of its family's two arcs.
@@ -22,7 +22,7 @@ type Dossier = Readonly<{
   anchors?: readonly (readonly [quote: string, source: string])[];
   opposed?: string;
   // Naming a link on one of the two virtues shows it on both.
-  seeAlso: readonly string[];
+  seeAlso: readonly Link[];
   // Other names the search finds it by, in lower case.
   alsoKnownAs?: string;
 }>;
@@ -40,7 +40,7 @@ export const families: Readonly<Record<Family, string>> = {
 export const instrumentNote =
   '◇ Bodily instrument — John of Damascus ranks this among the “virtues of the body”: a tool of the soul’s virtue, not yet the virtue. Used with humility it sanctifies; performed for display it becomes a passion (On the Virtues and the Vices; cf. Colossians 2:20–23).';
 
-export const dossiers = [
+const written = [
   {
     id: 'caritas', family: 'lov', hub: true,
     name: 'Love',
@@ -1136,11 +1136,10 @@ export const dossiers = [
     ],
     seeAlso: ['joy', 'equanimity'],
   },
-] as const satisfies readonly Dossier[];
+] as const satisfies readonly Dossier<string>[];
 
-type VirtueId = (typeof dossiers)[number]['id'];
-// Fails the type check when a link names no virtue.
-dossiers satisfies readonly { seeAlso: readonly VirtueId[] }[];
+type VirtueId = (typeof written)[number]['id'];
+export const dossiers: readonly Dossier<VirtueId>[] = written;
 
 // Pairs the traditions file in different houses, which the wheel joins with a dashed arc.
 export const contested: readonly (readonly [VirtueId, VirtueId])[] = [

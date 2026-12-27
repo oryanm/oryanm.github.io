@@ -1,4 +1,5 @@
 ---
+import { z } from 'astro/zod';
 import * as architecture from '../content/virtues/architecture.mdx';
 import * as concordance from '../content/virtues/concordance.mdx';
 import { contested, dossiers, families, instrumentNote } from '../content/virtues/dossiers';
@@ -16,11 +17,12 @@ import atlas from '../virtues/atlas.js?raw';
 import Rosette from '../virtues/Rosette.astro';
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
+const Heading = z.object({ id: z.string(), title: z.string(), short: z.string() });
 const sections = [architecture, wheel, traditions, soul, ladders, vices, concordance, questions, sources].map(
-  ({ frontmatter: { id, title, short }, default: Text }, i) => ({ id, title, short, numeral: NUMERALS[i], Text }),
+  ({ frontmatter, default: Text }, i) => ({ ...Heading.parse(frontmatter), numeral: NUMERALS[i], Text }),
 );
 
-// Inline, so the wheel is drawn before the first paint. The escape keeps a `<` in the text from closing the script.
+// Inline, because a module runs only once the whole page is read, and the empty wheel could show before it. The escape keeps a `<` in the text from closing the script.
 const text = { FAMILIES: families, NODES: dossiers, XPAIRS: contested, INSTRUMENT_NOTE: instrumentNote };
 const constants = Object.entries(text).map(([name, value]) => `const ${name} = ${JSON.stringify(value).replaceAll('<', '\\u003c')};`);
 const script = ['"use strict";', ...constants, atlas].join('\n');

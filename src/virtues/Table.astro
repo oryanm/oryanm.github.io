@@ -1,16 +1,14 @@
 ---
-// A Markdown table in a box that scrolls sideways. `fourfold` colours the headings of columns 2 to 5 as the cardinal
-// virtues. `means` marks column 3 as the mean.
 interface Props {
   caption?: string;
-  class?: 'fourfold' | 'means';
+  class?: 'cardinal-columns' | 'mean-column';
 }
 const { caption, class: columns } = Astro.props;
 
 // Markdown has no colspan. It fills a short row up with empty cells, so the row's last cell takes their place.
 const rows = (await Astro.slots.render('default'))
   .replace(/^\s*<table>|<\/table>\s*$/g, '')
-  .replace(/<td>([^\n]+)<\/td>((?:\n<td><\/td>)+)/g, (_, cell, empty) => `<td colspan="${empty.split('<td>').length}">${cell}</td>`);
+  .replace(/<td>([^\n]+)<\/td>((?:\n<td><\/td>)+)(?=\n<\/tr>)/g, (_, cell, empty) => `<td colspan="${empty.split('<td>').length}">${cell}</td>`);
 ---
 <div class:list={['scrollx', columns]}>
   <table>

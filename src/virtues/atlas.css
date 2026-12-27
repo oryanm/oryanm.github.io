@@ -132,11 +132,11 @@ th{font-family:var(--ui);font-size:.72rem;letter-spacing:.1em;text-transform:upp
 td{padding:.62rem .9rem;border-bottom:1px solid var(--line);vertical-align:top;font-family:var(--serif);line-height:1.45}
 tr:last-child td{border-bottom:none}
 td strong{font-family:var(--ui);font-weight:600;font-size:.85em}
-.means :is(th,td):nth-child(3){background:var(--q-tem-soft);font-weight:700}
-.fourfold th:nth-child(2){color:var(--q-wis)}
-.fourfold th:nth-child(3){color:var(--q-jus)}
-.fourfold th:nth-child(4){color:var(--q-cou)}
-.fourfold th:nth-child(5){color:var(--q-tem)}
+.mean-column :is(th,td):nth-child(3){background:var(--q-tem-soft);font-weight:700}
+.cardinal-columns th:nth-child(2){color:var(--q-wis)}
+.cardinal-columns th:nth-child(3){color:var(--q-jus)}
+.cardinal-columns th:nth-child(4){color:var(--q-cou)}
+.cardinal-columns th:nth-child(5){color:var(--q-tem)}
 .authgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(315px,100%),1fr));gap:.9rem;margin-top:1.4rem}
 details.auth{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden}
 details.auth summary{list-style:none;cursor:pointer;padding:.95rem 1.1rem;display:block}
