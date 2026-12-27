@@ -30,7 +30,7 @@ type Dossier<Link extends string> = Readonly<{
 export const families: Readonly<Record<Family, string>> = {
   wis: 'Wisdom · Prudence',
   jus: 'Justice',
-  cou: 'Courage · Fortitude',
+  cou: 'Courage',
   tem: 'Temperance',
   theo: 'Theological',
   lov: 'Love',
@@ -731,7 +731,7 @@ const written = [
     tradition: [
       ['Aristotle', 'NE IV.3 — claiming great honors because worthy of them; its flanks vanity and small-souledness'],
       ['Stoics', 'megalopsychia a sub-virtue of courage (Stobaeus 2.61)'],
-      ['Aquinas', 'part of fortitude; compatible with humility (ST II-II 129, esp. 129.3 ad 4); pusillanimity condemned by the buried talent (133, on Mt 25)'],
+      ['Aquinas', 'part of courage; compatible with humility (ST II-II 129, esp. 129.3 ad 4); pusillanimity condemned by the buried talent (133, on Mt 25)'],
     ],
     opposed: 'Vanity and presumption above; pusillanimity below; ambition and vainglory beside (ST II-II 130–133).',
     seeAlso: ['humility', 'spes', 'magnificence', 'confidence'],
@@ -741,11 +741,11 @@ const written = [
     name: 'Magnificence',
     greek: 'megaloprepeia · μεγαλοπρέπεια',
     latin: 'magnificentia',
-    about: 'Greatness in making and spending — temples, fleets, feasts — “the result magnificent, befitting the expense.” Filed under fortitude because great works demand firmness against discouragement.',
+    about: 'Greatness in making and spending — temples, fleets, feasts — “the result magnificent, befitting the expense.” Filed under courage because great works demand firmness against discouragement.',
     tradition: [
       ['Aristotle', 'a distinct virtue of great wealth rightly poured out (NE IV.2)'],
-      ['Cicero', 'magnificentia, first part of fortitude (De Inv. II.163)'],
-      ['Aquinas', 'part of fortitude (ST II-II 134)'],
+      ['Cicero', 'magnificentia, first part of courage (De Inv. II.163)'],
+      ['Aquinas', 'part of courage (ST II-II 134)'],
       ['Scripture', 'Solomon’s temple (1 Kgs 5–8); the alabaster flask defended against the utilitarian objection (Mk 14:3–9)'],
     ],
     opposed: 'Paltriness and vulgar display (NE IV.2).',
@@ -758,7 +758,7 @@ const written = [
     latin: 'patientia',
     about: 'Enduring present evils without being broken by sorrow — “lest sadness crush the spirit.” Its long-haul form is longsuffering (makrothymia), God’s own attribute. Tertullian called patience the very nature of God; James makes it perfection’s workshop.',
     tradition: [
-      ['Cicero & Aquinas', 'part of fortitude (De Inv. II.163; ST II-II 136)'],
+      ['Cicero & Aquinas', 'part of courage (De Inv. II.163; ST II-II 136)'],
       ['Paul', '“suffering produces endurance, and endurance produces character, and character produces hope” (Rom 5:3–4); fourth fruit (Gal 5:22)'],
       ['Proverbs', 'tied to wisdom: “whoever is slow to anger has great understanding” (14:29); “good sense makes one slow to anger” (19:11)'],
       ['James', '“let steadfastness have its full effect, that you may be perfect” (1:4)'],
@@ -776,7 +776,7 @@ const written = [
     latin: 'perseverantia',
     about: 'Persisting in the good to the end against sheer length — the marathon virtue. “The one who endures to the end will be saved”; the righteous falls seven times and rises.',
     tradition: [
-      ['Cicero', 'part of fortitude (De Inv. II.163)'],
+      ['Cicero', 'part of courage (De Inv. II.163)'],
       ['Aquinas', 'ST II-II 137; its counterfeit excess is obstinacy, its deficiency softness (138)'],
       ['Scripture', 'Mt 24:13; Prov 24:16; Heb 12:1 — “run with endurance the race that is set before us”'],
     ],
@@ -844,7 +844,7 @@ const written = [
     about: 'Sure hope of carrying the good work through — courage’s bright face, as endurance is its set jaw. Hope’s natural ally within the cardinal frame.',
     tradition: [
       ['Stoics', 'tharraleotēs and eupsychia, stout-heartedness (Stobaeus 2.61)'],
-      ['Cicero', 'fidentia, part of fortitude (De Inv. II.163)'],
+      ['Cicero', 'fidentia, part of courage (De Inv. II.163)'],
       ['Scripture', '“the righteous are bold as a lion” (Prov 28:1); “we are afflicted … but not driven to despair” (2 Cor 4:8)'],
     ],
     seeAlso: ['spes', 'directness', 'magnanimity'],
@@ -868,11 +868,11 @@ const written = [
     name: 'Martyrdom',
     greek: 'martyria · μαρτυρία',
     latin: 'martyrium',
-    about: 'Witness unto death — for Aquinas the crown of fortitude, because it holds fast to truth and justice against the greatest of evils. 4 Maccabees had already moved courage’s exemplar from the battlefield to the witness-stand.',
+    about: 'Witness unto death — for Aquinas the crown of courage, because it holds fast to truth and justice against the greatest of evils. 4 Maccabees had already moved courage’s exemplar from the battlefield to the witness-stand.',
     tradition: [
       ['4 Maccabees', 'Eleazar and the seven brothers: devout reason master of fire and rack (chs. 5–17)'],
       ['Jesus', '“greater love has no one than this, that someone lay down his life” (Jn 15:13)'],
-      ['Aquinas', 'endurance, fortitude’s chief act, carried to death (ST II-II 124.2)'],
+      ['Aquinas', 'endurance, courage’s chief act, carried to death (ST II-II 124.2)'],
     ],
     seeAlso: ['endurance', 'caritas'],
   },
