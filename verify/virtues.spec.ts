@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gardenUrl } from './page.ts';
 
 const visit = (page: Page) => page.goto(gardenUrl({}, undefined, '/virtues/'));
@@ -64,6 +64,51 @@ test.describe('in a 1440 px window', () => {
     await expect(dossierTitle(page)).toHaveText('Patience');
     await wheel(page).getByRole('button', { name: 'Humility' }).press('Enter');
     await expect(dossierTitle(page)).toHaveText('Humility');
+  });
+
+  test('a virtue picked on the wheel stays at full strength with what it is linked to, the rest steps back, and Escape or a click beside it undoes that', async ({ page }) => {
+    await visit(page);
+    const virtue = (name: string) => wheel(page).getByRole('button', { name: new RegExp(`^${name} —`) });
+    const strength = (name: string) => virtue(name).evaluate((node) => Number(getComputedStyle(node).opacity));
+    expect(await strength('Foresight'), 'nothing steps back when the page opens on love').toBe(1);
+    for (const undo of [() => page.keyboard.press('Escape'), () => wheel(page).getByRole('group', { name: 'Interactive wheel' }).click({ position: { x: 5, y: 5 } })]) {
+      await virtue('Patience').click();
+      await expect.poll(() => strength('Foresight'), 'a virtue with no link to patience').toBeLessThan(0.7);
+      const linked = await page.locator('#dossier [data-go]').allTextContents();
+      expect(linked.length, 'Patience has links').toBeGreaterThan(0);
+      for (const name of ['Patience', 'Courage', 'Love', ...linked]) expect(await strength(name), name).toBe(1);
+      await undo();
+      await expect(dossierTitle(page)).toHaveText('Love');
+      await expect.poll(() => strength('Foresight')).toBe(1);
+    }
+  });
+
+  test('the title and the drawings catch the light near the pointer, and keep still when motion is reduced', async ({ page }) => {
+    const pictures = async (box: Locator) => {
+      const seen: string[] = [];
+      for (const x of [300, 1300]) {
+        await page.mouse.move(x, 250);
+        let settled = '';
+        await expect.poll(async () => { const last = settled; settled = (await box.screenshot()).toString('base64'); return settled === last; }, 'the light settles').toBe(true);
+        seen.push(settled);
+      }
+      return seen;
+    };
+    for (const box of [page.getByRole('heading', { level: 1 }), page.getByRole('img', { name: /rosette/ })]) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await visit(page);
+      const [far, near] = await pictures(box);
+      expect(near === far, 'the picture is the same wherever the pointer is').toBe(false);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const [still, same] = await pictures(box);
+      expect(same === still, 'the picture is the same wherever the pointer is').toBe(true);
+    }
+  });
+
+  test('the headings print in ink', async ({ page }) => {
+    await visit(page);
+    await page.emulateMedia({ media: 'print' });
+    for (const heading of await page.locator('h1, h2').all()) await expect(heading).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
   });
 
   test('the arrow keys move between the tabs and change the view', async ({ page }) => {

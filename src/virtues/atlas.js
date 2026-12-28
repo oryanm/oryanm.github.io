@@ -2,7 +2,7 @@
    FAMILIES, NODES, XPAIRS and INSTRUMENT_NOTE. */
 const SVG_NS = "http://www.w3.org/2000/svg";
 const rota = document.getElementById("rota");
-const C = 590, R_CORE = 92, R_RING = 132, R_HUB = 207, R_A1 = 302, R_A2 = 362, R_SEC_IN = 160, R_SEC_OUT = 558, R_HALO = 570;
+const C = 590, R_CORE = 92, R_RING = 132, R_HUB = 207, R_A1 = 302, R_A2 = 348, R_SEC_IN = 160, R_SEC_OUT = 558, R_HALO = 570;
 const QUAD = { wis:{s:-88,e:-2,c:-45,label:"WISDOM"}, jus:{s:2,e:88,c:45,label:"JUSTICE"}, cou:{s:92,e:178,c:135,label:"COURAGE"}, tem:{s:182,e:268,c:225,label:"TEMPERANCE"} };
 const rad = d => d*Math.PI/180;
 const pt = (a,r) => [C + r*Math.cos(rad(a)), C + r*Math.sin(rad(a))];
@@ -27,14 +27,14 @@ for(const q in QUAD){
 NODES.filter(n=>n.ring).forEach(n=>{ n._a = n.angle; pos[n.id] = pt(n.angle, R_RING); });
 pos["caritas"] = [C,C];
 
-const gSec = el("g",{},rota), gSpk = el("g",{},rota), gX = el("g",{},rota), gN = el("g",{},rota);
+const gSec = el("g",{},rota), gSpk = el("g",{"class":"spokes"},rota), gX = el("g",{},rota), gPath = el("g",{},rota), gN = el("g",{},rota);
 
 for(const q in QUAD){
   const Q = QUAD[q], s = Q.s+1, e = Q.e-1;
   const [x1,y1] = pt(s,R_SEC_IN), [x2,y2] = pt(s,R_SEC_OUT), [x3,y3] = pt(e,R_SEC_OUT), [x4,y4] = pt(e,R_SEC_IN);
   el("path",{d:`M${x1} ${y1} L${x2} ${y2} A${R_SEC_OUT} ${R_SEC_OUT} 0 0 1 ${x3} ${y3} L${x4} ${y4} A${R_SEC_IN} ${R_SEC_IN} 0 0 0 ${x1} ${y1} Z`, fill:famS(q), "class":"sector"},gSec);
 }
-el("circle",{cx:C,cy:C,r:R_HALO,fill:"none",stroke:"var(--line-strong)","stroke-dasharray":"2 9","stroke-width":1.2,opacity:.8},gSec);
+[R_CORE+6,R_SEC_OUT,R_SEC_OUT+6].forEach(r=>el("circle",{cx:C,cy:C,r,"class":"ring"},gSec));
 {
   const [hx1,hy1] = pt(-180,R_HALO), [hx2,hy2] = pt(0,R_HALO);
   el("path",{id:"haloPath",d:`M ${hx1} ${hy1} A ${R_HALO} ${R_HALO} 0 0 1 ${hx2} ${hy2}`,fill:"none",stroke:"none"},gSec);
@@ -68,7 +68,7 @@ XPAIRS.forEach(([a,b])=>{
 const nodeEls = {};
 function nodeGroup(n){
   const g = el("g",{"class":"vnode","tabindex":"0",role:"button","aria-label":`${n.name} — ${FAMILIES[n.family]}`},gN);
-  g.dataset.id = n.id;
+  g.dataset.id = n.id; g.style.setProperty("--c",famC(n.family)); g.style.setProperty("--lit",`var(--gleam-${n.family})`);
   g.addEventListener("click",()=>openDossier(n.id));
   g.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openDossier(n.id);} });
   nodeEls[n.id]=g;
@@ -105,15 +105,17 @@ for(const q in QUAD){
 }
 {
   const n = byId["caritas"]; const g = nodeGroup(n); g.classList.add("hub");
+  el("circle",{cx:C,cy:C,r:R_CORE,fill:"var(--surface)"},g); /* hides the contested links that end at love */
   el("circle",{cx:C,cy:C,r:R_CORE,fill:famS("lov"),stroke:famC("lov"),"stroke-width":2},g);
   const t1 = el("text",{x:C,y:C-28,"text-anchor":"middle",fill:famC("lov"),"font-size":"24","letter-spacing":".16em"},g); t1.textContent="LOVE";
-  const t2 = el("text",{x:C,y:C,"text-anchor":"middle",fill:"var(--ink-soft)","font-style":"italic"},g); t2.textContent="agapē · caritas";
+  const t2 = el("text",{x:C,y:C,"text-anchor":"middle",fill:"var(--ink-soft)","font-style":"italic",style:"letter-spacing:.02em"},g); t2.textContent="agapē · caritas";
   const t3 = el("text",{y:C+28,"text-anchor":"middle",fill:"var(--ink-soft)"},g);
   el("tspan",{x:C},t3).textContent = "the form of ";
   el("tspan",{x:C,dy:24},t3).textContent = "the virtues";
 }
 
 const dossier = document.getElementById("dossier");
+const OPENS_WITH = "caritas"; /* what the dossier shows until the reader picks a virtue */
 let selected = null, picked = null, pickedFor = "", showX = false, view = null, crystal = null;
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
 /* A link counts for both virtues, whichever of the two names it. */
@@ -142,9 +144,29 @@ function pairPanel([f,g]){
   return `<h3 tabindex="-1">${CARDINAL[f]} and ${CARDINAL[g]}</h3><p class="brief">${rows.length} links</p>` + rows.map(([a,b])=>`<div class="crosslink">${name(a)}${name(b)}</div>`).join("") + `<div class="blk"><button class="xref" data-pairs>All pairs</button></div>`;
 }
 function show(html){ dossier.innerHTML = html; dossier.scrollTop = 0; }
+/* The light that runs from love to the virtue, by way of its cardinal virtue. A cardinal virtue passes it on to all its parts. */
+function pathTo(n){
+  const [x,y] = pos[n.id], leave = pt(Math.atan2(y-C,x-C)*180/Math.PI,R_CORE);
+  if(n.id===OPENS_WITH) return [];
+  if(n.ring) return [[[leave,pt(n._a,R_RING)]]];
+  const hub = pos["hub-"+n.family], parts = n.hub ? NODES.filter(m=>m.family===n.family&&m.arc) : [n];
+  return [[[pt(QUAD[n.family].c,R_CORE),hub]], parts.map(m=>[hub,pos[m.id]])];
+}
+const pickRing = el("circle",{"class":"pickring",r:11.5});
+function light(n){
+  gPath.replaceChildren(); pickRing.remove();
+  if(!n) return;
+  pathTo(n).forEach((lines,step)=>lines.forEach(([[x1,y1],[x2,y2]])=>el("line",{x1,y1,x2,y2,pathLength:1,"class":"path",style:`stroke:var(--gleam-${n.family});animation-delay:${step*.22}s`},gPath)));
+  if(!n.hub&&!n.instrument){ const [cx,cy] = pos[n.id]; pickRing.setAttribute("cx",cx); pickRing.setAttribute("cy",cy); nodeEls[n.id].append(pickRing); }
+}
+/* While a virtue is picked, all but its path and what it is linked to steps back. A search does its own dimming. */
+function stepBack(){ rota.classList.toggle("picked",!!selected&&selected!==OPENS_WITH&&!query()); }
 function mark(id){
+  if(id!==selected) light(byId[id]);
   selected = id;
-  for(const k in nodeEls) nodeEls[k].classList.toggle("sel", k===id);
+  const n = byId[id], near = new Set(n ? [OPENS_WITH,"hub-"+n.family,...seeAlso(n),...XPAIRS.filter(p=>p.includes(id)).flat(),...(n.hub?NODES.filter(m=>m.family===n.family).map(m=>m.id):[])] : []);
+  for(const k in nodeEls){ nodeEls[k].classList.toggle("sel",k===id); nodeEls[k].classList.toggle("near",near.has(k)); }
+  stepBack();
   xEls.forEach(o=>o.el.classList.toggle("on", showX || o.a===id || o.b===id));
 }
 /* What the reader chose, and the search it was chosen under. The virtue the page opens with is no choice. */
@@ -178,6 +200,11 @@ function openDossier(id){
   }
 }
 
+/* A click beside the virtues, or Escape, puts the wheel back as it opened. */
+const letGo = () => { picked = null; select(OPENS_WITH); };
+rota.addEventListener("click",e=>{ if(!e.target.closest(".vnode")) letGo(); });
+rota.addEventListener("keydown",e=>{ if(e.key==="Escape") letGo(); });
+
 const NAME_START = 0, ANY_NAME = 1, ALSO_KNOWN_AS = 2, NO_MATCH = -1;
 function find(q){
   if(!q) return NODES;
@@ -207,7 +234,6 @@ function buildIndex(hits){
 const TABS = ["wheel","crystal","index"];
 const tabs = {wheel:document.getElementById("tabWheel"), crystal:document.getElementById("tabCrystal"), index:document.getElementById("tabIndex")};
 const wheelview = document.getElementById("wheelview"), wheelcard = wheelview.querySelector(".wheelcard"), crystalview = document.getElementById("crystalview");
-const OPENS_WITH = "caritas"; /* what the dossier shows until the reader picks a virtue */
 function setTab(to){
   if(to===view) return;
   view = to;
@@ -244,7 +270,7 @@ const query = () => search.value.toLowerCase().trim();
 function filterCrystal(){ const hits = query() ? find(query()) : []; crystal?.filter(hits.length ? new Set(hits.map(n=>n.id)) : null); }
 function applySearch(){
   const hits = find(query());
-  buildIndex(hits);
+  buildIndex(hits); stepBack();
   for(const id in nodeEls) nodeEls[id].classList.toggle("dim", !hits.includes(byId[id]));
   filterCrystal();
   searchNote.textContent = hits.length ? "" : `No virtue matches “${search.value.trim()}”.`;

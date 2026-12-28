@@ -1,0 +1,51 @@
+/* Gold ink, the lamp that lights it, and the virtue picked on the wheel. --gilt is the ink at rest. Each --gleam is a line's colour under the lamp. */
+:root{
+  --gilt:#A98235; --gleam-gold:#E0A10F; --gleam-text:#A97708;
+  --gleam-wis:#3F86F0; --gleam-jus:#D29A12; --gleam-cou:#EE5340; --gleam-tem:#1FA66E; --gleam-theo:#9A62D4; --gleam-lov:#E44C7B;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --gilt:#8F7234; --gleam-gold:#FFE9AE; --gleam-text:#FFE9AE;
+    --gleam-wis:#DCE9FF; --gleam-jus:#FFF0BE; --gleam-cou:#FFD5CC; --gleam-tem:#CFF7E3; --gleam-theo:#EBDDFB; --gleam-lov:#FFD9E5;
+  }
+}
+:root[data-theme="dark"]{
+  --gilt:#8F7234; --gleam-gold:#FFE9AE; --gleam-text:#FFE9AE;
+  --gleam-wis:#DCE9FF; --gleam-jus:#FFF0BE; --gleam-cou:#FFD5CC; --gleam-tem:#CFF7E3; --gleam-theo:#EBDDFB; --gleam-lov:#FFD9E5;
+}
+.shine{pointer-events:none}
+:root:not(.lamplit) .shine{display:none}
+
+/* the drawings' plain lines */
+figure svg [stroke="currentColor"],figure svg [stroke="var(--line-strong)"],.tlwrap svg [stroke="currentColor"]{stroke:var(--gilt)}
+figure svg marker path{fill:var(--gilt)}
+.ring{fill:none;stroke:var(--gilt);stroke-width:1.4}
+
+/* the virtue picked on the wheel */
+.vnode,.spokes,.vnode.hub>*{transition:opacity .35s,stroke-opacity .35s}
+.vnode:focus:not(:focus-visible){outline:none}
+.picked .vnode:not(.sel,.near,.dim,.hub){opacity:.55}
+/* a name plate keeps its ground, which hides the lines that meet behind it */
+.picked .vnode.hub:not(.sel,.near,.dim)>:is(text,.shine){opacity:.55}
+.picked .vnode.hub:not(.sel,.near,.dim)>rect{stroke-opacity:.5}
+.picked .spokes{opacity:.5}
+.path{stroke-width:2;stroke-dasharray:1 2;animation:run .26s ease-out backwards}
+@keyframes run{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.pickring{fill:none;stroke:var(--gleam-gold);stroke-width:1.5;pointer-events:none}
+.vnode.sel:not(.hub) text{fill:var(--c);letter-spacing:-.01em}
+.vnode.sel circle.core{r:6.5px;fill:var(--lit)}
+.picked .vnode.sel rect{stroke:var(--gleam-gold);stroke-width:1.8;opacity:1}
+.picked .vnode.hub.sel rect:not(.shine){stroke:var(--lit);stroke-width:2.8}
+
+/* rules */
+.eyebrow::after,header.hero::before,header.hero::after,blockquote::before{--lamp:radial-gradient(circle 430px at var(--lx,-999px) var(--ly,0),var(--gleam-gold),color-mix(in srgb,var(--gleam-gold) 36%,transparent) 45%,transparent)}
+.eyebrow::after{background:var(--lamp),color-mix(in srgb,var(--gilt) 60%,transparent)}
+header.hero::before,header.hero::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--lamp),var(--gilt)}
+header.hero::before{bottom:3px}
+blockquote::before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:var(--lamp),var(--gilt)}
+
+/* large lettering. Print and forced colours drop backgrounds, so there it stays plain text. */
+@media screen and (forced-colors:none){
+  .lamplit :is(h1,h2),.lamplit .dropcap::first-letter{color:transparent;-webkit-text-fill-color:transparent;background:radial-gradient(circle 430px at var(--lx,-999px) var(--ly,0),var(--gleam-text),color-mix(in srgb,var(--gleam-text) 36%,transparent) 45%,transparent),var(--unlit,var(--ink));-webkit-background-clip:text;background-clip:text}
+  h1,.dropcap{--unlit:var(--gold)}
+}
