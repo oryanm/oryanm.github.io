@@ -101,6 +101,16 @@ test.describe('in a 1440 px window', () => {
     });
   }
 
+  test("a search that does not match the picked virtue hides the light that runs to it", async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: /^Patience —/ }).click();
+    const light = page.locator('#rota .path').first();
+    for (const [query, shown] of [['', true], ['foresight', false], ['patience', true], ['foresight', false], ['', true]] as const) {
+      await search(page).fill(query);
+      await expect(light, `the search is “${query}”`).toBeVisible({ visible: shown });
+    }
+  });
+
   test('a virtue that stepped back, or that a search dimmed, returns to full strength while the keyboard is on it', async ({ page }) => {
     const other = wheel(page).getByRole('button', { name: /^Foresight —/ });
     for (const fade of [() => wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter'), () => search(page).fill('patience')]) {

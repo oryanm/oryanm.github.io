@@ -159,8 +159,11 @@ function light(n){
   pathTo(n).forEach((lines,step)=>lines.forEach(([[x1,y1],[x2,y2]])=>el("line",{x1,y1,x2,y2,pathLength:1,"class":"path",style:`stroke:var(--gleam-${n.family});animation-delay:${step*.22}s`},gPath)));
   if(!n.hub&&!n.instrument){ const [cx,cy] = pos[n.id]; pickRing.setAttribute("cx",cx); pickRing.setAttribute("cy",cy); nodeEls[n.id].append(pickRing); }
 }
-/* While a virtue is picked, all but its path and what it is linked to steps back. A search does its own dimming. */
-function stepBack(){ rota.classList.toggle("picked",!!selected&&selected!==OPENS_WITH&&!query()); }
+/* While a virtue is picked, all but its path and what it is linked to steps back. A search does its own dimming, and hides the path to a virtue it doesn't match. */
+function stepBack(){
+  rota.classList.toggle("picked",!!selected&&selected!==OPENS_WITH&&!query());
+  gPath.style.display = !selected||find(query()).includes(byId[selected]) ? "" : "none";
+}
 function mark(id){
   if(id!==selected) light(byId[id]);
   selected = id;

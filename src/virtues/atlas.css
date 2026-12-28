@@ -117,7 +117,7 @@ header.hero .sub{font-family:var(--ui);font-size:.92rem;color:var(--ink-soft);ma
 .vnode{cursor:pointer;font-family:var(--ui);font-size:calc(var(--label)*1px);fill:var(--ink)}
 .vnode circle.core{stroke:var(--ground);stroke-width:1.4}
 .vnode.hub{font-family:var(--disp);letter-spacing:.08em}
-.vnode.dim:not(:focus-visible){opacity:.16}
+.vnode.dim{opacity:.16}
 .vnode.sel text{font-weight:600}
 .spoke{stroke-width:1;opacity:.45}
 .spoke.major{stroke-width:1.6;opacity:.7}

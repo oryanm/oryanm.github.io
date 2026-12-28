@@ -22,10 +22,11 @@ figure svg marker path{fill:var(--gilt)}
 .ring{fill:none;stroke:var(--gilt);stroke-width:1.4}
 
 /* the virtue picked on the wheel */
+#rota .vnode:focus-visible{opacity:1}
 .vnode,.spokes,.vnode.hub>*{transition:opacity .35s,stroke-opacity .35s}
 .vnode:focus:not(:focus-visible){outline:none}
 /* The names stay legible, at 4.5:1 or more against either theme's ground. A cardinal virtue's name has no contrast to spare, so only its outline fades. */
-.picked .vnode:not(.sel,.near,.dim,.hub,:focus-visible){opacity:.7}
+.picked .vnode:not(.sel,.near,.dim,.hub){opacity:.7}
 .picked .vnode.hub:not(.sel,.near,.dim)>.shine{opacity:.55}
 .picked .vnode.hub:not(.sel,.near,.dim)>rect{stroke-opacity:.5}
 .picked .spokes{opacity:.5}
