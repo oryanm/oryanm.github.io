@@ -77,8 +77,10 @@ test.describe('in a 1440 px window', () => {
       const linked = await page.locator('#dossier [data-go]').allTextContents();
       expect(linked.length, 'Patience has links').toBeGreaterThan(0);
       for (const name of ['Patience', 'Courage', 'Love', ...linked]) expect(await strength(name), name).toBe(1);
+      await expect(page.locator('#rota .path'), 'the light runs from love to courage, and on to patience').toHaveCount(2);
       await undo();
       await expect(dossierTitle(page)).toHaveText('Love');
+      await expect(page.locator('#rota .path')).toHaveCount(0);
       await expect.poll(() => strength('Foresight')).toBe(1);
     }
   });
@@ -99,16 +101,18 @@ test.describe('in a 1440 px window', () => {
     });
   }
 
-  test('a virtue that stepped back returns to full strength while the keyboard is on it', async ({ page }) => {
-    await visit(page);
-    await wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter');
+  test('a virtue that stepped back, or that a search dimmed, returns to full strength while the keyboard is on it', async ({ page }) => {
     const other = wheel(page).getByRole('button', { name: /^Foresight —/ });
-    await expect(other).not.toHaveCSS('opacity', '1');
-    await other.focus();
-    await expect(other).toHaveCSS('opacity', '1');
+    for (const fade of [() => wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter'), () => search(page).fill('patience')]) {
+      await visit(page);
+      await fade();
+      await expect(other).not.toHaveCSS('opacity', '1');
+      await other.focus();
+      await expect(other).toHaveCSS('opacity', '1');
+    }
   });
 
-  test('the headings show in a browser that has no color-mix()', async ({ page }) => {
+  test('the headings and the gold rules show in a browser that has no color-mix()', async ({ page }) => {
     await page.route('**/*.css', async (route) => {
       const response = await route.fetch();
       await route.fulfill({ response, body: (await response.text()).replaceAll('color-mix(', 'no-such-mix(') });
@@ -116,6 +120,10 @@ test.describe('in a 1440 px window', () => {
     await visit(page);
     await expect(page.locator('html')).toHaveClass(/lamplit/);
     for (const heading of await page.locator('h1, h2').all()) await expect(heading).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+    for (const [box, rule] of [['header.hero', '::before'], ['header.hero', '::after'], ['.eyebrow', '::after'], ['blockquote', '::before']] as const) {
+      const colour = await page.locator(box).first().evaluate((node, pseudo) => getComputedStyle(node, pseudo).backgroundColor, rule);
+      expect(colour, `${box}${rule}`).not.toBe('rgba(0, 0, 0, 0)');
+    }
   });
 
   test('the title and the drawings catch the light near the pointer, and keep still when motion is reduced', async ({ page }) => {

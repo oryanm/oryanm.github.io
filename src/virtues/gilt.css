@@ -37,12 +37,14 @@ figure svg marker path{fill:var(--gilt)}
 .picked .vnode.sel rect{stroke:var(--gleam-gold);stroke-width:1.8;opacity:1}
 .picked .vnode.hub.sel rect:not(.shine){stroke:var(--lit);stroke-width:2.8}
 
-/* rules */
-.eyebrow::after,header.hero::before,header.hero::after,blockquote::before{--lamp:radial-gradient(circle 430px at var(--lx,-999px) var(--ly,0),var(--gleam-gold),color-mix(in srgb,var(--gleam-gold) 36%,transparent) 45%,transparent)}
-.eyebrow::after{background:var(--lamp),color-mix(in srgb,var(--gilt) 60%,transparent)}
-header.hero::before,header.hero::after{content:"";position:absolute;inset:auto 0 0;height:1px;background:var(--lamp),var(--gilt)}
+/* rules. The light is an image over the ink, so the ink stays wherever the light can't be drawn. */
+header.hero::before,header.hero::after,blockquote::before{content:"";position:absolute}
+header.hero::before,header.hero::after{inset:auto 0 0;height:1px}
 header.hero::before{bottom:3px}
-blockquote::before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:var(--lamp),var(--gilt)}
+blockquote::before{inset:0 auto 0 0;width:2px}
+.eyebrow::after,header.hero::before,header.hero::after,blockquote::before{background-color:var(--gilt)}
+@supports (color:color-mix(in srgb,red,red)){.eyebrow::after{background-color:color-mix(in srgb,var(--gilt) 60%,transparent)}}
+.lamplit :is(.eyebrow,header.hero)::after,.lamplit :is(header.hero,blockquote)::before{background-image:radial-gradient(circle 430px at var(--lx,-999px) var(--ly,0),var(--gleam-gold),color-mix(in srgb,var(--gleam-gold) 36%,transparent) 45%,transparent)}
 
 /* large lettering. Print and forced colours drop backgrounds, and a browser without color-mix() drops this one, so there it stays plain text. */
 @media screen and (forced-colors:none){@supports (color:color-mix(in srgb,red,red)){
