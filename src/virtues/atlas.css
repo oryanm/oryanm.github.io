@@ -146,6 +146,8 @@ td strong{font-family:var(--ui);font-weight:600;font-size:.85em}
 details.auth{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0;overflow:hidden}
 details.auth summary{list-style:none;cursor:pointer;padding:.95rem 1.1rem;display:block}
 details.auth summary::-webkit-details-marker{display:none}
+/* The cards of a row are as tall as the tallest, so the part that takes the click fills its card. */
+details.auth:not([open]) summary{height:100%}
 details.auth summary:hover{background:var(--surface2)}
 details.auth summary .who{font-family:var(--disp);font-size:1.02rem;display:flex;justify-content:space-between;gap:1rem;align-items:baseline}
 details.auth summary .who .dates{font-family:var(--ui);font-size:.72rem;color:var(--ink-soft);letter-spacing:.05em;white-space:nowrap}

@@ -105,6 +105,14 @@ test.describe('in a 1440 px window', () => {
     }
   });
 
+  test('a closed author card opens from any part of it, down to its foot', async ({ page }) => {
+    await visit(page);
+    const card = page.locator('main').getByRole('group').filter({ hasText: /^\s*Thomas Aquinas/ });
+    const { width, height } = (await card.boundingBox())!;
+    await card.click({ position: { x: width / 2, y: height - 5 } });
+    await expect(card).toHaveAttribute('open');
+  });
+
   test('the headings print in ink', async ({ page }) => {
     await visit(page);
     await page.emulateMedia({ media: 'print' });
