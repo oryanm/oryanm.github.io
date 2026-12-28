@@ -39,13 +39,17 @@
     frame = 0;
     const [x,y] = pointer||rest(), k = 1-Math.exp(-Math.min(50,t-last)/90); last = t;
     at = [at[0]+(x-at[0])*k,at[1]+(y-at[1])*k];
-    const places = [...seen].map(o=>o.lamp ? o.box.getScreenCTM() : o.box.getBoundingClientRect());
+    /* every place is read before any light is moved, so the browser lays the page out once a frame */
+    const places = [...seen].map(o=>{
+      if(o.lamp) return o.box.getScreenCTM();
+      const b = o.box.getBoundingClientRect();
+      /* the rule after a heading's number starts where the number ends */
+      return { left:o.box.matches(".eyebrow") ? b.right-parseFloat(getComputedStyle(o.box,"::after").width) : b.left, top:o.box.matches("header.hero") ? b.bottom : b.top };
+    });
     [...seen].forEach((o,i)=>{
       const m = places[i]; if(!m) return;
       if(!o.lamp){
-        /* the rule after a heading's number starts where the number ends */
-        const left = o.box.matches(".eyebrow") ? m.right-parseFloat(getComputedStyle(o.box,"::after").width) : m.left;
-        o.box.style.setProperty("--lx",`${(at[0]-left).toFixed(1)}px`); o.box.style.setProperty("--ly",`${(at[1]-(o.box.matches("header.hero")?m.bottom:m.top)).toFixed(1)}px`);
+        o.box.style.setProperty("--lx",`${(at[0]-m.left).toFixed(1)}px`); o.box.style.setProperty("--ly",`${(at[1]-m.top).toFixed(1)}px`);
         return;
       }
       const p = new DOMPoint(...at).matrixTransform(m.inverse());

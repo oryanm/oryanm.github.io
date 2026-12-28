@@ -24,9 +24,9 @@ figure svg marker path{fill:var(--gilt)}
 /* the virtue picked on the wheel */
 .vnode,.spokes,.vnode.hub>*{transition:opacity .35s,stroke-opacity .35s}
 .vnode:focus:not(:focus-visible){outline:none}
-.picked .vnode:not(.sel,.near,.dim,.hub){opacity:.55}
-/* a name plate keeps its ground, which hides the lines that meet behind it */
-.picked .vnode.hub:not(.sel,.near,.dim)>:is(text,.shine){opacity:.55}
+/* The names stay legible, at 4.5:1 or more against either theme's ground. A cardinal virtue's name has no contrast to spare, so only its outline fades. */
+.picked .vnode:not(.sel,.near,.dim,.hub,:focus-visible){opacity:.7}
+.picked .vnode.hub:not(.sel,.near,.dim)>.shine{opacity:.55}
 .picked .vnode.hub:not(.sel,.near,.dim)>rect{stroke-opacity:.5}
 .picked .spokes{opacity:.5}
 .path{stroke-width:2;stroke-dasharray:1 2;animation:run .26s ease-out backwards}
@@ -44,8 +44,8 @@ header.hero::before,header.hero::after{content:"";position:absolute;inset:auto 0
 header.hero::before{bottom:3px}
 blockquote::before{content:"";position:absolute;inset:0 auto 0 0;width:2px;background:var(--lamp),var(--gilt)}
 
-/* large lettering. Print and forced colours drop backgrounds, so there it stays plain text. */
-@media screen and (forced-colors:none){
+/* large lettering. Print and forced colours drop backgrounds, and a browser without color-mix() drops this one, so there it stays plain text. */
+@media screen and (forced-colors:none){@supports (color:color-mix(in srgb,red,red)){
   .lamplit :is(h1,h2),.lamplit .dropcap::first-letter{color:transparent;-webkit-text-fill-color:transparent;background:radial-gradient(circle 430px at var(--lx,-999px) var(--ly,0),var(--gleam-text),color-mix(in srgb,var(--gleam-text) 36%,transparent) 45%,transparent),var(--unlit,var(--ink));-webkit-background-clip:text;background-clip:text}
   h1,.dropcap{--unlit:var(--gold)}
-}
+}}

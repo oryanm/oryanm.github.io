@@ -73,7 +73,7 @@ test.describe('in a 1440 px window', () => {
     expect(await strength('Foresight'), 'nothing steps back when the page opens on love').toBe(1);
     for (const undo of [() => page.keyboard.press('Escape'), () => wheel(page).getByRole('group', { name: 'Interactive wheel' }).click({ position: { x: 5, y: 5 } })]) {
       await virtue('Patience').click();
-      await expect.poll(() => strength('Foresight'), 'a virtue with no link to patience').toBeLessThan(0.7);
+      await expect.poll(() => strength('Foresight'), 'a virtue with no link to patience').toBeLessThan(1);
       const linked = await page.locator('#dossier [data-go]').allTextContents();
       expect(linked.length, 'Patience has links').toBeGreaterThan(0);
       for (const name of ['Patience', 'Courage', 'Love', ...linked]) expect(await strength(name), name).toBe(1);
@@ -81,6 +81,41 @@ test.describe('in a 1440 px window', () => {
       await expect(dossierTitle(page)).toHaveText('Love');
       await expect.poll(() => strength('Foresight')).toBe(1);
     }
+  });
+
+  for (const width of [1440, 390]) {
+    test(`Escape lets go of a picked virtue from its dossier too, and moves focus back to the virtue, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await visit(page);
+      await tab(page, 'Wheel').click();
+      await wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter');
+      const link = page.locator('#dossier [data-go]').first();
+      const name = await link.textContent();
+      await link.press('Enter');
+      await expect(dossierTitle(page)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dossierTitle(page)).toHaveText('Love');
+      await expect(wheel(page).getByRole('button', { name: new RegExp(`^${name} —`) })).toBeFocused();
+    });
+  }
+
+  test('a virtue that stepped back returns to full strength while the keyboard is on it', async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter');
+    const other = wheel(page).getByRole('button', { name: /^Foresight —/ });
+    await expect(other).not.toHaveCSS('opacity', '1');
+    await other.focus();
+    await expect(other).toHaveCSS('opacity', '1');
+  });
+
+  test('the headings show in a browser that has no color-mix()', async ({ page }) => {
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('color-mix(', 'no-such-mix(') });
+    });
+    await visit(page);
+    await expect(page.locator('html')).toHaveClass(/lamplit/);
+    for (const heading of await page.locator('h1, h2').all()) await expect(heading).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
   });
 
   test('the title and the drawings catch the light near the pointer, and keep still when motion is reduced', async ({ page }) => {

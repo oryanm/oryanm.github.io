@@ -200,10 +200,15 @@ function openDossier(id){
   }
 }
 
-/* A click beside the virtues, or Escape, puts the wheel back as it opened. */
-const letGo = () => { picked = null; select(OPENS_WITH); };
+/* A click beside the virtues, or Escape, puts the wheel back as it opened. Focus in the dossier goes back to the virtue it told of. */
+function letGo(){
+  if(view!=="wheel"||selected===OPENS_WITH) return;
+  const from = dossier.contains(document.activeElement) ? nodeEls[selected] : null;
+  picked = null; select(OPENS_WITH);
+  from?.focus();
+}
 rota.addEventListener("click",e=>{ if(!e.target.closest(".vnode")) letGo(); });
-rota.addEventListener("keydown",e=>{ if(e.key==="Escape") letGo(); });
+document.querySelector(".wheelwrap").addEventListener("keydown",e=>{ if(e.key==="Escape") letGo(); });
 
 const NAME_START = 0, ANY_NAME = 1, ALSO_KNOWN_AS = 2, NO_MATCH = -1;
 function find(q){
