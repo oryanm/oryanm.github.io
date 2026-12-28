@@ -1,5 +1,6 @@
 ---
 import Crystal from './Crystal.astro';
+import Marks from './Marks.astro';
 ---
 <div class="wheeltools">
   <div class="tabs" role="tablist" aria-label="Wheel views">
@@ -13,8 +14,16 @@ import Crystal from './Crystal.astro';
 <p class="searchnote" id="vStatus" role="status"></p>
 <div class="wheelwrap">
   <div>
-    <div class="wheelcard" id="wheelview" role="tabpanel" aria-label="Interactive wheel of the virtues">
-      <svg id="rota" viewBox="0 0 1180 1180" role="group" aria-label="Interactive wheel: love at center, faith and hope inner, four cardinal-virtue quadrants with their part-virtues. Select a node to read its dossier."></svg>
+    <div id="wheelview" role="tabpanel" aria-label="Interactive wheel of the virtues">
+      <div class="wheelcard">
+        <svg id="rota" viewBox="0 0 1180 1180" role="group" aria-label="Interactive wheel: love at center, faith and hope inner, four cardinal-virtue quadrants with their part-virtues. Select a node to read its dossier."></svg>
+      </div>
+      <ul class="key">
+        <li><svg viewBox="0 0 34 30" aria-hidden="true"><circle cx="17" cy="15" r="14"/><circle cx="17" cy="15" r="6"/><path d="M17 1 V9 M17 21 V29 M3 15 H11 M23 15 H31"/><circle class="on" cx="22.7" cy="9.3" r="2.6"/><circle class="on" cx="20.4" cy="4" r="1.6"/><circle class="on" cx="28" cy="11.6" r="1.6"/><circle class="on" cx="26" cy="6" r="1.6"/></svg><span><b>In each quarter</b> stands a cardinal virtue, with its parts on two arcs.</span></li>
+        <li><svg viewBox="0 0 34 30" aria-hidden="true"><circle cx="17" cy="15" r="14"/><circle cx="17" cy="15" r="6"/><circle class="on" cx="17" cy="9" r="2.4"/><circle class="on" cx="22.2" cy="18" r="2.4"/><circle class="on" cx="11.8" cy="18" r="2.4"/></svg><span><b>On the inner ring</b> stand faith and hope, and love’s own offspring.</span></li>
+        <li><svg viewBox="0 0 34 30" aria-hidden="true"><circle cx="17" cy="15" r="14"/><circle cx="17" cy="15" r="6"/><circle class="on" cx="17" cy="15" r="3.6"/></svg><span><b>At the hub</b> stands love.</span></li>
+        <Marks />
+      </ul>
     </div>
     <div id="crystalview" role="tabpanel" aria-label="Interactive crystal of the virtues" hidden>
       <Crystal />

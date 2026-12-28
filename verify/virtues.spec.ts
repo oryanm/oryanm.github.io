@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { gardenUrl } from './page.ts';
 
 const visit = (page: Page) => page.goto(gardenUrl({}, undefined, '/virtues/'));
@@ -66,6 +66,112 @@ test.describe('in a 1440 px window', () => {
     await expect(dossierTitle(page)).toHaveText('Humility');
   });
 
+  test('a virtue picked on the wheel stays at full strength with what it is linked to, the rest steps back, and Escape or a click beside it undoes that', async ({ page }) => {
+    await visit(page);
+    const virtue = (name: string) => wheel(page).getByRole('button', { name: new RegExp(`^${name} —`) });
+    const strength = (name: string) => virtue(name).evaluate((node) => Number(getComputedStyle(node).opacity));
+    expect(await strength('Foresight'), 'nothing steps back when the page opens on love').toBe(1);
+    for (const undo of [() => page.keyboard.press('Escape'), () => wheel(page).getByRole('group', { name: 'Interactive wheel' }).click({ position: { x: 5, y: 5 } })]) {
+      await virtue('Patience').click();
+      await expect.poll(() => strength('Foresight'), 'a virtue with no link to patience').toBeLessThan(1);
+      const linked = await page.locator('#dossier [data-go]').allTextContents();
+      expect(linked.length, 'Patience has links').toBeGreaterThan(0);
+      for (const name of ['Patience', 'Courage', 'Love', ...linked]) expect(await strength(name), name).toBe(1);
+      await expect(page.locator('#rota .path'), 'the light runs from love to courage, and on to patience').toHaveCount(2);
+      await undo();
+      await expect(dossierTitle(page)).toHaveText('Love');
+      await expect(page.locator('#rota .path')).toHaveCount(0);
+      await expect.poll(() => strength('Foresight')).toBe(1);
+    }
+  });
+
+  for (const width of [1440, 390]) {
+    test(`Escape lets go of a picked virtue from its dossier too, and moves focus back to the virtue, at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await visit(page);
+      await tab(page, 'Wheel').click();
+      await wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter');
+      const link = page.locator('#dossier [data-go]').first();
+      const name = await link.textContent();
+      await link.press('Enter');
+      await expect(dossierTitle(page)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(dossierTitle(page)).toHaveText('Love');
+      await expect(wheel(page).getByRole('button', { name: new RegExp(`^${name} —`) })).toBeFocused();
+    });
+  }
+
+  test("a search that does not match the picked virtue hides the light that runs to it", async ({ page }) => {
+    await visit(page);
+    await wheel(page).getByRole('button', { name: /^Patience —/ }).click();
+    const light = page.locator('#rota .path').first();
+    for (const [query, shown] of [['', true], ['foresight', false], ['patience', true], ['foresight', false], ['', true]] as const) {
+      await search(page).fill(query);
+      await expect(light, `the search is “${query}”`).toBeVisible({ visible: shown });
+    }
+  });
+
+  test('a virtue that stepped back, or that a search dimmed, returns to full strength while the keyboard is on it', async ({ page }) => {
+    const other = wheel(page).getByRole('button', { name: /^Foresight —/ });
+    for (const fade of [() => wheel(page).getByRole('button', { name: /^Patience —/ }).press('Enter'), () => search(page).fill('patience')]) {
+      await visit(page);
+      await fade();
+      await expect(other).not.toHaveCSS('opacity', '1');
+      await other.focus();
+      await expect(other).toHaveCSS('opacity', '1');
+    }
+  });
+
+  test('the headings and the gold rules show in a browser that has no color-mix()', async ({ page }) => {
+    await page.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('color-mix(', 'no-such-mix(') });
+    });
+    await visit(page);
+    await expect(page.locator('html')).toHaveClass(/lamplit/);
+    for (const heading of await page.locator('h1, h2').all()) await expect(heading).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+    for (const [box, rule] of [['header.hero', '::before'], ['header.hero', '::after'], ['.eyebrow', '::after'], ['blockquote', '::before']] as const) {
+      const colour = await page.locator(box).first().evaluate((node, pseudo) => getComputedStyle(node, pseudo).backgroundColor, rule);
+      expect(colour, `${box}${rule}`).not.toBe('rgba(0, 0, 0, 0)');
+    }
+  });
+
+  test('the title and the drawings catch the light near the pointer, and keep still when motion is reduced', async ({ page }) => {
+    const pictures = async (box: Locator) => {
+      const seen: string[] = [];
+      for (const x of [300, 1300]) {
+        await page.mouse.move(x, 250);
+        let settled = '';
+        await expect.poll(async () => { const last = settled; settled = (await box.screenshot()).toString('base64'); return settled === last; }, 'the light settles').toBe(true);
+        seen.push(settled);
+      }
+      return seen;
+    };
+    for (const box of [page.getByRole('heading', { level: 1 }), page.getByRole('img', { name: /rosette/ })]) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await visit(page);
+      const [far, near] = await pictures(box);
+      expect(near === far, 'the picture is the same wherever the pointer is').toBe(false);
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const [still, same] = await pictures(box);
+      expect(same === still, 'the picture is the same wherever the pointer is').toBe(true);
+    }
+  });
+
+  test('a closed author card opens from any part of it, down to its foot', async ({ page }) => {
+    await visit(page);
+    const card = page.locator('main').getByRole('group').filter({ hasText: /^\s*Thomas Aquinas/ });
+    const { width, height } = (await card.boundingBox())!;
+    await card.click({ position: { x: width / 2, y: height - 5 } });
+    await expect(card).toHaveAttribute('open');
+  });
+
+  test('the headings print in ink', async ({ page }) => {
+    await visit(page);
+    await page.emulateMedia({ media: 'print' });
+    for (const heading of await page.locator('h1, h2').all()) await expect(heading).not.toHaveCSS('-webkit-text-fill-color', 'rgba(0, 0, 0, 0)');
+  });
+
   test('the arrow keys move between the tabs and change the view', async ({ page }) => {
     await visit(page);
     for (const [from, key, to, shown] of [
@@ -78,6 +184,19 @@ test.describe('in a 1440 px window', () => {
       await expect(tab(page, to)).toBeFocused();
       await expect(shown(page)).toBeVisible();
     }
+  });
+
+  test('the wheel and the crystal each explain the dashed line and the diamond, and the index shows neither key', async ({ page }) => {
+    await visit(page);
+    const explained = page.getByRole('listitem').filter({ hasText: /^(A dashed line|A diamond)/, visible: true });
+    const place = page.getByText('In each quarter');
+    await expect(explained).toHaveCount(2);
+    await expect(place).toBeVisible();
+    await tab(page, 'Crystal').click();
+    await expect(explained).toHaveCount(2);
+    await expect(place).toBeHidden();
+    await tab(page, 'Index').click();
+    await expect(explained).toHaveCount(0);
   });
 
   test('"Show contested placements" draws every contested link, and hides them again', async ({ page }) => {
@@ -285,6 +404,13 @@ test.describe('on a phone', () => {
       const { content, window } = await page.evaluate(() => ({ content: document.documentElement.scrollWidth, window: document.documentElement.clientWidth }));
       expect(content, `with the ${name} tab open the page is as wide as the window (${window}px)`).toBeLessThanOrEqual(window);
     }
+  });
+
+  test('the wheel opens with love in the middle of its box', async ({ page }) => {
+    await visit(page);
+    await tab(page, 'Wheel').click();
+    const [box, love] = [await wheel(page).locator('.wheelcard').boundingBox(), await wheel(page).getByRole('button', { name: /^Love —/ }).boundingBox()];
+    expect(Math.abs(love!.x + love!.width / 2 - (box!.x + box!.width / 2)), 'px from the middle').toBeLessThan(5);
   });
 
   test('a virtue opened from the index moves focus to its dossier, which comes into view', async ({ page }) => {

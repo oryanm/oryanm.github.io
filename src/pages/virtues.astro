@@ -13,7 +13,9 @@ import * as vices from '../content/virtues/vices.mdx';
 import * as wheel from '../content/virtues/wheel.mdx';
 import Base from '../layouts/Base.astro';
 import '../virtues/atlas.css';
+import '../virtues/gilt.css';
 import atlas from '../virtues/atlas.js?raw';
+import gilt from '../virtues/gilt.js?raw';
 import Rosette from '../virtues/Rosette.astro';
 
 const NUMERALS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
@@ -25,7 +27,7 @@ const sections = [architecture, wheel, traditions, soul, ladders, vices, concord
 // Inline, because a module runs only once the whole page is read, and the empty wheel could show before it. The escape keeps a `<` in the text from closing the script.
 const text = { FAMILIES: families, NODES: dossiers, XPAIRS: contested, INSTRUMENT_NOTE: instrumentNote };
 const constants = Object.entries(text).map(([name, value]) => `const ${name} = ${JSON.stringify(value).replaceAll('<', '\\u003c')};`);
-const script = ['"use strict";', ...constants, atlas].join('\n');
+const script = ['"use strict";', ...constants, atlas, gilt].join('\n');
 ---
 <Base title={opening.title}>
   <Fragment slot="head">
@@ -43,14 +45,12 @@ const script = ['"use strict";', ...constants, atlas].join('\n');
     </nav>
     <main>
       <header class="hero">
-        <div class="heroline">
-          <div>
-            <p class="eyebrow">{opening.subtitle}</p>
-            <h1>{opening.title}</h1>
-          </div>
-          <Rosette />
+        <div>
+          <p class="eyebrow">{opening.subtitle}</p>
+          <h1>{opening.title}</h1>
+          <Opening />
         </div>
-        <Opening />
+        <Rosette />
       </header>
       {sections.map(({ id, numeral, title, Text }) => (
         <section id={id}>
