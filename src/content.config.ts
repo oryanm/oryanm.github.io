@@ -13,6 +13,7 @@ export const collections = {
       lang: z.string().optional(),
       // The title the post's own page shows, when it differs from the one in the list.
       heading: z.string().optional(),
+      page: z.string().startsWith('/').optional(),
     }),
   }),
 };
