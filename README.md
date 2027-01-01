@@ -167,6 +167,10 @@ To add a species, do the following:
 2. If it has a clip that takes it from standing to resting, name that clip in `settle`. An animal whose walk ends on the first frame of `idle`, as the bunny's hop and the raccoon's walk do, needs none. Its first frame is the pose the walk begins on, and its last is the first frame of `idle`. The clip plays backwards when the animal gets up.
 3. Add its row to `wildlife`. If its stride is short, give it `loops` too, so that its shortest walk is longer than its body. Then shoot a few seeds on each side of the camp, at rest and on the way.
 
+## Links to the owner's home
+
+Press `q` on the garden to point the stump and the radio at the owner's home addresses, which only work on the owner's network. The two hop, outlined in gold. Press it again to undo it, and they shake, outlined in blue. The browser remembers the choice in `localStorage`, so each browser has its own. The addresses are in the page's code, so this hides nothing and protects nothing. `src/renderers/pixel/homeLinks.ts` does it.
+
 ## Debug parameters
 
 Add these to the garden URL, `/`, to force a look:

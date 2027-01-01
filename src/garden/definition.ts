@@ -20,13 +20,16 @@ export type Meeting = Readonly<{ clip: string; hostClip: string; say: string }>;
 export type Outfit = Readonly<{ suffix: string; weather: readonly Weather[]; plain?: readonly string[] }>;
 
 // A page the build makes, or a page on another site.
-type Href = `/${string}/` | `https://${string}` | `http://${string}`;
+type Href = `/${string}/` | `https://${string}`;
+
+type LanHref = `http://${string}`;
 
 type ObjectSpec = Readonly<{
   id: string;
   label: string;
   sprite: string;
   href: Href | null;
+  lanHref?: LanHref;
   home: UV | FeatureId; // where a new visitor finds it: a spot on the ground, or a feature it docks on
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   meets?: Readonly<Record<string, Meeting>>; // by the host's id
@@ -72,7 +75,8 @@ const objects = [
     id: 'stalker',
     label: 'Stalker',
     sprite: 'radio',
-    href: 'http://192.168.0.109:8080/',
+    href: 'https://github.com/oryanm/stalker',
+    lanHref: 'http://192.168.0.109:8080/',
     home: 'bonfire',
     interactions: {
       pond: { clip: 'fizz', settle: 'return', say: 'Kssht. The radio fizzes and is fished back out.' },
@@ -83,7 +87,8 @@ const objects = [
     id: 'pihole',
     label: 'Pi-hole',
     sprite: 'stump',
-    href: 'http://192.168.0.109/admin/',
+    href: 'https://pi-hole.net/',
+    lanHref: 'http://192.168.0.109/admin/',
     home: { u: 3.72, v: 20.16 },
     interactions: {
       bonfire: { clip: 'smoulder', settle: 'return', when: 'dry', say: 'The stump smoulders. Not firewood today.' },
@@ -172,6 +177,7 @@ export type GardenObject = Readonly<{
   label: string;
   sprite: ObjectSprite;
   href: Href | null;
+  lanHref?: LanHref;
   home: UV | FeatureId;
   interactions: Readonly<Partial<Record<FeatureId, Interaction>>>;
   meets?: Readonly<Partial<Record<ObjectId, Meeting>>>;
