@@ -1,12 +1,14 @@
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { shelves } from '../src/links.ts';
 import { gardenUrl } from './page.ts';
 
 const at = (path: string) => gardenUrl({}, undefined, path);
-const posts = readdirSync(new URL('../src/content/blog/', import.meta.url))
-  .filter((file) => /\.mdx?$/.test(file))
-  .map((file) => file.replace(/\.mdx?$/, ''));
+const blog = new URL('../src/content/blog/', import.meta.url);
+const posts = readdirSync(blog).filter((file) => /\.mdx?$/.test(file));
+const blogPages = posts
+  .filter((file) => !/^page:/m.test(readFileSync(new URL(file, blog), 'utf8').split('---')[1]!))
+  .map((file) => `/blog/${file.replace(/\.mdx?$/, '')}/`);
 const links = shelves.flatMap((shelf) => shelf.links);
 
 // So the browser can morph the garden's object into the page.
@@ -30,6 +32,16 @@ test("the blog draws the garden's blogs object once, lists every post, newest fi
   const title = await oldest.locator('.title').innerText();
   await oldest.click();
   await expect(page.getByRole('heading', { level: 1 }), 'the row opened its post').toHaveText(title);
+});
+
+test('the Atlas is listed as a post, and its row and the pager beside it open its own page', async ({ page }) => {
+  for (const from of ['/blog/', '/blog/backlog-with-agents/']) {
+    await page.goto(at(from));
+    await page.getByRole('main').getByRole('link', { name: 'Atlas of the Virtues' }).click();
+    await expect(page, `the link on ${from}`).toHaveURL(/\/virtues\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Atlas of the Virtues');
+  }
+  expect((await page.request.get(at('/blog/virtues/'))).status(), 'the blog has no second page for it').toBe(404);
 });
 
 test('scrolling a post takes the masthead out of the window and fills the progress line across its top edge', async ({ page }) => {
@@ -107,7 +119,7 @@ for (const width of [1280, 768, 390])
 
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  for (const path of ['/blog/', '/links/', ...posts.map((post) => `/blog/${post}/`)]) {
+  for (const path of ['/blog/', '/links/', ...blogPages]) {
     const titled = path !== '/blog/' && path !== '/links/';
     test(`${path} ${titled ? 'shows one title and ' : ''}does not scroll sideways`, async ({ page }) => {
       await page.goto(at(path));

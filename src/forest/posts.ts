@@ -7,6 +7,10 @@ export async function allPosts(): Promise<Post[]> {
   return (await getCollection('blog')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
+export function postPath(post: Post): string {
+  return post.data.page ?? `/blog/${post.id}/`;
+}
+
 // Minutes to read a post at 200 words a minute, counted over its Markdown source.
 export function minutesToRead(post: Post): number {
   const words = (post.body ?? '').split(/\s+/).filter(Boolean).length;

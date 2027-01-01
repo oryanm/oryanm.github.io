@@ -1,6 +1,6 @@
 ---
 import Hero from '../forest/Hero.astro';
-import { allPosts, dateParts, languageName, minutesToRead, type Post } from '../forest/posts';
+import { allPosts, dateParts, languageName, minutesToRead, postPath, type Post } from '../forest/posts';
 import Forest from '../layouts/Forest.astro';
 
 const posts = await allPosts();
@@ -20,10 +20,10 @@ const span = [...new Set([posts.at(-1), posts[0]].map((post) => dateParts(post!.
               const language = languageName(post);
               return (
                 <li>
-                  <a class="row" href={`/blog/${post.id}/`}>
+                  <a class="row" href={postPath(post)}>
                     <time datetime={date.iso}>{date.day} {date.month}</time>
                     <span class="title">{post.data.title}</span>
-                    <span class="meta">{language && <span class="lang" lang={post.data.lang}>{language}</span>}{minutesToRead(post)} min</span>
+                    <span class="meta">{language && <span class="lang" lang={post.data.lang}>{language}</span>}{!post.data.page && `${minutesToRead(post)} min`}</span>
                     <span class="arrow" aria-hidden="true">→</span>
                   </a>
                 </li>
