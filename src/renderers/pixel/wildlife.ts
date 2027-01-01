@@ -1,11 +1,10 @@
 import { anyVisitor, parseVisit, poseAt, visitAt, type Visitor } from '../../garden';
+import { isPressOf } from './keys';
 import type { Prepared } from './visitor';
 
 const stageIsShown = () => !document.documentElement.classList.contains('garden-hold') && !document.querySelector('.dissolve');
 
 const LOOK_EVERY_MS = 250;
-
-const isTyping = (target: EventTarget | null) => target instanceof HTMLElement && (target.isContentEditable || !!target.closest('input, textarea, select'));
 
 // Brings animals into the forest one at a time, when the clock has one. `summon` brings one now, any animal on a fresh
 // path unless one is named, in place of any on the stage. A summoned one rests for the least time its species does, so
@@ -83,8 +82,7 @@ export function startWildlife(root: HTMLElement, { reduced }: { reduced: { reado
   }
 
   const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'v' || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat || isTyping(e.target) || document.querySelector(':modal')) return;
-    summon();
+    if (isPressOf('v', e)) summon();
   };
   document.addEventListener('keydown', onKey);
 

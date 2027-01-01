@@ -16,6 +16,7 @@ import {
   type UV,
 } from '../../garden';
 import { dissolve } from './dissolve';
+import { startHomeLinks } from './homeLinks';
 import { keepMiddle } from './pan';
 import { art, clipStyle, hullOf, keyStops, offsetOf, poseIn, shine, sortAhead } from './markup';
 import { startParticles } from './particles';
@@ -229,6 +230,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
   // Environment → CSS variables and data attributes; particles follow it.
   const particles = startParticles(root.querySelector('canvas')!, () => reduced.matches);
   const wildlife = startWildlife(root, { reduced });
+  const homeLinks = startHomeLinks(root, { reduced });
   const flash = root.querySelector<HTMLElement>('.flash')!;
   let lightning: ReturnType<typeof setTimeout> | undefined;
   function strike() {
@@ -373,6 +375,7 @@ export function mountPixelGarden(root: HTMLElement): () => void {
     session.dispose();
     particles.stop();
     wildlife.stop();
+    homeLinks.stop();
     clearTimeout(lightning);
     clearTimeout(toastTimer);
     for (const t of timers) clearTimeout(t);
